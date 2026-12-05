@@ -1025,11 +1025,22 @@ Pins: the first seventeen reports at private commit [`a66d8f22…`](https://gith
 
 ### Gen3 Quantum Comm Ops
 
-**It sends each agent's briefing through a quantum computer and checks that it arrived intact.** A shared evidence bank holds verified findings; a compiler turns them into a short briefing per agent; each agent checks a tamper seal before using it; adaptive Custom Fanout Controls (CFC) decide which leads get more attention. The route is **Nano → ATLAS → an IBM backend**: first **FakeFez** (*measured on a simulator* of an IBM device), since October 31 the real **ibm_fez** and **ibm_kingston** on IBM's free open plan (*measured on IBM hardware*). A briefing selects or reconstructs a record; whether a model reasons well from it is a separate step, measured on fixtures.
+Quantum Comm Ops delivers short, verifiable briefings that point recipients to records in Predator’s evidence bank. In five Gen3 research missions on IBM hardware, **all 400 briefings passed their integrity checks on the first attempt in every mission**. Each mission submitted 1,200 circuits in one IBM job and billed **5.0 seconds of quantum-computer time**.
 
 <p align="center">
-  <a href="docs/research/quantum-comm-ops.md"><img src="docs/assets/quantum-comm-ops-overview.svg" width="960" alt="Conceptual handoff: compile a packet from shared evidence, deliver it, and check its receipt and message tag. Accept a verified handoff or retry within the budget. The route was measured on the FakeFez simulator and then on IBM hardware; model continuation remains under qualification."></a>
+  <a href="docs/research/quantum-comm-ops.md#ibm-hardware-missions"><img src="docs/assets/quantum-comm-ops-delivery.gif" width="960" alt="Animated Quantum Comm Ops study. A compiler prepares one briefing per scripted recipient; Nano and Atlas pass the batch to an IBM device, and 400 recipients check the briefings. Each of five missions delivered all 400 on the first attempt."></a><br>
+  <sub><a href="docs/assets/quantum-comm-ops-overview.svg">Static overview</a> · <a href="docs/research/quantum-comm-ops.md#ibm-hardware-missions">IBM hardware results</a></sub>
 </p>
+
+#### How briefings fit into Predator
+
+| Component | Role |
+| :--- | :--- |
+| **[MITRE ATT&CK library](#attack-chain-coverage)** | Gives R4D and BLU4 a shared vocabulary for describing the behavior in the evidence. R4D can attach those references to authorized testing records, and BLU4 can use them to review defensive coverage and follow-up checks. |
+| **[AgentPool](#agentpool-circuitpool-and-protocol-1)** | Coordinates parallel, scoped workers for tasks such as evidence review and defensive validation. Workers return observations and proposed findings for verification. |
+| **System 1** | Applies owner policy at the tool-call boundary when enabled. It can allow a call, ask an operator, or deny it. A verified briefing gives a worker evidence to read. The owner’s policy governs any action. |
+
+The IBM runs measured delivery to scripted recipients. Separate fixture runs evaluated how workers used briefings, and Predator exercised the mission bus in shadow mode.
 
 <a id="status-november-8-2026"></a>
 
@@ -1050,7 +1061,7 @@ No quantum advantage is claimed or demonstrated anywhere on this page. The hardw
 
 #### Measured on IBM hardware: 400 agents, 400 messages, one IBM job, five seconds
 
-**400 scripted worker agents each need a short briefing. Comm ops writes all 400, sends each through an IBM quantum computer, and checks every agent got exactly the briefing meant for it.** Each briefing is a **96-bit message** cut into three tiny circuits (1,200 circuits a mission); the device runs each a few times (**shots**) and a majority vote gives the bits; a 32-bit **check code** acts as a tamper seal and a failed check triggers a re-send; IBM returns a **signed receipt**. "400/400 first try" means every seal matched with no re-send. The agents are **scripted** stand-ins; whether a model can use the briefing is tested separately.
+The benchmark encoded each 96-bit logical message and its 32-bit check code into three circuit inputs using fixture-specific framing. The device sampled each circuit five times, and a majority vote reconstructed the bits. Each recipient checked its code. The delivery protocol reserved retries for failed checks. IBM job receipts record the backend and billed quantum-computer time.
 
 <p align="center">
   <a href="docs/research/quantum-comm-ops.md#ibm-hardware-missions"><img src="docs/assets/quantum-comm-ops-hardware-ladder.svg" width="960" alt="Seconds of quantum-computer time IBM billed for the same 400-agent mission: 162 seconds in 81 jobs on October 31 (ibm_fez), 6 seconds in two jobs (ibm_kingston), then 5 seconds in one job, repeated on three message sets, with a secret key, and on ibm_fez on November 1. Inset: three circuits compiled once bill 2.0 seconds as one job and 6.0 seconds as three jobs."></a>
@@ -1103,7 +1114,7 @@ On November 1 the programme measured the **agents** on either side of the delive
   <a href="docs/research/quantum-comm-ops.md#agent-lanes-november-1-2026-evening"><img src="docs/assets/quantum-comm-ops-compounding.svg" width="960" alt="Compounding measured on fixture tasks with no quantum-computer time: across three cycles over the same 40 chains, agents verified first try 24, then 38, then 39 of 40; hand-offs to the mid-cost model fell from 16 to 2 to 1; and the cost per verified record fell to 0.45 times cycle one."></a>
 </p>
 
-**One cycle now:** bank → encoder → compiler filter → 400 briefings in one IBM job → verified records banked with receipts → weighted vote on disagreements → next cycle from a deeper bank. Delivery *measured on IBM hardware*; encoder, filter, vote and compounding *measured on fixtures*; deep cells **NOT RUN**. The stages were measured separately; no cycle has yet run with the hardware step inside it.
+**What the research connects.** The encoder and compiler select evidence for each briefing. Verified worker results can feed the next cycle. The hardware runs measured the 400-briefing delivery step. Separate fixture runs measured evidence selection, filtering, voting, and reuse.
 
 <p align="center">
   <a href="docs/research/quantum-comm-ops.md"><img src="docs/assets/quantum-comm-ops-agent-loop.svg" width="960" alt="One cycle of the agent loop: the shared evidence bank feeds the encoder, which picks each agent's records (measured on fixtures: about 87 percent of relevant records in the top eight); the compiler drops other chains' and contradicted records (fixtures: 99 of 110 verified with the filter, 5 of 110 without); 400 briefings go out in one IBM job (hardware: 400 of 400 intact, 5 seconds billed); verified records are banked with their receipts; disagreements go to a reliability-weighted vote (fixtures: 12 of 12); deep cells on surviving leads are not run; and the bank feeds the next cycle (fixtures: first-try 24, 38, 39 of 40)."></a>
