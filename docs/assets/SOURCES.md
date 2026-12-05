@@ -1,5 +1,9 @@
 # README visual sources
 
+## December 5 BLU4 console screens
+
+- **docs/media/blu4-console/*.jpg** and **walkthrough.gif** — screenshots of the BLU4 pilot console (private repository, `clients/predator-console`) taken in headless Chromium at 1280 px against that console's own fixture snapshots. Every record on screen is synthetic and signed with keys derived from public seeds; the system names, addresses and times are fixture values, and no real host, receiver or customer data appears. The console had not read a live receiver when these were taken, and the README says so beside them. The background is Aether's own globe artwork from the P-BOX viewer. The GIF is six of those screens at 960 px, 2.6 seconds each, 128 colours. No external media or third-party imagery.
+
 ## November 25 three-engine diagrams
 
 - **engine-nano-tokenizer.svg** — self-contained workflow diagram of the [three-engine explanation](../../README.md#three-engines): saved Model 1 halt, bounded tool-call choices, hand-written energy estimates, classical execution, non-hit feedback, and a verifier-confirmed stop. The footer preserves the distinction between the scripted-reader search result (about 2 tries versus about 23 random) and PL1's lack of measured lift over random hints with Model 1. It depicts the existing lockpick lane, not a general learned tokenizer or a new experiment.
