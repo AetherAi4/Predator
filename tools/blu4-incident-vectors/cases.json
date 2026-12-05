@@ -1,0 +1,81 @@
+{
+ "valid": "valid/bundle.json",
+ "trust": "trust.json",
+ "refusals": [
+  {
+   "name": "altered-observation",
+   "change": "one blu4.observation/v1 edited after sealing",
+   "file": "refusals/altered-observation.json"
+  },
+  {
+   "name": "altered-standing-capability",
+   "change": "one predator.defense.blu4-standing-capability.v1 edited after sealing",
+   "file": "refusals/altered-standing-capability.json"
+  },
+  {
+   "name": "altered-response-apply",
+   "change": "one blu4.response-step/v1 apply edited after sealing",
+   "file": "refusals/altered-response-apply.json"
+  },
+  {
+   "name": "altered-response-undo",
+   "change": "one blu4.response-step/v1 undo edited after sealing",
+   "file": "refusals/altered-response-undo.json"
+  },
+  {
+   "name": "altered-jump-result",
+   "change": "one scrambler.jump-result/v1 edited after sealing",
+   "file": "refusals/altered-jump-result.json"
+  },
+  {
+   "name": "altered-serving-probe",
+   "change": "one blu4.serving-probe/v1 edited after sealing",
+   "file": "refusals/altered-serving-probe.json"
+  },
+  {
+   "name": "altered-recovery",
+   "change": "one blu4.recovery/v1 edited after sealing",
+   "file": "refusals/altered-recovery.json"
+  },
+  {
+   "name": "altered-gap",
+   "change": "one predator.defense.blu4-transport-event.v1 edited after sealing",
+   "file": "refusals/altered-gap.json"
+  },
+  {
+   "name": "removed-response-confirm",
+   "change": "one blu4.response-step/v1 confirm removed after sealing",
+   "file": "refusals/removed-response-confirm.json"
+  },
+  {
+   "name": "removed-action",
+   "change": "one blu4.action/v1 removed after sealing",
+   "file": "refusals/removed-action.json"
+  },
+  {
+   "name": "removed-gap",
+   "change": "one predator.defense.blu4-transport-event.v1 removed after sealing",
+   "file": "refusals/removed-gap.json"
+  },
+  {
+   "name": "removed-jump-result",
+   "change": "one scrambler.jump-result/v1 removed after sealing",
+   "file": "refusals/removed-jump-result.json"
+  },
+  {
+   "name": "reordered",
+   "change": "two adjacent records swapped after sealing",
+   "file": "refusals/reordered.json"
+  },
+  {
+   "name": "removed-and-unlisted",
+   "change": "one record removed and its seal entry deleted, seal not re-signed",
+   "file": "refusals/removed-and-unlisted.json"
+  },
+  {
+   "name": "resealed-by-a-stranger",
+   "change": "one record removed and the seal re-signed with a key the trust file lacks",
+   "file": "refusals/resealed-by-a-stranger.json"
+  }
+ ]
+}

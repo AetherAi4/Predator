@@ -9,7 +9,8 @@
 //
 // What it proves, in every browser named:
 //   1. all 56 fixture cases print the recorded lines and exit code, which both shells match in CI;
-//   2. all 17 BLU4 runs print exactly what the Python shell prints (and the Node shell, on Node 24.18+);
+//   2. all 17 BLU4 runs print exactly what the Python shell prints (and the Node shell, on Node 24.18+), and all
+//      16 incident bundle runs print exactly tools/blu4-incident-vectors/expected/, which both shells match;
 //   3. the page makes zero network requests while opening, checking files and self-testing, and its
 //      CSP blocks every request a script inside it tries to make;
 //   4. an unknown receipt type is refused and never shown as a pass, even when its signature verifies;
@@ -89,6 +90,19 @@ for (const r of blu4Runs) {
     assert.equal(node.stdout, py.stdout, r.name + ': the two shells already differ');
   }
 }
+
+const incidentDir = join(repo, 'tools', 'blu4-incident-vectors');
+const incidentFiles = {};
+for (const [rel, data] of Object.entries(tree(incidentDir))) {
+  if (rel === 'trust.json' || rel.startsWith('valid/') || rel.startsWith('refusals/')) {
+    incidentFiles['tools/blu4-incident-vectors/' + rel] = data;
+  }
+}
+const incidentCases = JSON.parse(readFileSync(join(incidentDir, 'cases.json'), 'utf8'));
+const incidentRuns = [{ name: 'valid', file: incidentCases.valid }, ...incidentCases.refusals].map(r => ({
+  name: r.name, argv: ['blu4-incident', 'tools/blu4-incident-vectors/' + r.file, '--trust', 'tools/blu4-incident-vectors/trust.json'],
+  expected: readFileSync(join(incidentDir, 'expected', r.name + '.txt'), 'utf8'), code: r.name === 'valid' ? 0 : 1,
+}));
 
 // ---------- files a first-time reader might drop ----------
 
@@ -235,6 +249,37 @@ for (const name of browsers) {
     }
     out.blu4 = blu4Runs.length - bad.length + '/' + blu4Runs.length;
     assert.deepEqual(bad, []);
+  });
+
+  await check(name + ': 16 incident bundle runs print exactly the expected timelines', async () => {
+    const bad = [];
+    for (const r of incidentRuns) {
+      const got = await page.evaluate(([argv, files]) => window.predatorVerify.run(argv, files), [r.argv, incidentFiles]);
+      const stdout = got.out.join('\n') + '\n';
+      if (got.code !== r.code || stdout !== r.expected) bad.push(r.name + '\n' + stdout + '---\n' + r.expected);
+    }
+    out.incident = incidentRuns.length - bad.length + '/' + incidentRuns.length;
+    assert.deepEqual(bad, []);
+  });
+
+  await check(name + ': an incident bundle dropped with its trust file shows its timeline, and an altered one fails', async () => {
+    const trust = readFileSync(join(incidentDir, 'trust.json'));
+    let s = await open(browser, fileUrl, record);
+    await dropFiles(s.page, writeFiles(name + '-incident', { 'bundle.json': readFileSync(join(incidentDir, 'valid', 'bundle.json')),
+      'trust.json': trust }));
+    let v = await verdictOf(s.page);
+    assert.equal(v.word, 'PASS', v.text);
+    assert.match(v.text, /Timeline \(UTC\)[\s\S]*Still in force at close/);
+    assert.equal(v.reason, 'under the signers named in your trust.json');
+    await s.context.close();
+    s = await open(browser, fileUrl, record);
+    await dropFiles(s.page, writeFiles(name + '-incident-bad', {
+      'bundle.json': readFileSync(join(incidentDir, 'refusals', 'removed-action.json')), 'trust.json': trust }));
+    v = await verdictOf(s.page);
+    assert.equal(v.word, 'FAIL', v.text);
+    assert.match(v.reason, /^UNVERIFIED item \d+ \(blu4\.recovery\/v1\)/);
+    assert.match(v.text, /MISSING +listed in the seal, not in this bundle/);
+    await s.context.close();
   });
 
   await check(name + ': the embedded self-test passes from its button', async () => {

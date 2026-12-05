@@ -11,6 +11,7 @@ const MAX_FILE = 4 * 1024 * 1024;
 // they are refused with that reason, instead of being run as a receipt against the built-in key.
 const CATALOG = 'atlas.delivery-catalog/v1';
 const CATALOG_TRUST = 'atlas.delivery-catalog-trust/v1';
+const INCIDENT = 'blu4.incident-bundle/v1';
 const $ = id => document.getElementById(id);
 
 function fromBase64(b64) {
@@ -46,6 +47,7 @@ function classify(path, bytes) {
   if (v.schema === TRUST_SCHEMA) return { kind: 'trusted' };
   if (v.schema === BLU4_TRUST) return { kind: 'blu4trust' };
   if (v.schema === CATALOG_TRUST) return { kind: 'catalogtrust' };
+  if (v.schema === INCIDENT) return { kind: 'incident' };
   if (obj(v.statement) && typeof v.statement.schema === 'string' && v.statement.schema.startsWith('blu4.')) {
     return { kind: 'blu4', statement: v.statement };
   }
@@ -127,6 +129,17 @@ async function plan(items, { legacy }) {
 
   const blu4 = items.filter(i => i.kind === 'blu4');
   const blu4Trust = items.filter(i => i.kind === 'blu4trust');
+  const incidents = items.filter(i => i.kind === 'incident');
+  for (const it of [...incidents].sort(byName)) {
+    // One incident bundle per run, each checked under the one dropped blu4.trust/v1 file.
+    if (blu4Trust.length !== 1) {
+      fail(it.path, blu4Trust.length ? 'drop one blu4.trust/v1 file, not ' + blu4Trust.length
+        : 'an incident bundle needs the blu4.trust/v1 file that names its signers; the key built into this page ' +
+          'is for receipts only, so drop the trust file with it');
+    } else {
+      runs.push({ title: 'Incident bundle ' + it.path, argv: ['blu4-incident', it.path, '--trust', blu4Trust[0].path] });
+    }
+  }
   if (blu4.length) {
     if (blu4Trust.length !== 1) {
       const why = blu4Trust.length ? 'drop one blu4.trust/v1 file, not ' + blu4Trust.length
@@ -138,8 +151,8 @@ async function plan(items, { legacy }) {
       runs.push({ title: 'BLU4 ' + (ordered.length === 1 ? 'object' : 'chain of ' + ordered.length),
         argv: ['blu4', '--trust', blu4Trust[0].path, ...ordered.map(i => i.path)] });
     }
-  } else {
-    for (const it of blu4Trust) skip(it.path, 'BLU4 trust file, but no BLU4 objects were dropped');
+  } else if (!incidents.length) {
+    for (const it of blu4Trust) skip(it.path, 'BLU4 trust file, but no BLU4 objects or incident bundles were dropped');
   }
 
   const receipts = items.filter(i => i.kind === 'receipt' || i.kind === 'link');
@@ -157,7 +170,7 @@ async function plan(items, { legacy }) {
         for (const it of [...receipts].sort(byName)) runs.push({ title: 'Receipt ' + it.path, argv: ['receipt', it.path, ...trust] });
       }
     }
-  } else if (!blu4.length) {
+  } else if (!blu4.length && !incidents.length) {
     for (const k of keys) notes.push({ path: k.path, reason: 'a key; now drop the receipt or chain it should check', key: true });
   }
 
@@ -168,7 +181,7 @@ async function plan(items, { legacy }) {
   for (const it of items.filter(i => i.kind === 'catalogtrust')) {
     skip(it.path, 'an ATL4S catalog trust file; this page does not check catalogs');
   }
-  for (const it of items.filter(i => i.kind === 'other')) skip(it.path, 'not a receipt, chain link, BLU4 object or key; not checked');
+  for (const it of items.filter(i => i.kind === 'other')) skip(it.path, 'not a receipt, chain link, BLU4 object, incident bundle or key; not checked');
   // The built-in key vouches for receipts and chain links, nothing else.
   if (runs.some(r => r.argv.includes(BUILTIN) && r.argv[0] !== 'receipt' && r.argv[0] !== 'chain')) {
     throw new Error('the built-in key reached a ' + runs.find(r => r.argv.includes(BUILTIN)).argv[0] + ' run');
@@ -179,6 +192,9 @@ async function plan(items, { legacy }) {
 // ---------- running and showing ----------
 
 function reasonOf(result) {
+  // An incident bundle names the first record that failed, or the record the seal lists and the bundle lacks.
+  const flagged = result.out.find(l => /^(UNVERIFIED|MISSING) /.test(l));
+  if (flagged && !result.out.some(l => l.startsWith('Seal FAIL | '))) return flagged.replace(/ {2,}/g, ' ');
   for (const line of result.out) {
     const m = / FAIL \| (.*)$/.exec(line);
     if (m) return m[1];
@@ -211,7 +227,7 @@ function basisOf(r) {
   const argv = r.argv;
   const named = keys => keys.map(k => k.name + ' ' + k.fingerprint).join(', ');
   const used = keysUsed(r.result);
-  if (argv[0] === 'blu4') return 'the signers named in your ' + argv[argv.indexOf('--trust') + 1];
+  if (argv[0] === 'blu4' || argv[0] === 'blu4-incident') return 'the signers named in your ' + argv[argv.indexOf('--trust') + 1];
   if (argv.includes(BUILTIN)) return 'the key published in this page: ' + named(used);
   const pem = argv.indexOf('--trusted-key');
   if (pem >= 0) return 'your key ' + argv[pem + 1] + ' ' + used.map(k => k.fingerprint).join(', ');

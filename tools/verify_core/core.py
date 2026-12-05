@@ -42,6 +42,7 @@ USAGE = [
     "  predator-verify fixtures",
     "  predator-verify blu4 <files...> --trust JSON   (BLU4 contract v1 objects, oldest first)",
     "  predator-verify blu4-why <files...> --trust JSON   (explain each hold and would-hold in those objects)",
+    "  predator-verify blu4-incident <bundle> --trust JSON   (check one incident bundle and print its timeline)",
     "  predator-verify catalog <file> --trust JSON [--at MS] [--min-generation N]   (ATL4S catalog v1)",
     "Every command also accepts --offline, which asserts what is always true: no network access.",
     "Exit 0 only when every check passes. 1 means a check failed. 2 means the command was malformed.",
@@ -1013,6 +1014,474 @@ def cmd_blu4_why(opts, cwd):
     return 0, out
 
 
+# ---------- BLU4 incident bundle ----------
+# docs/research/blu4-incident-bundle-v1.md. One file per response episode: every record of it and a
+# receiver-signed seal listing their digests. The timeline is rebuilt from the verified records only:
+# no receiver state, no clock, no network. Mirrors the Node shell and the browser page line for line.
+
+INCIDENT_BUNDLE = "blu4.incident-bundle/v1"
+INCIDENT_SEAL = "blu4.incident-seal/v1"
+INCIDENT_SEAL_FIELDS = ["schema", "signer", "signer_key_fingerprint", "bundle_id", "host_id", "opened_ms",
+                        "closed_ms", "items", "at_ms"]
+STANDING = "predator.defense.blu4-standing-capability.v1"
+STANDING_FIELDS = ["schema", "issuer", "issuer_key_fingerprint", "audience", "standing_id", "revocation_id",
+                   "rules", "targets", "effect", "capability", "max_uses", "window_ms", "not_before_ms",
+                   "not_after_ms", "effect_max_ms", "generation"]
+TRANSPORT = "predator.defense.blu4-transport-event.v1"
+TRANSPORT_FIELDS = ["schema", "signer", "signer_key_fingerprint", "parent", "generation", "sensor", "kind",
+                    "coverage", "observation", "observation_generation", "expected_generation", "head", "resumed",
+                    "missing_generations", "blind_from_ms", "blind_to_ms", "detected_at_ms", "reason"]
+TRANSPORT_KINDS = ["replay", "stale", "reorder", "gap", "break", "foreign", "invalid"]
+STEP = "blu4.response-step/v1"
+STEP_FIELDS = ["kind", "receiver_id", "host", "rule_id", "step", "phase", "effect_id", "source_ref",
+               "profile_digest", "capability", "standing", "evidence", "not_after_ms", "reason", "at_ms", "prev", "seq"]
+STEPS = ["slow", "tarpit", "jump", "safe-mode"]
+STEP_EFFECT = {"slow": "slow-source", "tarpit": "tarpit-source", "jump": "jump", "safe-mode": "safe-mode"}
+PHASES = ["apply", "confirm", "undo", "would-hold"]
+PROBE = "blu4.serving-probe/v1"
+PROBE_FIELDS = ["kind", "probe_id", "host", "profile_digest", "measured_ms", "health_status", "denied_status",
+                "denied_body_sha256"]
+JUMP = "scrambler.jump-result/v1"
+INCIDENT_LIMIT = 8388608
+INCIDENT_MAX_ITEMS = 4096
+SOURCE_REF = re.compile(r"ref:[0-9a-f]{32}")
+B64STD = re.compile(r"[A-Za-z0-9+/]{86}==")
+INCIDENT_PASS = ("Verdict PASS (incident bundle: every record verifies and the seal lists exactly these records, "
+                 "in this order; the timeline explains the records, not whether the traffic was an attack)")
+
+
+def _is_ascii_tree(v):
+    if isinstance(v, str):
+        return all(ord(c) < 128 for c in v)
+    if isinstance(v, list):
+        return all(_is_ascii_tree(x) for x in v)
+    if isinstance(v, dict):
+        return all(_is_ascii_tree(k) and _is_ascii_tree(x) for k, x in v.items())
+    return True
+
+
+def _int_or_null(v):
+    return v is None or _is_time(v)
+
+
+def _ed_check(key, message, sig_text):
+    sig = _decode_b64url(sig_text, 64, "Ed25519 signature")
+    if not ed25519.verify(key["ders"][0][12:], message, sig):
+        refuse("Ed25519 signature does not verify")
+
+
+def _trusted(trust, signer, role, fingerprint=None):
+    key = trust["by_id"].get(signer) if isinstance(signer, str) else None
+    if key is None:
+        refuse("unknown signer " + quote(signer))
+    if key["role"] != role:
+        refuse("signer role " + key["role"] + " may not sign this record")
+    if fingerprint is not None and fingerprint != key["fingerprint"]:
+        refuse("signer key fingerprint does not match the trusted key")
+    return key
+
+
+def _check_seal(seal, trust):
+    if not _same_members(seal, ["signatures", "statement"]) or not is_object(seal["statement"]):
+        refuse("seal is not an envelope")
+    s = seal["statement"]
+    if not _same_members(s, INCIDENT_SEAL_FIELDS) or s["schema"] != INCIDENT_SEAL:
+        refuse("seal has unexpected or missing members")
+    if not (_is_id(s["signer"]) and _is_id(s["bundle_id"]) and _is_id(s["host_id"]) and _is_time(s["opened_ms"])
+            and _is_time(s["closed_ms"]) and _is_time(s["at_ms"]) and s["opened_ms"] <= s["closed_ms"]
+            and isinstance(s["items"], list) and len(s["items"]) <= INCIDENT_MAX_ITEMS
+            and all(is_digest(d) for d in s["items"])):
+        refuse("seal has an invalid member")
+    if not _same_members(seal["signatures"], [ED]):
+        refuse("signatures must be exactly Ed25519")
+    key = _trusted(trust, s["signer"], "receiver", s["signer_key_fingerprint"])
+    _ed_check(key, (INCIDENT_SEAL + "\x00").encode("ascii") + canonical_json(s).encode("ascii"),
+              seal["signatures"][ED])
+    return s
+
+
+def _incident_kind(item):
+    if _same_members(item, ["signatures", "statement"]) and is_object(item["statement"]) \
+            and isinstance(item["statement"].get("schema"), str):
+        return item["statement"]["schema"]
+    if _same_members(item, ["body", "signature"]) and is_object(item["body"]) and isinstance(item["body"].get("kind"), str):
+        return item["body"]["kind"]
+    if _same_members(item, ["attachment", "canonical"]) and isinstance(item["attachment"], str):
+        return item["attachment"]
+    return None
+
+
+def _check_standing(item, trust):
+    s = item["statement"]
+    if not _same_members(s, STANDING_FIELDS):
+        refuse("unexpected or missing statement members")
+    rules, targets = s["rules"], s["targets"]
+    if not (_is_id(s["issuer"]) and _is_id(s["audience"]) and _is_id(s["standing_id"])
+            and _is_id(s["revocation_id"]) and s["effect"] in STEP_EFFECT.values() and is_digest(s["capability"])
+            and isinstance(rules, list) and 1 <= len(rules) <= 32
+            and all(_same_members(r, ["rule_id", "rule_digest"]) and _is_id(r["rule_id"]) and is_digest(r["rule_digest"])
+                    for r in rules)
+            and isinstance(targets, list) and 1 <= len(targets) <= 32 and all(_is_id(t) for t in targets)
+            and all(_is_time(s[k]) for k in ("max_uses", "window_ms", "not_before_ms", "not_after_ms",
+                                             "effect_max_ms", "generation"))
+            and s["not_before_ms"] < s["not_after_ms"]):
+        refuse("standing capability has an invalid member")
+    if not _same_members(item["signatures"], [ED, ML]):
+        refuse("signatures must be exactly Ed25519 and ML-DSA-65")
+    key = _trusted(trust, s["issuer"], "owner", s["issuer_key_fingerprint"])
+    message = (STANDING + "\x00").encode("ascii") + canonical_json(s).encode("ascii")
+    _ed_check(key, message, item["signatures"][ED])
+    ml_sig = _decode_b64url(item["signatures"][ML], 3309, "ML-DSA-65 signature")
+    if not _verify_ml_dsa(key["ders"][1], message, STANDING.encode("ascii"), ml_sig):
+        refuse("ML-DSA-65 signature does not verify")
+
+
+def _check_transport(item, trust):
+    s = item["statement"]
+    if not _same_members(s, TRANSPORT_FIELDS):
+        refuse("unexpected or missing statement members")
+    missing = s["missing_generations"]
+    if not (_is_id(s["sensor"]) and s["kind"] in TRANSPORT_KINDS and s["coverage"] in ("blind", "none")
+            and _int_or_null(s["blind_from_ms"]) and _int_or_null(s["blind_to_ms"]) and _is_time(s["detected_at_ms"])
+            and (missing is None or (isinstance(missing, list) and len(missing) == 2 and all(_is_time(m) for m in missing)))
+            and isinstance(s["reason"], str)):
+        refuse("transport event has an invalid member")
+    if s["coverage"] == "blind" and s["blind_to_ms"] is None:
+        refuse("a blind span needs an end")
+    if not _same_members(item["signatures"], [ED]):
+        refuse("signatures must be exactly Ed25519")
+    key = _trusted(trust, s["signer"], "receiver", s["signer_key_fingerprint"])
+    _ed_check(key, (TRANSPORT + "\x00").encode("ascii") + canonical_json(s).encode("ascii"), item["signatures"][ED])
+
+
+def _check_step(item, trust):
+    b = item["body"]
+    if not _same_members(b, STEP_FIELDS):
+        refuse("unexpected or missing body members")
+    if not (_is_id(b["receiver_id"]) and _is_id(b["host"]) and _is_id(b["rule_id"]) and b["step"] in STEPS
+            and b["phase"] in PHASES and (b["effect_id"] is None or _is_id(b["effect_id"]))
+            and (b["source_ref"] is None or (isinstance(b["source_ref"], str) and SOURCE_REF.fullmatch(b["source_ref"])))
+            and _is_digest_or_null(b["profile_digest"]) and is_digest(b["capability"])
+            and _is_digest_or_null(b["standing"]) and isinstance(b["evidence"], list)
+            and len(b["evidence"]) <= 16 and all(is_digest(d) for d in b["evidence"])
+            and _int_or_null(b["not_after_ms"]) and _is_id(b["reason"]) and _is_time(b["at_ms"])
+            and _is_digest_or_null(b["prev"]) and _is_generation(b["seq"])):
+        refuse("response step has an invalid member")
+    if not isinstance(item["signature"], str) or B64STD.fullmatch(item["signature"]) is None:
+        refuse("invalid base64 or length for Ed25519 signature")
+    key = _trusted(trust, b["receiver_id"], "receiver")
+    sig = base64.b64decode(item["signature"])
+    if not ed25519.verify(key["ders"][0][12:], canonical_json(b).encode("ascii"), sig):
+        refuse("Ed25519 signature does not verify")
+
+
+def _check_probe(item):
+    b = item["body"]
+    if not (_same_members(b, PROBE_FIELDS) and _is_id(b["probe_id"]) and _is_id(b["host"])
+            and is_digest(b["profile_digest"]) and _is_time(b["measured_ms"]) and _is_time(b["health_status"])
+            and _is_time(b["denied_status"]) and isinstance(b["denied_body_sha256"], str)
+            and isinstance(item["signature"], str)):
+        refuse("serving probe has unexpected or invalid members")
+
+
+def _jump_int(text, name):
+    m = re.search('"' + name + '":(0|[1-9][0-9]{0,15})[,}]', text)
+    return int(m.group(1)) if m and int(m.group(1)) <= MAX_SAFE and text.count('"' + name + '":') == 1 else None
+
+
+def _check_jump(item):
+    text = item["canonical"]
+    if not isinstance(text, str) or len(text) > BLU4_LIMIT:
+        refuse("jump result text is missing or too long")
+    # The text is the receiver's exact digest input and may hold decimal seconds; it is parsed only to
+    # read the members the timeline shows, and the two times are read as integer tokens from the text,
+    # so every shell reads the same values.
+    j = parse_loose(text)
+    f = j.get("frozen") if is_object(j) else None
+    if not (is_object(j) and j.get("kind") == JUMP and _is_id(j.get("host")) and _is_id(j.get("effect_id"))
+            and _is_id(j.get("from_backend")) and _is_id(j.get("to_backend")) and _is_id(j.get("restore_id"))
+            and is_object(f) and _is_id(f.get("backend")) and is_digest(f.get("tree_digest"))
+            and all(_jump_int(text, k) is not None for k in ("fired_at_ms", "freeze_expires_at_ms"))):
+        refuse("jump result lacks a member the timeline needs")
+    j = dict(j, fired_at_ms=_jump_int(text, "fired_at_ms"), freeze_expires_at_ms=_jump_int(text, "freeze_expires_at_ms"))
+    return j, "sha256:" + sha256hex(text.encode("ascii"))
+
+
+def _plural(n, one, many):
+    return str(n) + " " + (one if n == 1 else many)
+
+
+def _who(b):
+    return "source " + b["source_ref"] if b["source_ref"] else "host " + b["host"]
+
+
+def _incident_text(e, by_digest, present):
+    kind, s = e["kind"], e["data"]
+    if kind == CAP:
+        actions = ",".join(sorted({x["action"] for x in s["scope"]}))
+        hosts = ",".join(sorted({x["host_id"] for x in s["scope"]}))
+        return ("capability", s["not_before_ms"], "owner " + s["issuer"] + " lets receiver " + s["audience"] + " "
+                + actions + " on " + hosts + " until " + why_time(s["expires_at_ms"]))
+    if kind == STANDING:
+        return ("standing", s["not_before_ms"], "owner " + s["issuer"] + " lets " + s["audience"]
+                + " act with no person: " + s["effect"] + " on " + ",".join(s["targets"]) + " for "
+                + ",".join(r["rule_id"] for r in s["rules"]) + ", at most " + str(s["max_uses"]) + " per "
+                + str(s["window_ms"] // 1000) + " s, each up to " + str(s["effect_max_ms"] // 1000) + " s, until "
+                + why_time(s["not_after_ms"]))
+    if kind == OBS:
+        note = "" if s["parent"] is None or s["parent"] in present else " (its sensor chain continues from before this bundle)"
+        return ("observation", s["at_ms"], s["plane"] + " sensor " + s["signer"] + " saw " + s["rule_id"] + " "
+                + s["state"] + " on " + s["host_id"] + note)
+    if kind in (HOLD, WOULD):
+        planes = sorted({by_digest[d]["data"]["plane"] for d in s["evidence"] if d in by_digest})
+        what = (" held " if kind == HOLD else " would have held ") + s["host_id"] + " for " + s["rule_id"]
+        tail = " (incident " + s["incident_id"] + ")" if kind == HOLD else " (no effect)"
+        return ("hold" if kind == HOLD else "would-hold", s["at_ms"], "receiver " + s["signer"] + what + " on "
+                + _plural(len(s["evidence"]), "observation", "observations") + " from "
+                + ",".join(planes) + tail)
+    if kind == ACT:
+        return ("safe-mode apply" if s["action"] == "rotate_route" else "action", s["at_ms"], "receiver " + s["signer"]
+                + " switched " + s["target"]["host_id"] + " from " + s["from_state"] + " to " + s["to_state"]
+                + " (" + s["action"] + ", " + s["trigger"] + ")")
+    if kind == REC:
+        return ("safe-mode undo" if s["action"] == "rotate_route" else "recovery", s["at_ms"], "receiver "
+                + s["signer"] + " switched " + s["target"]["host_id"] + " back from " + s["from_state"] + " to "
+                + s["to_state"] + " (" + s["trigger"] + ")")
+    if kind == STEP:
+        b = s
+        label = b["step"] + " " + b["phase"]
+        if b["phase"] == "apply":
+            text = ("receiver applied " + b["step"] + " to " + _who(b) + " until " + why_time(b["not_after_ms"])
+                    if b["not_after_ms"] is not None else "receiver tried " + b["step"] + " on " + _who(b)
+                    + " and it did not take effect")
+        elif b["phase"] == "confirm":
+            text = "independent evidence shows " + b["step"] + " in force on " + _who(b)
+        elif b["phase"] == "undo":
+            text = b["step"] + " ended on " + _who(b)
+        else:
+            text = "receiver would have applied " + b["step"] + " to " + _who(b) + " and did not"
+        return (label, b["at_ms"], text + " (" + b["reason"] + ")")
+    if kind == PROBE:
+        b = s
+        serving = 200 <= b["health_status"] < 400 and b["denied_status"] == 503
+        return ("safe-mode confirm", b["measured_ms"], "probe " + b["probe_id"] + " saw " + b["host"]
+                + (" serving safe mode" if serving else " NOT serving safe mode") + " (health "
+                + str(b["health_status"]) + ", denied " + str(b["denied_status"])
+                + "); sealed, the prober key is not in the trust file")
+    if kind == JUMP:
+        j = s
+        return ("jump result", j["fired_at_ms"], "Scrambler moved " + j["host"] + " from " + j["from_backend"]
+                + " to clean " + j["to_backend"] + " (restore " + j["restore_id"] + "); froze " + j["frozen"]["backend"]
+                + " as " + j["frozen"]["tree_digest"] + " until " + why_time(j["freeze_expires_at_ms"])
+                + ("; serving seen at the front" if j.get("serving_seen_at_front") is True else ""))
+    if kind == TRANSPORT:
+        start = "its chain start" if s["blind_from_ms"] is None else why_time(s["blind_from_ms"])
+        gens = "" if s["missing_generations"] is None else (": generations " + str(s["missing_generations"][0])
+                                                            + " to " + str(s["missing_generations"][1]) + " never arrived")
+        if s["coverage"] == "blind":
+            text = "sensor " + s["sensor"] + " was blind from " + start + " to " + why_time(s["blind_to_ms"]) + gens
+        else:
+            text = "transport saw a " + s["kind"] + " from sensor " + s["sensor"]
+        return ("sensor blind" if s["coverage"] == "blind" else "transport", s["blind_from_ms"]
+                if s["blind_from_ms"] is not None else s["blind_to_ms"] if s["blind_to_ms"] is not None
+                else s["detected_at_ms"], text + " (" + s["kind"] + ")")
+    return ("record", 0, kind)
+
+
+def incident_lines(bundle, trust, name):
+    """Verify one bundle and explain it. Returns (ok, lines)."""
+    if (not _same_members(bundle, ["schema", "items", "seal"]) or bundle["schema"] != INCIDENT_BUNDLE
+            or not isinstance(bundle["items"], list) or len(bundle["items"]) > INCIDENT_MAX_ITEMS):
+        refuse("not a " + INCIDENT_BUNDLE + " (expected exactly schema, items and seal)")
+    out = []
+    seal = None
+    try:
+        seal = _check_seal(bundle["seal"], trust)
+        out.append("Bundle " + name + " | " + seal["bundle_id"] + " | host " + seal["host_id"] + " | opened "
+                   + why_time(seal["opened_ms"]) + " | closed " + why_time(seal["closed_ms"]))
+        out.append("Seal PASS | " + INCIDENT_SEAL + " | ed25519 | receiver " + seal["signer"] + " | sealed "
+                   + why_time(seal["at_ms"]) + " | sha256:" + sha256hex(canonical_json(bundle["seal"]).encode("ascii")))
+    except Refusal as error:
+        out.append("Bundle " + name)
+        out.append("Seal FAIL | " + str(error))
+    listed = seal["items"] if seal else []
+    all_digests = {"sha256:" + sha256hex(canonical_json(i).encode("ascii")) for i in bundle["items"]}
+    entries = []
+    seen = {}
+    counts = {}
+    last_index = -1
+    prev_step = None
+    for index, item in enumerate(bundle["items"]):
+        digest = "sha256:" + sha256hex(canonical_json(item).encode("ascii"))
+        e = {"index": index, "digest": digest, "kind": _incident_kind(item), "ok": False, "reason": "", "data": None}
+        entries.append(e)
+        counts[digest] = counts.get(digest, 0) + 1
+        try:
+            if e["kind"] is None:
+                refuse("not a record this command knows")
+            if not _is_ascii_tree(item):
+                refuse("record text must be ASCII")
+            if counts[digest] > 1:
+                refuse("appears twice in this bundle")
+            k = e["kind"]
+            if k in (OBS, HOLD, WOULD, CAP, ACT, REC):
+                r = verify_blu4_bytes(canonical_json(item).encode("ascii"), trust)
+                # An observation whose parent is not in this bundle carries on its sensor's chain from
+                # before the episode; one whose parent is in the bundle must link to it as usual.
+                if not (k == OBS and r["statement"]["parent"] is not None
+                        and r["statement"]["parent"] not in all_digests):
+                    check_blu4_links(r, seen)
+                seen[r["digest"]] = r
+                e["data"] = r["statement"]
+                e["signer"] = r["signer"]
+            elif k == STANDING:
+                _check_standing(item, trust)
+                e["data"] = item["statement"]
+            elif k == TRANSPORT:
+                _check_transport(item, trust)
+                e["data"] = item["statement"]
+            elif k == STEP:
+                _check_step(item, trust)
+                b = item["body"]
+                broken = prev_step is not None and (
+                    b["seq"] != prev_step["seq"] + 1
+                    or b["prev"] != "sha256:" + sha256hex(canonical_json(prev_step).encode("ascii")))
+                prev_step = b
+                if broken:
+                    refuse("response-step chain is broken here (a record before it is missing or moved)")
+                e["data"] = b
+            elif k == PROBE:
+                _check_probe(item)
+                if seal is None:
+                    refuse("sealed only, and the seal does not verify")
+                e["data"] = item["body"]
+            elif k == JUMP:
+                e["data"], e["cited_as"] = _check_jump(item)
+            else:
+                refuse("not a record this command knows")
+            # The record verified on its own; now the seal must list it, in this place.
+            if seal is not None:
+                if digest not in listed:
+                    refuse("not listed in the seal")
+                at = listed.index(digest)
+                if at < last_index:
+                    refuse("out of the order the seal lists")
+                last_index = at
+            e["ok"] = True
+        except Refusal as error:
+            e["reason"] = str(error)
+            if e["kind"] == STEP and e["data"] is None and prev_step is not item.get("body"):
+                prev_step = None  # a step that fails on its own says nothing about the link after it
+    # citations: only records that verified on their own can anchor or be anchored
+    by_digest = {e["digest"]: e for e in entries if e["ok"]}
+    caps = {e["digest"] for e in entries if e["ok"] and e["kind"] == CAP}
+    standing = {e["digest"]: e["data"] for e in entries if e["ok"] and e["kind"] == STANDING}
+    jumps = {e["cited_as"]: e for e in entries if e["ok"] and e["kind"] == JUMP}
+    observations = {e["digest"] for e in entries if e["ok"] and e["kind"] == OBS}
+    cited_by_steps = set()
+    for e in entries:
+        if not e["ok"]:
+            continue
+        try:
+            if e["kind"] == STANDING and e["data"]["capability"] not in caps:
+                refuse("rests on a capability that is not a verified record in this bundle")
+            if e["kind"] == STEP:
+                b = e["data"]
+                if seal is not None and b["host"] != seal["host_id"]:
+                    refuse("response step is for another host than the seal")
+                if b["capability"] not in caps:
+                    refuse("cites a capability that is not a verified record in this bundle")
+                if b["standing"] is not None:
+                    g = standing.get(b["standing"])
+                    if g is None:
+                        refuse("cites a standing capability that is not a verified record in this bundle")
+                    if (g["effect"] != STEP_EFFECT[b["step"]] or b["host"] not in g["targets"]
+                            or b["rule_id"] not in [r["rule_id"] for r in g["rules"]]):
+                        refuse("standing capability does not cover this step, host and rule")
+                for d in b["evidence"]:
+                    if d not in observations and d not in jumps:
+                        refuse("cites evidence that is not a verified record in this bundle")
+                cited_by_steps.update(b["evidence"])
+        except Refusal as error:
+            e["ok"], e["reason"] = False, str(error)
+    for e in entries:
+        if e["ok"] and e["kind"] == JUMP:
+            confirms = [x for x in entries if x["ok"] and x["kind"] == STEP and x["data"]["step"] == "jump"
+                        and x["data"]["phase"] == "confirm" and e["cited_as"] in x["data"]["evidence"]]
+            if not confirms:
+                e["ok"], e["reason"] = False, "not cited by a verified jump confirm record in this bundle"
+    present = {e["digest"] for e in entries}
+    missing = [d for d in listed if d not in present]
+    by_digest = {e["digest"]: e for e in entries if e["ok"]}
+    out.append("")
+    out.append("Timeline (UTC)")
+    for e in entries:
+        if e["ok"]:
+            label, at, text = _incident_text(e, by_digest, present)
+            out.append(why_time(at) + "  " + label.ljust(17) + " " + text + "  " + e["digest"])
+        else:
+            out.append("UNVERIFIED".ljust(24) + "  item " + str(e["index"] + 1) + " ("
+                       + (e["kind"] if isinstance(e["kind"], str) and _is_ascii_tree(e["kind"]) and len(e["kind"]) <= 64
+                          else "unknown") + "): " + e["reason"] + "  " + e["digest"])
+    for d in missing:
+        out.append("MISSING".ljust(24) + "  listed in the seal, not in this bundle  " + d)
+    out.append("")
+    if seal is None:
+        out.append("Still in force: not worked out, because the seal does not verify and its close time is not trusted")
+    else:
+        close = seal["closed_ms"]
+        out.append("Still in force at close " + why_time(close) + " (verified records only):")
+        force = []
+        ok_entries = [e for e in entries if e["ok"]]
+        for e in ok_entries:
+            s = e["data"]
+            if e["kind"] == STANDING and s["not_after_ms"] > close:
+                force.append("standing permission " + s["standing_id"] + ": " + s["effect"] + " on "
+                             + ",".join(s["targets"]) + " until " + why_time(s["not_after_ms"]))
+            elif e["kind"] == CAP and s["expires_at_ms"] > close:
+                force.append("capability " + s["revocation_id"] + ": "
+                             + ",".join(sorted({x["action"] for x in s["scope"]})) + " on "
+                             + ",".join(sorted({x["host_id"] for x in s["scope"]})) + " until "
+                             + why_time(s["expires_at_ms"]))
+            elif e["kind"] == JUMP and s["freeze_expires_at_ms"] > close:
+                force.append("backend " + s["frozen"]["backend"] + " frozen as " + s["frozen"]["tree_digest"]
+                             + " until " + why_time(s["freeze_expires_at_ms"]))
+            elif e["kind"] == STEP and s["phase"] == "apply" and s["not_after_ms"] is not None and not any(
+                    x["kind"] == STEP and x["data"]["phase"] == "undo" and x["data"]["effect_id"] == s["effect_id"]
+                    for x in ok_entries):
+                force.append(s["step"] + " on " + _who(s) + " (effect " + s["effect_id"] + ") has no undo here; "
+                             + "its not-after is " + why_time(s["not_after_ms"]))
+            elif e["kind"] == ACT and not any(x["kind"] == REC and x["data"]["parent"] == e["digest"]
+                                              for x in ok_entries):
+                force.append(s["target"]["host_id"] + " is in " + s["to_state"] + " (action " + e["digest"]
+                             + ") with no recovery here")
+        out += ["  " + f for f in force] if force else ["  nothing"]
+    verified = sum(1 for e in entries if e["ok"])
+    out.append("")
+    out.append("Lines " + str(len(entries) + len(missing)) + " | verified " + str(verified) + " | unverified "
+               + str(len(entries) - verified) + " | missing " + str(len(missing)))
+    ok = seal is not None and verified == len(entries) and not missing and len(entries) == len(listed)
+    out.append(INCIDENT_PASS if ok else "Verdict FAIL")
+    return ok, out
+
+
+def cmd_blu4_incident(opts, cwd):
+    trust = load_blu4_trust(opts["trust"], cwd)
+    n = len(trust["by_id"])
+    out = ["Trusted BLU4 file " + opts["trust"] + " (" + str(n) + (" key)" if n == 1 else " keys)")]
+    name = opts["positional"][0]
+    try:
+        with open(os.path.join(cwd, name), "rb") as fh:
+            data = fh.read(INCIDENT_LIMIT + 1)
+    except OSError:
+        refuse("cannot read file")
+    if len(data) > INCIDENT_LIMIT:
+        refuse("bundle exceeds 8388608 bytes")
+    bundle = parse_strict(decode_utf8(data))
+    ok, lines = incident_lines(bundle, trust, name)
+    return (0 if ok else 1), out + lines
+
+
 # ---------- ATL4S catalog v1 ----------
 # docs/research/atl4s-catalog-v1.md. Mirrors the Node shell check for check. Byte rules reused
 # from ATL4S v2; the BLU4 helpers above already implement them.
@@ -1388,7 +1857,7 @@ def cmd_fixtures():
 
 # ---------- argument parsing ----------
 
-COMMANDS = ["receipt", "chain", "repo", "fixtures", "blu4", "blu4-why", "catalog"]
+COMMANDS = ["receipt", "chain", "repo", "fixtures", "blu4", "blu4-why", "blu4-incident", "catalog"]
 
 
 def usage_error(message):
@@ -1475,8 +1944,8 @@ def run(argv, cwd=None):
         return usage_error("fixtures takes no arguments")
     if c in ("receipt", "chain") and not has_trust:
         return usage_error(c + " needs --trusted-key or --trusted")
-    if opts["trust"] is not None and c not in ("blu4", "blu4-why", "catalog"):
-        return usage_error("--trust applies to blu4, blu4-why and catalog only")
+    if opts["trust"] is not None and c not in ("blu4", "blu4-why", "blu4-incident", "catalog"):
+        return usage_error("--trust applies to blu4, blu4-why, blu4-incident and catalog only")
     if (opts["at"] is not None or opts["min_generation"] is not None) and c != "catalog":
         return usage_error("--at and --min-generation apply to catalog only")
     if c == "catalog" and (has_trust or opts["legacy"] or opts["staged"]):
@@ -1487,6 +1956,10 @@ def run(argv, cwd=None):
         return usage_error(c + " takes --trust, not --trusted-key, --trusted, --legacy-ed25519 or --staged")
     if c in ("blu4", "blu4-why") and (opts["trust"] is None or len(opts["positional"]) < 1):
         return usage_error(c + " needs --trust and one or more files, oldest first")
+    if c == "blu4-incident" and (has_trust or opts["legacy"] or opts["staged"]):
+        return usage_error(c + " takes --trust, not --trusted-key, --trusted, --legacy-ed25519 or --staged")
+    if c == "blu4-incident" and (opts["trust"] is None or len(opts["positional"]) != 1):
+        return usage_error(c + " needs --trust and exactly one bundle file")
     try:
         if c == "receipt":
             code, out = cmd_receipt(opts, cwd)
@@ -1498,6 +1971,8 @@ def run(argv, cwd=None):
             code, out = cmd_blu4(opts, cwd)
         elif c == "blu4-why":
             code, out = cmd_blu4_why(opts, cwd)
+        elif c == "blu4-incident":
+            code, out = cmd_blu4_incident(opts, cwd)
         elif c == "catalog":
             code, out = cmd_catalog(opts, cwd, int(time.time() * 1000))
         else:

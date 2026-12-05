@@ -9,6 +9,7 @@ on:
       - 'tools/blu4-vectors/**'
       - 'tools/blu4-why-vectors/**'
       - 'tools/blu4-promotion-vectors/**'
+      - 'tools/blu4-incident-vectors/**'
       - 'tools/atl4s-catalog-vectors/**'
       - 'tools/verify-release/**'
       - 'packages/**'
@@ -23,6 +24,7 @@ on:
       - 'tools/blu4-vectors/**'
       - 'tools/blu4-why-vectors/**'
       - 'tools/blu4-promotion-vectors/**'
+      - 'tools/blu4-incident-vectors/**'
       - 'tools/atl4s-catalog-vectors/**'
       - 'tools/verify-release/**'
       - 'packages/**'
@@ -90,6 +92,12 @@ jobs:
         run: |
           python -m pip install --quiet "cryptography>=50"
           node tools/blu4-promotion-vectors/crosscheck.mjs --python python
+      - name: BLU4 incident bundle vectors match their manifest and expected timelines, and both shells agree
+        # The bundle carries hybrid owner objects. On Node 22 the script checks the Python shell against
+        # expected/; on Node 24 it also requires byte-identical output from the Node shell.
+        run: |
+          python -m pip install --quiet "cryptography>=50"
+          node tools/blu4-incident-vectors/crosscheck.mjs --python python
       - name: ATL4S catalog vectors match their manifest and both shells agree
         # On Node 22 the script checks Python against cases.json and compares the shells with
         # ML-DSA-65 unavailable in both; on Node 24 it compares them with ML-DSA-65 available.
