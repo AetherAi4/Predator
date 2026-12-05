@@ -517,7 +517,7 @@ The console is one page that answers two questions: did BLU4 change anything on 
 
 <table>
   <tr>
-    <td width="50%" valign="top"><a href="docs/media/blu4-console/route-check.jpg"><img src="docs/media/blu4-console/route-check.jpg" width="100%" alt="Route check on web-01: the approved route and the observed route side by side, with the two hops that differ marked, the linked preview, and what would close the item."></a><br><sub>One click from Overview: the approved route beside the observed one.</sub></td>
+    <td width="50%" valign="top"><a href="docs/media/blu4-console/route-check.jpg"><img src="docs/media/blu4-console/route-check.jpg" width="100%" alt="Route check on web-01: the approved route and the observed route side by side, with the hop that differs marked, the linked preview, and what would close the item."></a><br><sub>One click from Overview: the approved route beside the observed one.</sub></td>
     <td width="50%" valign="top"><a href="docs/media/blu4-console/decision-verified.jpg"><img src="docs/media/blu4-console/decision-verified.jpg" width="100%" alt="A preview decision: the effect sentence, the reports it cited and the one it did not, what was reported afterwards, and the in-page verifier's PASS lines for three records."></a><br><sub>A decision, the reports behind it, and the verifier's own lines.</sub></td>
   </tr>
   <tr>
