@@ -503,8 +503,8 @@ Sensors send their observations to the receiver over mutual TLS. The receiver ac
 #### The BLU4 console
 
 <p align="center">
-  <a href="docs/media/blu4-console/overview.jpg"><img src="docs/media/blu4-console/walkthrough.gif" width="960" alt="The BLU4 console on test data, six screens in turn: Overview with one route mismatch on web-01 and ten routine previews kept out of the way; the approved and observed routes side by side; the decision with the reports it cited; the in-page verifier returning Verdict PASS on three records; a system with one silent route sensor; and a hold whose current backend is unconfirmed."></a><br>
-  <sub>Signed test data, not a live receiver. Click for the full Overview.</sub>
+  <a href="docs/media/blu4-console/overview.jpg"><img src="docs/media/blu4-console/walkthrough.gif" width="960" alt="A recorded session in the BLU4 console on test data. The operator starts on Overview, which shows one route mismatch on web-01; opens the route check and sees the approved and observed routes side by side; opens the linked preview; expands Why this decision; runs Verify here and gets Verdict PASS on three records; visits Systems, then web-01 and its Sensors and Decisions tabs; returns to Overview and reads again after the local adapter has stopped answering, and the page changes to Current status unknown with the time of the last successful read."></a><br>
+  <sub>A recorded session, about 35 seconds, on signed test data rather than a live receiver. The white ring is the pointer. Click for a still of Overview.</sub>
 </p>
 
 The console is one page that answers two questions: did BLU4 change anything on my systems, and what needs my attention? It is an internal pilot for one operator and one local receiver, and it only reads. No button in it can change a receiver, a record or traffic.
