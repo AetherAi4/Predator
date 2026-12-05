@@ -6,9 +6,9 @@ Aether AI LLC maintains the companion open-source projects featured here, includ
 
 <a id="what-has-been-validated"></a><a id="platform-capabilities"></a><a id="start-here"></a>
 
-[Subsystem map](#predator-subsystem-map) · [R4D](#r4d--authorized-offensive-security) · [Nano](#nano-language-and-its-search-mechanics) · [Model 1](#model-1-and-self-improvement-research) · [BLU4](#defensive-swarm-and-watchdog) · [AntiFlock](#antiflock) · [ATL4S](#atlas-delivery)
-
-[Engineering](#engineering-and-operator-tools) · [Agent Browser & HTTP](#agent-browser-and-http) · [Research and results](#research-and-results) · [Evidence and glossary](#evidence-and-glossary) · [Access](#access-and-participation)
+<p align="center">
+  <a href="#predator-subsystem-map">Subsystem map</a> · <a href="#security-workflows">Security workflows</a> · <a href="#engineering-and-operator-tools">Operator tools</a> · <a href="#research-and-results">Research and results</a> · <a href="#evidence-and-glossary">Evidence and glossary</a> · <a href="#access-and-participation">Access</a>
+</p>
 
 ## Predator subsystem map
 
@@ -17,7 +17,7 @@ Aether AI LLC maintains the companion open-source projects featured here, includ
 | [**R4D**](#r4d--authorized-offensive-security) | Tests systems within an authorized scope and records findings. | [Attack-chain library](#attack-chain-coverage) · [CVE catalog](#cve-research-catalog) · [Gen3 case files](#gen3-private-security) |
 | [**Nano**](#nano-language-and-its-search-mechanics) | Evaluates watchdog rules and produces a record that can be replayed. | [Nano repository](https://github.com/AetherAi4/Nano) · [Search and replay engines](#three-engines) |
 | [**Model 1**](#model-1-and-self-improvement-research) | Tests whether training and replay improve decisions on held-out cases. | [Experiment records](#model-1-experiments) |
-| [**BLU4**](#defensive-swarm-and-watchdog) | Uses signed observations and owner policy to govern holds and recovery. | [BLU4 contract](docs/research/blu4-contract-v1.md) · [AntiFlock repository](https://github.com/AetherAi4/AntiFlock) |
+| [**BLU4**](#defensive-swarm-and-watchdog) | Uses signed observations and owner policy to govern holds and recovery. | [AntiFlock route observations](#antiflock) · [BLU4 contract](docs/research/blu4-contract-v1.md) · [AntiFlock repository](https://github.com/AetherAi4/AntiFlock) |
 | [**ATL4S**](#atlas-delivery) | Delivers approved repairs offline and records apply and rollback. | [Offline qualification](docs/research/atlas-delivery-qualification.md) · [Receipt verifier](docs/research/atlas-receipt-verification.md) |
 | [**Agent Browser & HTTP**](#agent-browser-and-http) | Give operators a live browser view or a direct service response. | [Agent Browser repository](https://github.com/AetherAi4/agent-browser) · [HTTPS health-check walkthrough](docs/research/blu4-route-hold-demo.md) |
 
@@ -62,6 +62,8 @@ Two more ways to check the evidence here, both offline:
 - **One command for the whole repository.** `node tools/verify-core/predator-verify.mjs repo . --legacy-ed25519` checks every receipt under `docs/research/`. You can also [install the verifier on its own](packages/README.md), with `pipx` or as a single Node file, without cloning anything. The same verifier exists in Python with no dependencies, and the two give identical output on a shared set of 56 test cases. A PASS means the signatures and chain links hold under the listed keys. It says nothing about severity or about any research claim. [Verifier rules](tools/verify-core/SPEC.md) · [packaging status](tools/verify-release/README.md)
 
 ## Security workflows
+
+[R4D](#r4d--authorized-offensive-security) · [Nano](#nano-language-and-its-search-mechanics) · [Model 1](#model-1-and-self-improvement-research) · [BLU4](#defensive-swarm-and-watchdog) · [ATL4S](#atlas-delivery)
 
 <a id="live-predator-red-team"></a><a id="r4d--authorized-offensive-security"></a><a id="r4d--authorized-security-testing-in-p-box-and-htb"></a>
 
@@ -346,13 +348,19 @@ The CVE library connects chain references to vulnerability records by CVE ID. Th
 
 **Drive** uses the approved mission's pinned evidence for investigation and validation. Coverage and freshness depend on completed imports and pinned snapshots.
 
+---
+
 <a id="nano-language-and-its-search-mechanics"></a>
 
 <a id="nano--language-runtime-and-verification"></a>
 
 <a id="nano--rules-search-and-replay"></a>
 
-### [<img src="docs/assets/nano-readme-badge.png" width="24" height="28" alt=""> Nano · Rules, search, and replay](https://github.com/AetherAi4/Nano)
+### [Nano · Rules, search, and replay](https://github.com/AetherAi4/Nano)
+
+<p align="center">
+  <a href="https://github.com/AetherAi4/Nano"><img src="docs/assets/nano-readme-badge.png" height="48" alt="Open the Nano repository"></a>
+</p>
 
 Nano is an open-source language and runtime maintained by Aether AI LLC. Predator uses it to evaluate watchdog rules against observations supplied by the host and record each proposed decision for replay. In the [BLU3 route pilot](#recorded-blu3-pilots), Nano proposed a hold when the observed route differed from the approved path. The receiver applied local policy. The research engines below study how to rank, verify, and reuse candidates.
 
@@ -410,6 +418,8 @@ On toy networks, AQRC compared direct, linear, low-rank, and simulated three-qub
 
 A hand-written procedure passed 8,400 checks on familiar inputs and made false assertions on five of 11 unfamiliar shapes. Templates from 400 traces solved 0% of unseen cases. The figure shows the longer-term design for storing verified steps. [Measured teacher-path replay](#replay-path)
 
+---
+
 <a id="gen3-adaptive-training"></a>
 <a id="self-improvement-loop"></a>
 
@@ -427,6 +437,8 @@ Aether trains adapters for a nine-billion-parameter model on synthetic cases. Ac
 
 In a 60-case replay test, an independent verifier confirmed 13–14 of 32 findings when the model started from partial teacher paths and 27 from the full path. False alarms stayed high at every depth. The next registered experiment, D1, tests whether training helps the model decide correctly when the evidence is already visible. [Model 1 experiments, figures, and limitations](#model-1-experiments)
 
+---
+
 <a id="defensive-swarm-and-watchdog"></a>
 <a id="blu4--autonomous-defense-and-incident-response"></a>
 <a id="blu4--defense-and-incident-response"></a>
@@ -441,7 +453,11 @@ BLU4 checks signed sensor observations against owner-approved policy before it h
 
 <a id="antiflock"></a>
 
-#### [<img src="docs/assets/antiflock-readme-badge.png" width="32" height="28" alt=""> AntiFlock · Signed route observations](https://github.com/AetherAi4/AntiFlock)
+#### [AntiFlock · Signed route observations](https://github.com/AetherAi4/AntiFlock)
+
+<p align="center">
+  <a href="https://github.com/AetherAi4/AntiFlock"><img src="docs/assets/antiflock-readme-badge.png" height="48" alt="Open the AntiFlock repository"></a>
+</p>
 
 AntiFlock is an open-source project maintained by Aether AI LLC for verifying network routes on systems you control. Predator uses its signed observations to check whether traffic is taking the owner-approved path, even when the application still responds. In the earlier BLU3 pilot, AntiFlock supplied route evidence, a separate HTTPS probe checked application health, and [Nano](#nano-language-and-its-search-mechanics) proposed a hold when the route differed. The receiver enforced local policy and required fresh route and health evidence before recovery.
 
@@ -519,13 +535,13 @@ A PASS means every signature verified under the keys you trusted, every record f
 
 These BLU3 recordings show the route check that BLU4 builds on. They cover the [AntiFlock](#antiflock) evidence handoff, a hold that survives a receiver restart, and the checks that clear it.
 
-#### Route hold walkthrough
+##### Route hold walkthrough
 
 In a local Windows run with signed synthetic route evidence, the BLU3 receiver held a protected operation while the application’s HTTPS health check returned `204`. The hold survived a restart with route evidence missing. Fresh route and health evidence cleared it.
 
 Replaying the same signed event after restart kept one owner alert. Withdrawing the owner grant before delivery sent the case to review with no new alert. [Six-case walkthrough and public component tests](docs/research/blu4-route-hold-demo.md)
 
-#### Live Scrambler rotation in P-BOX
+##### Live Scrambler rotation in P-BOX
 
 In an Aether-owned P-BOX guest, Scrambler switched three times between two NGINX backends. Each switch began with a signed request.
 
@@ -540,7 +556,7 @@ In an Aether-owned P-BOX guest, Scrambler switched three times between two NGINX
 
 CircuitPool rechecked a separately signed historical review after reopening and marked it stale at expiry. The GIF includes seven native status captures from the disposable Debian guest. Atlas read the live receiver report over loopback, and Chrome rendered the recorded states in a replay test.
 
-#### BLU3 watchdog terminal demo
+##### BLU3 watchdog terminal demo
 
 The left terminal sends a signed AntiFlock test event that reports a route change. The right terminal shows the enrolled BLU3 receiver handling it on the same Windows machine.
 
@@ -573,6 +589,8 @@ flowchart TD
 
 Workers report confidence, contradictions, and gaps across host, network, identity, and application evidence. A receiver can contain a verified compromise before it knows who was responsible. Uncertain cases go to review. [Demonstrated controls and response policy](SAFETY.md)
 
+---
+
 <a id="atlas-delivery"></a>
 <a id="atl4s--offline-validation-and-delivery"></a>
 
@@ -600,9 +618,15 @@ Those two receipts are signed with Ed25519 alone. The [v2 receipt format](docs/r
 
 ## Engineering and operator tools
 
+[Agent Browser and HTTP](#agent-browser-and-http) · [Operator CLI](#the-private-cli-around-it) · [CodePro and System-2](#codepro-and-system-2) · [AgentPool and CircuitPool](#agentpool-circuitpool-and-protocol-1) · [GenPool](#genpool)
+
 <a id="agent-browser-and-http"></a>
 
-### [<img src="docs/assets/agent-browser-readme-badge.png" width="27" height="28" alt=""> Agent Browser](https://github.com/AetherAi4/agent-browser) and HTTP
+### [Agent Browser](https://github.com/AetherAi4/agent-browser) and HTTP
+
+<p align="center">
+  <a href="https://github.com/AetherAi4/agent-browser"><img src="docs/assets/agent-browser-readme-badge.png" height="48" alt="Open the Agent Browser repository"></a>
+</p>
 
 Agent Browser is an open-source, self-hosted browser tool maintained by Aether AI LLC. In Predator, it gives the operator and agent a shared view of the same Chrome session during an authorized workflow. Predator’s HTTP integration checks service responses directly.
 
@@ -610,6 +634,8 @@ Agent Browser is an open-source, self-hosted browser tool maintained by Aether A
 | :--- | :--- | :--- |
 | **Agent Browser** | In the recorded demo, the operator takes over at a two-factor prompt, completes it in the shared session, and hands control back. | [Repository and recorded demo](https://github.com/AetherAi4/agent-browser#readme) · [MCP integration](https://github.com/AetherAi4/agent-browser/blob/main/docs/MCP.md) |
 | **HTTP** | Read a status code or service response directly. In the recorded route pilot, an independent HTTPS probe checked application health while AntiFlock checked the route. | [HTTPS health-check walkthrough](docs/research/blu4-route-hold-demo.md) |
+
+---
 
 <a id="clean-worktrees-and-unlimited-context"></a>
 <a id="predator-rc-browser-views-and-ctf-work"></a>
@@ -641,6 +667,8 @@ RC is in controlled private preview: the production viewer and relay have been e
 
 </details>
 
+---
+
 <a id="codepro-and-system-2"></a>
 <a id="the-operator-workspace"></a>
 <a id="predator-features"></a>
@@ -666,6 +694,8 @@ RC is in controlled private preview: the production viewer and relay have been e
 *Implementation links require repository access.*
 
 </details>
+
+---
 
 ### AgentPool, CircuitPool, and Protocol 1
 
@@ -734,7 +764,7 @@ The next integrations are reviewed separately:
 [Software repair studies](#banked-scientific-results) · [Model 1](#model-1-experiments) · [Search order](#how-predator-chooses-the-next-move) · [Quantum communications](#gen3-quantum-comm-ops) · [Compiler benchmarks](#joint5-compiler-the-ibm-fez-hardware-result) · [Project history](#gen3-research-and-architecture)
 
 <details>
-<summary>How to read the measurements</summary>
+<summary><strong>How to read the measurements</strong></summary>
 
 #### How to read our numbers
 
@@ -777,6 +807,8 @@ The next integrations are reviewed separately:
 | **[QPACK feedback study](docs/research/gen3-qpack-experiment1.md)** | **5/8** controlled faults found with feedback, **2/8** without | A second pass informed by the first pass's native checks found more in this exploratory campaign. The adaptive classical comparison was incomplete, so the quantum selector's own contribution was not isolated. |
 
 Both studies used deliberately introduced faults. No newly discovered CVE finding has been published. Discovery, matched comparisons and quantum advantage remain research objectives.
+
+---
 
 <a id="model-1-experiments"></a>
 
@@ -824,7 +856,7 @@ Model 1 already has a replay path. The first steps of the teacher's proven path 
 - **Not shown yet.** The replayed path is the teacher's, not Model 1's own, and replay did not cut false alarms (20 to 22 of 28 at every start). Hand-written replay steps answered 8,400 of 8,400 pins at home but asserted false things on 5 of 11 new code shapes; a check on what the tools showed stops that, except for hidden calls. Templates compiled from 400 walker traces answered 0 % of unseen pins. Nothing yet turns Model 1's own runs into replayable steps.
 
 <details>
-<summary>Model 1 components, training design, and criteria for self-improvement</summary>
+<summary><strong>Model 1 components, training design, and criteria for self-improvement</strong></summary>
 
 #### What each part does
 
@@ -979,6 +1011,8 @@ Pins: sealed preregistration [`f121e626…`](https://github.com/AetherAI3/AETHER
 
 </details>
 
+---
+
 <a id="how-predator-chooses-the-next-move"></a>
 
 ### Search-order experiments
@@ -1022,6 +1056,8 @@ Pins: the first seventeen reports at private commit [`a66d8f22…`](https://gith
 </details>
 
 [See the joint5 charts and measured limits →](#joint5-compiler-the-ibm-fez-hardware-result)
+
+---
 
 ### Gen3 Quantum Comm Ops
 
@@ -1180,6 +1216,8 @@ Built and reviewed offline on November 3, before anything paid ran (0 new IBM se
 
 **[Plain-English guide, hardware missions and open questions →](docs/research/quantum-comm-ops.md)** · [Public aggregate data and source pins](docs/research/quantum-comm-ops.json)
 
+---
+
 <a id="joint5-compiler-the-ibm-fez-hardware-result"></a>
 
 ### joint5 compiler and the IBM Fez result
@@ -1218,12 +1256,14 @@ The proposed upgrade: **compare both circuit layouts, keep the smaller one, use 
 
 </details>
 
+---
+
 <a id="gen3-research-and-architecture"></a>
 
 ### Project history · Gen3 to Gen4
 
 <details>
-<summary>November 2026 overview, timeline, and research milestones</summary>
+<summary><strong>November 2026 overview, timeline, and research milestones</strong></summary>
 
 <p align="center">
   <img src="docs/assets/readme-hero.svg" width="100%" alt="Predator by Aether AI — Map the chain. Fix the risk. Prove the result.">
@@ -1276,7 +1316,7 @@ The proposed upgrade: **compare both circuit layouts, keep the smaller one, use 
 | **Gen4** | The current Predator product generation. Aether has [qualified one Atlas repair offline](#atlas-delivery). The [self-improvement loop](#self-improvement-loop) tracks the broader Gen4 research and promotion gates. |
 
 <details>
-<summary>Gen4 qualification and research goals</summary>
+<summary><strong>Gen4 qualification and research goals</strong></summary>
 
 #### Gen4 research and qualification
 
@@ -1349,7 +1389,7 @@ Another lab may supply the first evidence for a research trigger. Model labs now
 ### Glossary
 
 <details>
-<summary>Look up a term (A–Z)</summary>
+<summary><strong>Look up a term (A–Z)</strong></summary>
 
 | Term | Plain English |
 | :--- | :--- |
