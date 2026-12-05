@@ -359,7 +359,7 @@ The CVE library connects chain references to vulnerability records by CVE ID. Th
 ### [Nano · Rules, search, and replay](https://github.com/AetherAi4/Nano)
 
 <p align="center">
-  <a href="https://github.com/AetherAi4/Nano"><img src="docs/assets/nano-readme-badge.png" height="48" alt="Open the Nano repository"></a>
+  <a href="https://github.com/AetherAi4/Nano"><img src="docs/assets/nano-readme-badge.png" height="144" alt="Open the Nano repository"></a>
 </p>
 
 Nano is an open-source language and runtime maintained by Aether AI LLC. Predator uses it to evaluate watchdog rules against observations supplied by the host and record each proposed decision for replay. In the [BLU3 route pilot](#recorded-blu3-pilots), Nano proposed a hold when the observed route differed from the approved path. The receiver applied local policy. The research engines below study how to rank, verify, and reuse candidates.
@@ -456,7 +456,7 @@ BLU4 checks signed sensor observations against owner-approved policy before it h
 #### [AntiFlock · Signed route observations](https://github.com/AetherAi4/AntiFlock)
 
 <p align="center">
-  <a href="https://github.com/AetherAi4/AntiFlock"><img src="docs/assets/antiflock-readme-badge.png" height="48" alt="Open the AntiFlock repository"></a>
+  <a href="https://github.com/AetherAi4/AntiFlock"><img src="docs/assets/antiflock-readme-badge.png" height="144" alt="Open the AntiFlock repository"></a>
 </p>
 
 AntiFlock is an open-source project maintained by Aether AI LLC for verifying network routes on systems you control. Predator uses its signed observations to check whether traffic is taking the owner-approved path, even when the application still responds. In the earlier BLU3 pilot, AntiFlock supplied route evidence, a separate HTTPS probe checked application health, and [Nano](#nano-language-and-its-search-mechanics) proposed a hold when the route differed. The receiver enforced local policy and required fresh route and health evidence before recovery.
@@ -625,7 +625,7 @@ Those two receipts are signed with Ed25519 alone. The [v2 receipt format](docs/r
 ### [Agent Browser](https://github.com/AetherAi4/agent-browser) and HTTP
 
 <p align="center">
-  <a href="https://github.com/AetherAi4/agent-browser"><img src="docs/assets/agent-browser-readme-badge.png" height="48" alt="Open the Agent Browser repository"></a>
+  <a href="https://github.com/AetherAi4/agent-browser"><img src="docs/assets/agent-browser-readme-badge.png" height="144" alt="Open the Agent Browser repository"></a>
 </p>
 
 Agent Browser is an open-source, self-hosted browser tool maintained by Aether AI LLC. In Predator, it gives the operator and agent a shared view of the same Chrome session during an authorized workflow. Predator’s HTTP integration checks service responses directly.
