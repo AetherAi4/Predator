@@ -20,6 +20,7 @@ One HTML file. Open it, drop a receipt or a chain on it, and it tells you PASS o
 | a receipt with no key | the same, trusting the key in `docs/research/trusted-keys.json` that is built into the page |
 | several chain links | `predator-verify chain`, in `seq` order |
 | BLU4 objects and their `blu4.trust/v1` file | `predator-verify blu4`, parent first |
+| an incident bundle and its `blu4.trust/v1` file | `predator-verify blu4-incident`, which prints the episode's timeline |
 | a folder that holds `docs/research/` | `predator-verify repo` |
 | an ATL4S catalog | nothing: it is refused, with the `predator-verify catalog` command to run instead |
 

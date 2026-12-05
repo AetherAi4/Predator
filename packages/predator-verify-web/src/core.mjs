@@ -898,9 +898,462 @@ async function cmdRepo(opts, cwd, fs) {
   return { code: 0, out };
 }
 
+// ---------- BLU4 incident bundle ----------
+// docs/research/blu4-incident-bundle-v1.md. One file per response episode: every record of it and a
+// receiver-signed seal listing their digests. The timeline is rebuilt from the verified records only:
+// no receiver state, no clock, no network. Mirrors the Python shell and the browser page line for line.
+
+const INCIDENT_BUNDLE = 'blu4.incident-bundle/v1';
+const INCIDENT_SEAL = 'blu4.incident-seal/v1';
+const INCIDENT_SEAL_FIELDS = ['schema', 'signer', 'signer_key_fingerprint', 'bundle_id', 'host_id', 'opened_ms',
+  'closed_ms', 'items', 'at_ms'];
+const STANDING = 'predator.defense.blu4-standing-capability.v1';
+const STANDING_FIELDS = ['schema', 'issuer', 'issuer_key_fingerprint', 'audience', 'standing_id', 'revocation_id',
+  'rules', 'targets', 'effect', 'capability', 'max_uses', 'window_ms', 'not_before_ms', 'not_after_ms',
+  'effect_max_ms', 'generation'];
+const TRANSPORT = 'predator.defense.blu4-transport-event.v1';
+const TRANSPORT_FIELDS = ['schema', 'signer', 'signer_key_fingerprint', 'parent', 'generation', 'sensor', 'kind',
+  'coverage', 'observation', 'observation_generation', 'expected_generation', 'head', 'resumed',
+  'missing_generations', 'blind_from_ms', 'blind_to_ms', 'detected_at_ms', 'reason'];
+const TRANSPORT_KINDS = ['replay', 'stale', 'reorder', 'gap', 'break', 'foreign', 'invalid'];
+const STEP = 'blu4.response-step/v1';
+const STEP_FIELDS = ['kind', 'receiver_id', 'host', 'rule_id', 'step', 'phase', 'effect_id', 'source_ref',
+  'profile_digest', 'capability', 'standing', 'evidence', 'not_after_ms', 'reason', 'at_ms', 'prev', 'seq'];
+const STEPS = ['slow', 'tarpit', 'jump', 'safe-mode'];
+const STEP_EFFECT = { slow: 'slow-source', tarpit: 'tarpit-source', jump: 'jump', 'safe-mode': 'safe-mode' };
+const PHASES = ['apply', 'confirm', 'undo', 'would-hold'];
+const PROBE = 'blu4.serving-probe/v1';
+const PROBE_FIELDS = ['kind', 'probe_id', 'host', 'profile_digest', 'measured_ms', 'health_status', 'denied_status',
+  'denied_body_sha256'];
+const JUMP = 'scrambler.jump-result/v1';
+const INCIDENT_LIMIT = 8388608;
+const INCIDENT_MAX_ITEMS = 4096;
+const SOURCE_REF = /^ref:[0-9a-f]{32}$/;
+const B64STD = /^[A-Za-z0-9+/]{86}==$/;
+const INCIDENT_PASS = 'Verdict PASS (incident bundle: every record verifies and the seal lists exactly these records, ' +
+  'in this order; the timeline explains the records, not whether the traffic was an attack)';
+
+const ISO_LIMIT_MS = 253402300799999;
+const whyTime = ms => (ms > ISO_LIMIT_MS ? String(ms) + ' ms' : new Date(ms).toISOString());
+
+function isAsciiTree(v) {
+  if (typeof v === 'string') return /^[\x00-\x7f]*$/.test(v);
+  if (Array.isArray(v)) return v.every(isAsciiTree);
+  if (isObject(v)) return Object.keys(v).every(k => isAsciiTree(k) && isAsciiTree(v[k]));
+  return true;
+}
+
+const intOrNull = v => v === null || isTime(v);
+const itemDigest = async item => 'sha256:' + await sha256hex(utf8(canonicalJson(item)));
+
+async function edCheck(key, message, sigText) {
+  const sig = decodeB64url(sigText, 64, 'Ed25519 signature');
+  if (!scalarBelowOrder(sig.subarray(32)) || !await ed25519Verify(key.ed, message, sig)) {
+    refuse('Ed25519 signature does not verify');
+  }
+}
+
+function trusted(trust, signer, role, fingerprint) {
+  const key = typeof signer === 'string' ? trust.byId.get(signer) : undefined;
+  if (!key) refuse('unknown signer ' + quote(signer));
+  if (key.role !== role) refuse('signer role ' + key.role + ' may not sign this record');
+  if (fingerprint !== undefined && fingerprint !== key.fingerprint) {
+    refuse('signer key fingerprint does not match the trusted key');
+  }
+  return key;
+}
+
+const schemaMessage = (schema, s) => concatBytes([utf8(schema + '\0'), utf8(canonicalJson(s))]);
+
+async function checkSeal(seal, trust) {
+  if (!sameMembers(seal, ['signatures', 'statement']) || !isObject(seal.statement)) refuse('seal is not an envelope');
+  const s = seal.statement;
+  if (!sameMembers(s, INCIDENT_SEAL_FIELDS) || s.schema !== INCIDENT_SEAL) refuse('seal has unexpected or missing members');
+  if (!(isId(s.signer) && isId(s.bundle_id) && isId(s.host_id) && isTime(s.opened_ms) && isTime(s.closed_ms) &&
+      isTime(s.at_ms) && s.opened_ms <= s.closed_ms && Array.isArray(s.items) &&
+      s.items.length <= INCIDENT_MAX_ITEMS && s.items.every(isDigest))) {
+    refuse('seal has an invalid member');
+  }
+  if (!sameMembers(seal.signatures, [ED])) refuse('signatures must be exactly Ed25519');
+  const key = trusted(trust, s.signer, 'receiver', s.signer_key_fingerprint);
+  await edCheck(key, schemaMessage(INCIDENT_SEAL, s), seal.signatures[ED]);
+  return s;
+}
+
+function incidentKind(item) {
+  if (sameMembers(item, ['signatures', 'statement']) && isObject(item.statement) &&
+      typeof item.statement.schema === 'string') return item.statement.schema;
+  if (sameMembers(item, ['body', 'signature']) && isObject(item.body) && typeof item.body.kind === 'string') {
+    return item.body.kind;
+  }
+  if (sameMembers(item, ['attachment', 'canonical']) && typeof item.attachment === 'string') return item.attachment;
+  return null;
+}
+
+async function checkStanding(item, trust) {
+  const s = item.statement;
+  if (!sameMembers(s, STANDING_FIELDS)) refuse('unexpected or missing statement members');
+  const { rules, targets } = s;
+  if (!(isId(s.issuer) && isId(s.audience) && isId(s.standing_id) && isId(s.revocation_id) &&
+      Object.values(STEP_EFFECT).includes(s.effect) && isDigest(s.capability) &&
+      Array.isArray(rules) && rules.length >= 1 && rules.length <= 32 &&
+      rules.every(r => sameMembers(r, ['rule_id', 'rule_digest']) && isId(r.rule_id) && isDigest(r.rule_digest)) &&
+      Array.isArray(targets) && targets.length >= 1 && targets.length <= 32 && targets.every(isId) &&
+      ['max_uses', 'window_ms', 'not_before_ms', 'not_after_ms', 'effect_max_ms', 'generation']
+        .every(k => isTime(s[k])) && s.not_before_ms < s.not_after_ms)) {
+    refuse('standing capability has an invalid member');
+  }
+  if (!sameMembers(item.signatures, [ED, ML])) refuse('signatures must be exactly Ed25519 and ML-DSA-65');
+  const key = trusted(trust, s.issuer, 'owner', s.issuer_key_fingerprint);
+  const message = schemaMessage(STANDING, s);
+  await edCheck(key, message, item.signatures[ED]);
+  const mlSig = decodeB64url(item.signatures[ML], 3309, 'ML-DSA-65 signature');
+  if (!verifyMlDsa(key.ders[1], message, utf8(STANDING), mlSig)) {
+    refuse('ML-DSA-65 signature does not verify');
+  }
+}
+
+async function checkTransport(item, trust) {
+  const s = item.statement;
+  if (!sameMembers(s, TRANSPORT_FIELDS)) refuse('unexpected or missing statement members');
+  const missing = s.missing_generations;
+  if (!(isId(s.sensor) && TRANSPORT_KINDS.includes(s.kind) && (s.coverage === 'blind' || s.coverage === 'none') &&
+      intOrNull(s.blind_from_ms) && intOrNull(s.blind_to_ms) && isTime(s.detected_at_ms) &&
+      (missing === null || (Array.isArray(missing) && missing.length === 2 && missing.every(isTime))) &&
+      typeof s.reason === 'string')) {
+    refuse('transport event has an invalid member');
+  }
+  if (s.coverage === 'blind' && s.blind_to_ms === null) refuse('a blind span needs an end');
+  if (!sameMembers(item.signatures, [ED])) refuse('signatures must be exactly Ed25519');
+  const key = trusted(trust, s.signer, 'receiver', s.signer_key_fingerprint);
+  await edCheck(key, schemaMessage(TRANSPORT, s), item.signatures[ED]);
+}
+
+async function checkStep(item, trust) {
+  const b = item.body;
+  if (!sameMembers(b, STEP_FIELDS)) refuse('unexpected or missing body members');
+  if (!(isId(b.receiver_id) && isId(b.host) && isId(b.rule_id) && STEPS.includes(b.step) &&
+      PHASES.includes(b.phase) && (b.effect_id === null || isId(b.effect_id)) &&
+      (b.source_ref === null || (typeof b.source_ref === 'string' && SOURCE_REF.test(b.source_ref))) &&
+      isDigestOrNull(b.profile_digest) && isDigest(b.capability) && isDigestOrNull(b.standing) &&
+      Array.isArray(b.evidence) && b.evidence.length <= 16 && b.evidence.every(isDigest) &&
+      intOrNull(b.not_after_ms) && isId(b.reason) && isTime(b.at_ms) && isDigestOrNull(b.prev) &&
+      isGeneration(b.seq))) {
+    refuse('response step has an invalid member');
+  }
+  if (typeof item.signature !== 'string' || !B64STD.test(item.signature)) {
+    refuse('invalid base64 or length for Ed25519 signature');
+  }
+  const key = trusted(trust, b.receiver_id, 'receiver');
+  const sig = b64decode(item.signature, B64);
+  if (!scalarBelowOrder(sig.subarray(32)) || !await ed25519Verify(key.ed, utf8(canonicalJson(b)), sig)) {
+    refuse('Ed25519 signature does not verify');
+  }
+}
+
+function checkProbe(item) {
+  const b = item.body;
+  if (!(sameMembers(b, PROBE_FIELDS) && isId(b.probe_id) && isId(b.host) && isDigest(b.profile_digest) &&
+      isTime(b.measured_ms) && isTime(b.health_status) && isTime(b.denied_status) &&
+      typeof b.denied_body_sha256 === 'string' && typeof item.signature === 'string')) {
+    refuse('serving probe has unexpected or invalid members');
+  }
+}
+
+function jumpInt(text, name) {
+  const m = new RegExp('"' + name + '":(0|[1-9][0-9]{0,15})[,}]').exec(text);
+  if (!m || Number(m[1]) > Number.MAX_SAFE_INTEGER || text.split('"' + name + '":').length !== 2) return null;
+  return Number(m[1]);
+}
+
+async function checkJump(item) {
+  const text = item.canonical;
+  if (typeof text !== 'string' || text.length > BLU4_LIMIT) refuse('jump result text is missing or too long');
+  // The text is the receiver's exact digest input and may hold decimal seconds; it is parsed only to
+  // read the members the timeline shows, and the two times are read as integer tokens from the text,
+  // so every shell reads the same values.
+  const j = parseLoose(text);
+  const f = isObject(j) ? j.frozen : undefined;
+  if (!(isObject(j) && j.kind === JUMP && isId(j.host) && isId(j.effect_id) && isId(j.from_backend) &&
+      isId(j.to_backend) && isId(j.restore_id) && isObject(f) && isId(f.backend) && isDigest(f.tree_digest) &&
+      ['fired_at_ms', 'freeze_expires_at_ms'].every(k => jumpInt(text, k) !== null))) {
+    refuse('jump result lacks a member the timeline needs');
+  }
+  return [{ ...j, fired_at_ms: jumpInt(text, 'fired_at_ms'), freeze_expires_at_ms: jumpInt(text, 'freeze_expires_at_ms') },
+    'sha256:' + await sha256hex(utf8(text))];
+}
+
+const plural = (n, one, many) => n + ' ' + (n === 1 ? one : many);
+const who = b => (b.source_ref ? 'source ' + b.source_ref : 'host ' + b.host);
+const sortedSet = values => [...new Set(values)].sort(compareCodePoints);
+
+function incidentText(e, byDigest, present) {
+  const { kind, data: s } = e;
+  if (kind === CAP) {
+    return ['capability', s.not_before_ms, 'owner ' + s.issuer + ' lets receiver ' + s.audience + ' ' +
+      sortedSet(s.scope.map(x => x.action)).join(',') + ' on ' + sortedSet(s.scope.map(x => x.host_id)).join(',') +
+      ' until ' + whyTime(s.expires_at_ms)];
+  }
+  if (kind === STANDING) {
+    return ['standing', s.not_before_ms, 'owner ' + s.issuer + ' lets ' + s.audience + ' act with no person: ' +
+      s.effect + ' on ' + s.targets.join(',') + ' for ' + s.rules.map(r => r.rule_id).join(',') + ', at most ' +
+      s.max_uses + ' per ' + Math.floor(s.window_ms / 1000) + ' s, each up to ' + Math.floor(s.effect_max_ms / 1000) +
+      ' s, until ' + whyTime(s.not_after_ms)];
+  }
+  if (kind === OBS) {
+    const note = s.parent === null || present.has(s.parent) ? '' : ' (its sensor chain continues from before this bundle)';
+    return ['observation', s.at_ms, s.plane + ' sensor ' + s.signer + ' saw ' + s.rule_id + ' ' + s.state + ' on ' +
+      s.host_id + note];
+  }
+  if (kind === HOLD || kind === WOULD) {
+    const planes = sortedSet(s.evidence.filter(d => byDigest.has(d)).map(d => byDigest.get(d).data.plane));
+    const what = (kind === HOLD ? ' held ' : ' would have held ') + s.host_id + ' for ' + s.rule_id;
+    const tail = kind === HOLD ? ' (incident ' + s.incident_id + ')' : ' (no effect)';
+    return [kind === HOLD ? 'hold' : 'would-hold', s.at_ms, 'receiver ' + s.signer + what + ' on ' +
+      plural(s.evidence.length, 'observation', 'observations') + ' from ' + planes.join(',') + tail];
+  }
+  if (kind === ACT) {
+    return [s.action === 'rotate_route' ? 'safe-mode apply' : 'action', s.at_ms, 'receiver ' + s.signer + ' switched ' +
+      s.target.host_id + ' from ' + s.from_state + ' to ' + s.to_state + ' (' + s.action + ', ' + s.trigger + ')'];
+  }
+  if (kind === REC) {
+    return [s.action === 'rotate_route' ? 'safe-mode undo' : 'recovery', s.at_ms, 'receiver ' + s.signer +
+      ' switched ' + s.target.host_id + ' back from ' + s.from_state + ' to ' + s.to_state + ' (' + s.trigger + ')'];
+  }
+  if (kind === STEP) {
+    const b = s;
+    let text;
+    if (b.phase === 'apply') {
+      text = b.not_after_ms !== null
+        ? 'receiver applied ' + b.step + ' to ' + who(b) + ' until ' + whyTime(b.not_after_ms)
+        : 'receiver tried ' + b.step + ' on ' + who(b) + ' and it did not take effect';
+    } else if (b.phase === 'confirm') {
+      text = 'independent evidence shows ' + b.step + ' in force on ' + who(b);
+    } else if (b.phase === 'undo') {
+      text = b.step + ' ended on ' + who(b);
+    } else {
+      text = 'receiver would have applied ' + b.step + ' to ' + who(b) + ' and did not';
+    }
+    return [b.step + ' ' + b.phase, b.at_ms, text + ' (' + b.reason + ')'];
+  }
+  if (kind === PROBE) {
+    const serving = s.health_status >= 200 && s.health_status < 400 && s.denied_status === 503;
+    return ['safe-mode confirm', s.measured_ms, 'probe ' + s.probe_id + ' saw ' + s.host +
+      (serving ? ' serving safe mode' : ' NOT serving safe mode') + ' (health ' + s.health_status + ', denied ' +
+      s.denied_status + '); sealed, the prober key is not in the trust file'];
+  }
+  if (kind === JUMP) {
+    return ['jump result', s.fired_at_ms, 'Scrambler moved ' + s.host + ' from ' + s.from_backend + ' to clean ' +
+      s.to_backend + ' (restore ' + s.restore_id + '); froze ' + s.frozen.backend + ' as ' + s.frozen.tree_digest +
+      ' until ' + whyTime(s.freeze_expires_at_ms) + (s.serving_seen_at_front === true ? '; serving seen at the front' : '')];
+  }
+  if (kind === TRANSPORT) {
+    const start = s.blind_from_ms === null ? 'its chain start' : whyTime(s.blind_from_ms);
+    const gens = s.missing_generations === null ? '' : ': generations ' + s.missing_generations[0] + ' to ' +
+      s.missing_generations[1] + ' never arrived';
+    const text = s.coverage === 'blind'
+      ? 'sensor ' + s.sensor + ' was blind from ' + start + ' to ' + whyTime(s.blind_to_ms) + gens
+      : 'transport saw a ' + s.kind + ' from sensor ' + s.sensor;
+    const at = s.blind_from_ms !== null ? s.blind_from_ms : s.blind_to_ms !== null ? s.blind_to_ms : s.detected_at_ms;
+    return [s.coverage === 'blind' ? 'sensor blind' : 'transport', at, text + ' (' + s.kind + ')'];
+  }
+  return ['record', 0, kind];
+}
+
+export async function incidentLines(bundle, trust, name) {
+  if (!sameMembers(bundle, ['schema', 'items', 'seal']) || bundle.schema !== INCIDENT_BUNDLE ||
+      !Array.isArray(bundle.items) || bundle.items.length > INCIDENT_MAX_ITEMS) {
+    refuse('not a ' + INCIDENT_BUNDLE + ' (expected exactly schema, items and seal)');
+  }
+  const out = [];
+  let seal = null;
+  try {
+    seal = await checkSeal(bundle.seal, trust);
+    out.push('Bundle ' + name + ' | ' + seal.bundle_id + ' | host ' + seal.host_id + ' | opened ' +
+      whyTime(seal.opened_ms) + ' | closed ' + whyTime(seal.closed_ms));
+    out.push('Seal PASS | ' + INCIDENT_SEAL + ' | ed25519 | receiver ' + seal.signer + ' | sealed ' +
+      whyTime(seal.at_ms) + ' | ' + await itemDigest(bundle.seal));
+  } catch (error) {
+    if (!(error instanceof Refusal)) throw error;
+    out.push('Bundle ' + name);
+    out.push('Seal FAIL | ' + error.message);
+  }
+  const listed = seal ? seal.items : [];
+  const itemDigests = [];
+  for (const item of bundle.items) itemDigests.push(await itemDigest(item));
+  const allDigests = new Set(itemDigests);
+  const entries = [];
+  const seen = new Map();
+  const counts = new Map();
+  let lastIndex = -1;
+  let prevStep = null;
+  for (const [index, item] of bundle.items.entries()) {
+    const digest = itemDigests[index];
+    const e = { index, digest, kind: incidentKind(item), ok: false, reason: '', data: null };
+    entries.push(e);
+    counts.set(digest, (counts.get(digest) || 0) + 1);
+    try {
+      if (e.kind === null) refuse('not a record this command knows');
+      if (!isAsciiTree(item)) refuse('record text must be ASCII');
+      if (counts.get(digest) > 1) refuse('appears twice in this bundle');
+      const k = e.kind;
+      if (hasOwn(BLU4_FIELDS, k)) {
+        const r = await verifyBlu4Bytes(utf8(canonicalJson(item)), trust);
+        // An observation whose parent is not in this bundle carries on its sensor's chain from
+        // before the episode; one whose parent is in the bundle must link to it as usual.
+        if (!(k === OBS && r.statement.parent !== null && !allDigests.has(r.statement.parent))) {
+          checkBlu4Links(r, seen);
+        }
+        seen.set(r.digest, r);
+        e.data = r.statement;
+      } else if (k === STANDING) {
+        await checkStanding(item, trust);
+        e.data = item.statement;
+      } else if (k === TRANSPORT) {
+        await checkTransport(item, trust);
+        e.data = item.statement;
+      } else if (k === STEP) {
+        await checkStep(item, trust);
+        const b = item.body;
+        const broken = prevStep !== null && (b.seq !== prevStep.seq + 1 || b.prev !== await itemDigest(prevStep));
+        prevStep = b;
+        if (broken) refuse('response-step chain is broken here (a record before it is missing or moved)');
+        e.data = b;
+      } else if (k === PROBE) {
+        checkProbe(item);
+        if (seal === null) refuse('sealed only, and the seal does not verify');
+        e.data = item.body;
+      } else if (k === JUMP) {
+        [e.data, e.citedAs] = await checkJump(item);
+      } else {
+        refuse('not a record this command knows');
+      }
+      // The record verified on its own; now the seal must list it, in this place.
+      if (seal !== null) {
+        if (!listed.includes(digest)) refuse('not listed in the seal');
+        const at = listed.indexOf(digest);
+        if (at < lastIndex) refuse('out of the order the seal lists');
+        lastIndex = at;
+      }
+      e.ok = true;
+    } catch (error) {
+      if (!(error instanceof Refusal)) throw error;
+      e.reason = error.message;
+      if (e.kind === STEP && e.data === null && prevStep !== item.body) prevStep = null;
+    }
+  }
+  // citations: only records that verified on their own can anchor or be anchored
+  const okOf = kind => entries.filter(e => e.ok && e.kind === kind);
+  const caps = new Set(okOf(CAP).map(e => e.digest));
+  const standing = new Map(okOf(STANDING).map(e => [e.digest, e.data]));
+  const jumps = new Set(okOf(JUMP).map(e => e.citedAs));
+  const observations = new Set(okOf(OBS).map(e => e.digest));
+  for (const e of entries) {
+    if (!e.ok) continue;
+    try {
+      if (e.kind === STANDING && !caps.has(e.data.capability)) {
+        refuse('rests on a capability that is not a verified record in this bundle');
+      }
+      if (e.kind === STEP) {
+        const b = e.data;
+        if (seal !== null && b.host !== seal.host_id) refuse('response step is for another host than the seal');
+        if (!caps.has(b.capability)) refuse('cites a capability that is not a verified record in this bundle');
+        if (b.standing !== null) {
+          const g = standing.get(b.standing);
+          if (!g) refuse('cites a standing capability that is not a verified record in this bundle');
+          if (g.effect !== STEP_EFFECT[b.step] || !g.targets.includes(b.host) ||
+              !g.rules.map(r => r.rule_id).includes(b.rule_id)) {
+            refuse('standing capability does not cover this step, host and rule');
+          }
+        }
+        for (const d of b.evidence) {
+          if (!observations.has(d) && !jumps.has(d)) refuse('cites evidence that is not a verified record in this bundle');
+        }
+      }
+    } catch (error) {
+      if (!(error instanceof Refusal)) throw error;
+      e.ok = false;
+      e.reason = error.message;
+    }
+  }
+  for (const e of entries) {
+    if (e.ok && e.kind === JUMP) {
+      const confirmed = entries.some(x => x.ok && x.kind === STEP && x.data.step === 'jump' &&
+        x.data.phase === 'confirm' && x.data.evidence.includes(e.citedAs));
+      if (!confirmed) {
+        e.ok = false;
+        e.reason = 'not cited by a verified jump confirm record in this bundle';
+      }
+    }
+  }
+  const missing = listed.filter(d => !allDigests.has(d));
+  const byDigest = new Map(entries.filter(e => e.ok).map(e => [e.digest, e]));
+  out.push('');
+  out.push('Timeline (UTC)');
+  for (const e of entries) {
+    if (e.ok) {
+      const [label, at, text] = incidentText(e, byDigest, allDigests);
+      out.push(whyTime(at) + '  ' + label.padEnd(17) + ' ' + text + '  ' + e.digest);
+    } else {
+      const kind = typeof e.kind === 'string' && isAsciiTree(e.kind) && e.kind.length <= 64 ? e.kind : 'unknown';
+      out.push('UNVERIFIED'.padEnd(24) + '  item ' + (e.index + 1) + ' (' + kind + '): ' + e.reason + '  ' + e.digest);
+    }
+  }
+  for (const d of missing) out.push('MISSING'.padEnd(24) + '  listed in the seal, not in this bundle  ' + d);
+  out.push('');
+  if (seal === null) {
+    out.push('Still in force: not worked out, because the seal does not verify and its close time is not trusted');
+  } else {
+    const close = seal.closed_ms;
+    out.push('Still in force at close ' + whyTime(close) + ' (verified records only):');
+    const force = [];
+    const okEntries = entries.filter(e => e.ok);
+    for (const e of okEntries) {
+      const s = e.data;
+      if (e.kind === STANDING && s.not_after_ms > close) {
+        force.push('standing permission ' + s.standing_id + ': ' + s.effect + ' on ' + s.targets.join(',') + ' until ' +
+          whyTime(s.not_after_ms));
+      } else if (e.kind === CAP && s.expires_at_ms > close) {
+        force.push('capability ' + s.revocation_id + ': ' + sortedSet(s.scope.map(x => x.action)).join(',') + ' on ' +
+          sortedSet(s.scope.map(x => x.host_id)).join(',') + ' until ' + whyTime(s.expires_at_ms));
+      } else if (e.kind === JUMP && s.freeze_expires_at_ms > close) {
+        force.push('backend ' + s.frozen.backend + ' frozen as ' + s.frozen.tree_digest + ' until ' +
+          whyTime(s.freeze_expires_at_ms));
+      } else if (e.kind === STEP && s.phase === 'apply' && s.not_after_ms !== null &&
+          !okEntries.some(x => x.kind === STEP && x.data.phase === 'undo' && x.data.effect_id === s.effect_id)) {
+        force.push(s.step + ' on ' + who(s) + ' (effect ' + s.effect_id + ') has no undo here; its not-after is ' +
+          whyTime(s.not_after_ms));
+      } else if (e.kind === ACT && !okEntries.some(x => x.kind === REC && x.data.parent === e.digest)) {
+        force.push(s.target.host_id + ' is in ' + s.to_state + ' (action ' + e.digest + ') with no recovery here');
+      }
+    }
+    if (force.length) out.push(...force.map(f => '  ' + f));
+    else out.push('  nothing');
+  }
+  const verified = entries.filter(e => e.ok).length;
+  out.push('');
+  out.push('Lines ' + (entries.length + missing.length) + ' | verified ' + verified + ' | unverified ' +
+    (entries.length - verified) + ' | missing ' + missing.length);
+  const ok = seal !== null && verified === entries.length && missing.length === 0 && entries.length === listed.length;
+  out.push(ok ? INCIDENT_PASS : 'Verdict FAIL');
+  return { ok, out };
+}
+
+async function cmdBlu4Incident(opts, cwd, fs) {
+  const trust = await loadBlu4Trust(opts.trust, cwd, fs);
+  const out = ['Trusted BLU4 file ' + opts.trust + ' (' + trust.byId.size + (trust.byId.size === 1 ? ' key)' : ' keys)')];
+  const name = opts.positional[0];
+  const bytes = fs.read(resolvePath(cwd, name));
+  if (bytes === null) refuse('cannot read file');
+  if (bytes.length > INCIDENT_LIMIT) refuse('bundle exceeds 8388608 bytes');
+  const bundle = parseStrict(decodeUtf8(bytes));
+  const r = await incidentLines(bundle, trust, name);
+  return { code: r.ok ? 0 : 1, out: [...out, ...r.out] };
+}
+
 // ---------- argument parsing, as in the shells ----------
 
-const COMMANDS = ['receipt', 'chain', 'repo', 'blu4'];
+const COMMANDS = ['receipt', 'chain', 'repo', 'blu4', 'blu4-incident'];
 export const USAGE = [
   'predator-verify ' + CORE_VERSION + ' (browser page)',
   'Usage:',
@@ -908,6 +1361,7 @@ export const USAGE = [
   '  predator-verify chain <files...> (--trusted-key PEM | --trusted JSON) [--legacy-ed25519]',
   '  predator-verify repo [path] [--trusted-key PEM | --trusted JSON] [--legacy-ed25519]',
   '  predator-verify blu4 <files...> --trust JSON   (BLU4 contract v1 objects, oldest first)',
+  '  predator-verify blu4-incident <bundle> --trust JSON   (check one incident bundle and print its timeline)',
 ];
 
 function usageError(message) {
@@ -962,7 +1416,15 @@ export async function run(argv, { fs, cwd = '' } = {}) {
   if (c === 'chain' && opts.positional.length < 1) return usageError('chain takes one or more files, oldest first');
   if (c === 'repo' && opts.positional.length > 1) return usageError('repo takes at most one path');
   if ((c === 'receipt' || c === 'chain') && !hasTrust) return usageError(c + ' needs --trusted-key or --trusted');
-  if (opts.trust !== undefined && c !== 'blu4') return usageError('--trust applies to blu4 only');
+  if (opts.trust !== undefined && c !== 'blu4' && c !== 'blu4-incident') {
+    return usageError('--trust applies to blu4 and blu4-incident only');
+  }
+  if (c === 'blu4-incident' && (hasTrust || opts.legacy || opts.staged)) {
+    return usageError(c + ' takes --trust, not --trusted-key, --trusted, --legacy-ed25519 or --staged');
+  }
+  if (c === 'blu4-incident' && (opts.trust === undefined || opts.positional.length !== 1)) {
+    return usageError(c + ' needs --trust and exactly one bundle file');
+  }
   if (c === 'blu4' && (hasTrust || opts.legacy || opts.staged)) {
     return usageError('blu4 takes --trust, not --trusted-key, --trusted, --legacy-ed25519 or --staged');
   }
@@ -974,6 +1436,7 @@ export async function run(argv, { fs, cwd = '' } = {}) {
     if (c === 'receipt') return await cmdReceipt(opts, cwd, fs);
     if (c === 'chain') return await cmdChain(opts, cwd, fs);
     if (c === 'repo') return await cmdRepo(opts, cwd, fs);
+    if (c === 'blu4-incident') return await cmdBlu4Incident(opts, cwd, fs);
     return await cmdBlu4(opts, cwd, fs);
   } catch (error) {
     if (error instanceof Refusal) return { code: 1, out: ['Verdict FAIL (' + error.message + ')'] };

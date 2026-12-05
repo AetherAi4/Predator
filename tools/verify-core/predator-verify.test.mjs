@@ -171,3 +171,18 @@ test('catalog: usage errors exit 2', () => {
     assert.deepEqual(r.out, []);
   }
 });
+
+test('blu4-incident: usage errors exit 2, and a file that is not a bundle is refused', () => {
+  const vectors = join(tools, 'blu4-incident-vectors');
+  const trust = join(vectors, 'trust.json');
+  for (const argv of [['blu4-incident'], ['blu4-incident', 'x'], ['blu4-incident', '--trust', trust],
+    ['blu4-incident', '--trust', trust, 'a', 'b'], ['blu4-incident', '--trusted', trust, 'a'],
+    ['blu4-incident', '--trust', trust, '--legacy-ed25519', 'a']]) {
+    const r = run(argv);
+    assert.equal(r.code, 2, JSON.stringify(argv));
+    assert.deepEqual(r.out, []);
+  }
+  const r = run(['blu4-incident', '--trust', trust, join(tools, 'blu4-vectors', 'valid', 'hold.json')]);
+  assert.equal(r.code, 1);
+  assert.deepEqual(r.out, ['Verdict FAIL (not a blu4.incident-bundle/v1 (expected exactly schema, items and seal))']);
+});
