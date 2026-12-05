@@ -129,3 +129,4 @@ Both assets come from Predator M revision `b02492146d7f7cf5eb1ee3c8b27362dfedbab
 - **engine-nano-tokenizer.gif** is the owner-supplied Nano tokenizer animation, sized for the README.
 - **engine-classical-search.gif**, **engine-aqrc-reconstruction.gif**, and **model1-rsi-loop.gif** animate the matching static diagrams above. The highlights show how to read the figures. The underlying results and status labels come from the source diagrams.
 - **agent-browser-readme-badge.png** is a small rendering of the [Agent Browser repository logo](https://github.com/AetherAi4/agent-browser/blob/main/assets/agent-browser-logo.png).
+- **quantum-comm-ops-delivery.gif** is the owner-supplied briefing-delivery animation with an updated quantum-computer cutout adapted from the owner’s reference photograph. The animation illustrates the [five Gen3 IBM hardware missions](../research/quantum-comm-ops.md#ibm-hardware-missions) and keeps the original metric labels.
