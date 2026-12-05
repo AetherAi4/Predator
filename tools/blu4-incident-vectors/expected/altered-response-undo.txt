@@ -1,0 +1,46 @@
+Trusted BLU4 file tools/blu4-incident-vectors/trust.json (5 keys)
+Bundle tools/blu4-incident-vectors/refusals/altered-response-undo.json | incident-87f762253a3a4dc0e7b443e4 | host web-01 | opened 2027-01-15T08:00:00.000Z | closed 2027-01-15T08:16:27.000Z
+Seal PASS | blu4.incident-seal/v1 | ed25519 | receiver fixture-blu4-l0-rx | sealed 2027-01-15T09:16:27.000Z | sha256:4e85daa023ea0a5dd6c7f2ba27b6df9be8f34180c8aa511cc4ddaf1065641f36
+
+Timeline (UTC)
+2027-01-15T07:00:00.000Z  capability        owner fixture-blu4-owner-01 lets receiver fixture-blu4-l0-rx rotate_route on web-01 until 2027-01-16T08:00:00.000Z  sha256:12e0dc679ccba594bf2b607db482ea93d6d507282735feadd44f8a3cf3c738a3
+2027-01-15T07:00:00.000Z  standing          owner fixture-blu4-owner-01 lets fixture-blu4-l0-rx act with no person: slow-source on web-01 for edge.tempo, at most 20 per 86400 s, each up to 900 s, until 2027-01-15T20:00:00.000Z  sha256:49b081adcf4884e3efcb1e111d3a8cc4ef8857d5f11181ed1c82fc1811315b26
+2027-01-15T07:00:00.000Z  standing          owner fixture-blu4-owner-01 lets fixture-blu4-l0-rx act with no person: tarpit-source on web-01 for edge.tempo, at most 20 per 86400 s, each up to 900 s, until 2027-01-15T20:00:00.000Z  sha256:bd6207578340dc817a6d6321bc9b7d1acb84f58f4b3ad0bfb5e6bcbd1ea997b4
+2027-01-15T07:00:00.000Z  standing          owner fixture-blu4-owner-01 lets fixture-blu4-l0-rx act with no person: jump on web-01 for edge.tempo, at most 20 per 86400 s, each up to 900 s, until 2027-01-15T20:00:00.000Z  sha256:87414da77392bf57272226ef2aca082802fc8f14ab1151ae2152341b2993d28d
+2027-01-15T07:00:00.000Z  standing          owner fixture-blu4-owner-01 lets fixture-blu4-l0-rx act with no person: safe-mode on web-01 for edge.tempo, at most 20 per 86400 s, each up to 900 s, until 2027-01-15T20:00:00.000Z  sha256:b2f6ec0e8f87ba28ba803d54fc9ed954c65a6a679387f6d4076a5624deef5234
+2027-01-15T08:00:00.000Z  observation       edge sensor fixture-edge saw edge.tempo firing on web-01  sha256:39424bbbf61b21820283e956e506d5465d16a6ace4114418e12138c0547abec0
+2027-01-15T08:00:00.000Z  slow apply        receiver applied slow to source ref:e3846e860b9b893c9dc0f7ecc7677868 until 2027-01-15T08:15:00.000Z (APPLIED)  sha256:f5f9e51074fdba514bf4742cdc8bc276d652692683f95b1f82a6f6a4ebe230c3
+2027-01-15T08:00:20.000Z  sensor blind      sensor fixture-route was blind from 2027-01-15T08:00:20.000Z to 2027-01-15T08:01:10.000Z: generations 12 to 13 never arrived (gap)  sha256:ebecba93b089dfc5b7c64896d1f957faeb914fcaf635af4e335217d3a4392406
+2027-01-15T08:00:35.000Z  observation       edge sensor fixture-edge saw edge.tempo firing on web-01  sha256:6e9b0606d49f3fc358b252bd23cb00aed5bf1efa6b710743b30845a8ea8e28e8
+2027-01-15T08:00:35.000Z  slow confirm      independent evidence shows slow in force on source ref:e3846e860b9b893c9dc0f7ecc7677868 (SENSOR_SHOWS_EFFECT)  sha256:4ad0f52520f20a91d611eb067814df481f2a0f6d3c300c63c9a77523440e0cf4
+2027-01-15T08:00:40.000Z  observation       edge sensor fixture-edge saw edge.tempo firing on web-01  sha256:aa1e7c05ac6c5136b10235aa1ab0913e1d9b58c65aec9fd03b002ddabab0ffef
+2027-01-15T08:00:40.000Z  tarpit apply      receiver applied tarpit to source ref:e3846e860b9b893c9dc0f7ecc7677868 until 2027-01-15T08:05:40.000Z (APPLIED)  sha256:30cd2eaadfb9911fb65109422e94258ca3d1beca551fac1e8fec60fbbf998985
+2027-01-15T08:01:15.000Z  observation       edge sensor fixture-edge saw edge.tempo quiet on web-01  sha256:d6d8c51d016d4b695a7b26c6a9de22717b6e8c8e479b43ed941b30e4ee9deece
+2027-01-15T08:01:15.000Z  tarpit confirm    independent evidence shows tarpit in force on source ref:e3846e860b9b893c9dc0f7ecc7677868 (SENSOR_SHOWS_EFFECT)  sha256:7f7f75bd6590469af09d61c7eace5650985777dd55bd267dd48fa03524fcc1f8
+2027-01-15T08:01:20.000Z  observation       edge sensor fixture-edge saw edge.tempo firing on web-01  sha256:89c1c75fbd68c1ae067235803ab60e7a3798a02577f033d7893a5de327ca52ce
+2027-01-15T08:01:20.000Z  observation       host sensor fixture-osquery saw edge.tempo firing on web-01  sha256:d6ea91739d3c7e488ccf9e936aa6674d243b93b34cee5f0f621c0926ac66f208
+2027-01-15T08:01:21.000Z  jump apply        receiver applied jump to host web-01 until 2027-01-15T08:11:21.000Z (JUMPED)  sha256:612ef36d6ce0ff82b1b996cf0f88c781c3b77a7de95ba79c9dcc4607ec634f78
+2027-01-15T08:01:21.000Z  jump confirm      independent evidence shows jump in force on host web-01 (BACKEND_IDENTITY_AT_FRONT)  sha256:3223ab412c935223d1a30987ff499fcc7548575f323af8e877325c63e177309e
+2027-01-15T08:01:21.000Z  jump result       Scrambler moved web-01 from backend-a to clean backend-c (restore restore-0007); froze backend-a as sha256:5feed8ea3528497acdb7787d47e7d21f53211a2cf1082c7bae4db544deeaacca until 2027-01-16T08:01:21.000Z; serving seen at the front  sha256:718af4c4098c2f8807afe82f15ed10603a420242e6f43fd188b30f85fe1cc746
+2027-01-15T08:01:25.000Z  observation       edge sensor fixture-edge saw edge.tempo firing on web-01  sha256:a8f4ad65edcd6ed5a962052af65261e0a0d7557dfb2cfd2715b0a0b1ba64961a
+2027-01-15T08:01:26.000Z  observation       host sensor fixture-osquery saw edge.tempo firing on web-01  sha256:e6de9a3657746c91e18b84d98d21cf9f098d28428e99c2d53062a9efdbd598ed
+2027-01-15T08:01:27.000Z  hold              receiver fixture-blu4-l0-rx held web-01 for edge.tempo on 2 observations from edge,host (incident auto-a8f4ad65edcd6ed5a962052a)  sha256:6e9e381952922b0f6bcbe36cfb819a0ff6ecb6eaf306e79de0ef04577859ac83
+2027-01-15T08:01:27.000Z  safe-mode apply   receiver fixture-blu4-l0-rx switched web-01 from backend-a to safe-mode (rotate_route, hold)  sha256:4f0f4fa427a843041474d97fc582b2664119218053e8ce7c841f59679a742cb0
+2027-01-15T08:01:35.000Z  safe-mode confirm probe serving-web-01-1 saw web-01 serving safe mode (health 200, denied 503); sealed, the prober key is not in the trust file  sha256:d665527e12d53e039b87de242a8539ed57009c940ba2fd958a1ec6c19d7ce775
+UNVERIFIED                item 25 (blu4.response-step/v1): Ed25519 signature does not verify  sha256:21fc5b17d15c488963a9475ba8fab52ee6e82c5c42472f61863c77a6b3f6cd58
+2027-01-15T08:11:21.000Z  jump undo         jump ended on host web-01 (EXPIRED)  sha256:4e6b53c9803dc58455f3aa7b63eab715a47ec30719754cd6a4fb39f167bceb55
+2027-01-15T08:15:00.000Z  slow undo         slow ended on source ref:e3846e860b9b893c9dc0f7ecc7677868 (EXPIRED)  sha256:ef5e88331e50e46996a793b57b982250d2f0784555eac5cbb0e633158f732976
+2027-01-15T08:16:27.000Z  safe-mode undo    receiver fixture-blu4-l0-rx switched web-01 back from safe-mode to backend-a (recovery)  sha256:c787ff849a397af922d497c82cdfa1fe212dc16856331388ec625ccf6a6887ef
+MISSING                   listed in the seal, not in this bundle  sha256:d0d7155e1b36b5cbd4a7cff926ac0027f55371457e03504c36c39b32614f1f88
+
+Still in force at close 2027-01-15T08:16:27.000Z (verified records only):
+  capability web-01-capability-01: rotate_route on web-01 until 2027-01-16T08:00:00.000Z
+  standing permission web-01-standing-slow: slow-source on web-01 until 2027-01-15T20:00:00.000Z
+  standing permission web-01-standing-tarpit: tarpit-source on web-01 until 2027-01-15T20:00:00.000Z
+  standing permission web-01-standing-jump: jump on web-01 until 2027-01-15T20:00:00.000Z
+  standing permission web-01-standing-safe-mode: safe-mode on web-01 until 2027-01-15T20:00:00.000Z
+  tarpit on source ref:e3846e860b9b893c9dc0f7ecc7677868 (effect gr-c24d727b6d034f532623a92d) has no undo here; its not-after is 2027-01-15T08:05:40.000Z
+  backend backend-a frozen as sha256:5feed8ea3528497acdb7787d47e7d21f53211a2cf1082c7bae4db544deeaacca until 2027-01-16T08:01:21.000Z
+
+Lines 29 | verified 27 | unverified 1 | missing 1
+Verdict FAIL

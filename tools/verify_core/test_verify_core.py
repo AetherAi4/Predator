@@ -158,6 +158,22 @@ class VerifyCoreTests(unittest.TestCase):
             self.assertEqual(code, 2, argv)
             self.assertEqual(out, [])
 
+    def test_incident_usage_errors_exit_2(self):
+        trust = os.path.join(TOOLS, "blu4-incident-vectors", "trust.json")
+        for argv in (["blu4-incident"], ["blu4-incident", "x"], ["blu4-incident", "--trust", trust],
+                     ["blu4-incident", "--trust", trust, "a", "b"], ["blu4-incident", "--trusted", trust, "a"],
+                     ["blu4-incident", "--trust", trust, "--legacy-ed25519", "a"]):
+            code, out, _ = run(argv)
+            self.assertEqual(code, 2, argv)
+            self.assertEqual(out, [])
+
+    def test_incident_refuses_what_is_not_a_bundle(self):
+        vectors = os.path.join(TOOLS, "blu4-incident-vectors")
+        code, out, _ = run(["blu4-incident", "--trust", os.path.join(vectors, "trust.json"),
+                            os.path.join(TOOLS, "blu4-vectors", "valid", "hold.json")])
+        self.assertEqual(code, 1)
+        self.assertEqual(out, ["Verdict FAIL (not a blu4.incident-bundle/v1 (expected exactly schema, items and seal))"])
+
 
 SMALL_ORDER = [
     "0000000000000000000000000000000000000000000000000000000000000000",
