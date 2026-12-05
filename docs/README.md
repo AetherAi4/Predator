@@ -26,6 +26,7 @@ This is the public documentation and evidence repository for Aether's AI securit
 - [BLU4 evidence jump v1](research/blu4-evidence-jump-v1.md) is the signed jump request and the Scrambler records behind it: a known-good manifest, the restored backend's attestation and identity, the frozen backend's digest, and the jump result. Draft; two cloud-container rehearsals, none from a guest.
 - [R4D findings v1](research/r4d-findings-v1.md) covers the finding record, the regression set, the pre-deploy gate verdict and gate waivers R4D uses day to day. Draft; loopback runs only, none from a guest.
 - [BLU4 sensor kit and coverage map v1](research/blu4-sensor-kit-v1.md) is the heartbeat every kit-built sensor sends and the per-asset map of which planes have a live sensor, where a silent sensor shows as blind. Draft; no map of a real host yet.
+- [BLU4 decoy sensors v1](research/blu4-decoy-sensors-v1.md) is what a decoy touch looks like on the wire (`decoy.touch`) and the owner's `blu4.decoy-listing/v1`, which tells a range run which decoy touches are its own. Draft; tested in a container against a real NGINX, not on a guest.
 - [Authorized security testing](research/htb-academy-nmap.md) records the roles of the operator and the Predator agent in the Academy lab.
 - [Earlier platform overview](https://github.com/AetherAi4/Predator/blob/e0ceff1026b29409602b1763b7cf98d22367324f/README.md) preserves the previous README, including the subsystem map, experiment timeline, glossary, and historical names.
 
