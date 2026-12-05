@@ -449,7 +449,7 @@ In a 60-case replay test, an independent verifier confirmed 13–14 of 32 findin
 
 BLU4 checks signed sensor observations against owner-approved policy before it holds an operation, switches a service to safe mode, or allows recovery. Reviewers can verify the chain offline using the public [record formats, fixtures, and verifier](docs/research/blu4-contract-v1-e2e/README.md).
 
-[Decision rules](#how-blu4-makes-a-decision) · [Verify a BLU4 record](#checking-a-blu4-record-yourself) · [Recorded BLU3 pilots](#recorded-blu3-pilots)
+[Decision rules](#how-blu4-makes-a-decision) · [The console](#blu4-console) · [Verify a BLU4 record](#checking-a-blu4-record-yourself) · [Recorded BLU3 pilots](#recorded-blu3-pilots)
 
 <a id="antiflock"></a>
 
@@ -498,6 +498,36 @@ Sensors send their observations to the receiver over mutual TLS. The receiver ac
 
 [Why view and operator answers](docs/research/blu4-why-v1.md) · [Replay recording format](docs/research/blu4-replay-recording-v1.md)
 
+<a id="blu4-console"></a>
+
+#### The BLU4 console
+
+<p align="center">
+  <a href="docs/media/blu4-console/overview.jpg"><img src="docs/media/blu4-console/walkthrough.gif" width="960" alt="The BLU4 console on test data, six screens in turn: Overview with one route mismatch on web-01 and ten routine previews kept out of the way; the approved and observed routes side by side; the decision with the reports it cited; the in-page verifier returning Verdict PASS on three records; a system with one silent route sensor; and a hold whose current backend is unconfirmed."></a><br>
+  <sub>Signed test data, not a live receiver. Click for the full Overview.</sub>
+</p>
+
+The console is one page that answers two questions: did BLU4 change anything on my systems, and what needs my attention? It is an internal pilot for one operator and one local receiver, and it only reads. No button in it can change a receiver, a record or traffic.
+
+- **Overview.** A route mismatch or a sensor that has gone silent shows as a row with one action. Rules that matched in preview without switching anything are counted and kept in Activity, so they are not homework.
+- **Coverage, in words.** Each system shows its edge, host, route and app sensors as Reporting, Silent since a time, or Not covered. A silent sensor is never shown as quiet.
+- **Decisions that lead with the effect.** The first sentence says what happened to traffic. A hold with no evidence of what is serving now reads "Current backend unconfirmed" until a record says otherwise.
+- **Verify here.** The same verifier that ships in this repository runs inside the page on the records behind a decision. A record that fails is marked Unverified.
+- **Honest unknowns.** If the receiver cannot be read, the page says "Current status unknown" and gives the time of the last successful read. It does not fall back to looking quiet.
+
+<table>
+  <tr>
+    <td width="50%" valign="top"><a href="docs/media/blu4-console/route-check.jpg"><img src="docs/media/blu4-console/route-check.jpg" width="100%" alt="Route check on web-01: the approved route and the observed route side by side, with the hop that differs marked, the linked preview, and what would close the item."></a><br><sub>One click from Overview: the approved route beside the observed one.</sub></td>
+    <td width="50%" valign="top"><a href="docs/media/blu4-console/decision-verified.jpg"><img src="docs/media/blu4-console/decision-verified.jpg" width="100%" alt="A preview decision: the effect sentence, the reports it cited and the one it did not, what was reported afterwards, and the in-page verifier's PASS lines for three records."></a><br><sub>A decision, the reports behind it, and the verifier's own lines.</sub></td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top"><a href="docs/media/blu4-console/system.jpg"><img src="docs/media/blu4-console/system.jpg" width="100%" alt="The web-01 system page: edge and host sensors reporting, the route sensor silent since 13:21, the app plane not covered, and one open item for lost visibility."></a><br><sub>One system: three sensors, one of them silent, one plane not covered.</sub></td>
+    <td width="50%" valign="top"><a href="docs/media/blu4-console/hold.jpg"><img src="docs/media/blu4-console/hold.jpg" width="100%" alt="A hold on web-01: switch to safe mode recorded at 14:07, current backend unconfirmed, no recovery record yet."></a><br><sub>A hold: the switch is recorded, the serving backend is not yet confirmed.</sub></td>
+  </tr>
+</table>
+
+Every screen above is drawn from test data signed with public test keys. The console has not read a live receiver yet: the piece that hands it a real receiver's records is not built. Its code lives in Aether's private repository, not here. Its 108 tests pass in headless Chromium on one Linux machine; Firefox and Safari have not been run.
+
 #### Offense feeds defense
 
 R4D and BLU4 work as a pair. On systems the owner has authorized in a signed scope:
@@ -526,6 +556,8 @@ A PASS means every signature verified under the keys you trusted, every record f
 | :--- | :--- |
 | One signed chain, from two observations through a hold, safe mode and recovery, verifies offline in both verifier shells | **measured**, with test keys on one machine |
 | The two verifier shells agree on every shared test case | **measured** on Linux |
+| The read-only console shows each state correctly and makes no request beyond its own origin | **measured** on signed test data, headless Chromium on Linux |
+| The console reading a live receiver | **not built** |
 | BLU4 holding a real production service | **not run** |
 | A scored attack-and-defense range run | **not run** |
 | Any rule promoted to hold on a real receiver | **not run** |
