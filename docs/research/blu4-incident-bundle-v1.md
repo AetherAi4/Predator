@@ -138,9 +138,9 @@ against `expected/`, and the Node shell against it byte for byte on Node.js 24.1
 | --- | --- | --- |
 | Python (`tools/verify_core`) | Linux cloud container, Python 3.13, cryptography 50.0.1 | 16 of 16 as expected |
 | Node (`tools/verify-core`) | same container, Node.js 22.23; ML-DSA-65 calls routed to the page's vendored noble bundle by a test-only preload, because Node 22 has none | 16 of 16 byte-identical |
-| Browser page core (`packages/predator-verify-web/src/core.mjs`) | same container, under Node.js 22 with WebCrypto and the vendored noble bundle, not in a browser | 16 of 16 byte-identical |
+| Browser page (`predator-verify.html`) | same container, headless Google Chrome 158, `test/browser.test.mjs --browsers chromium` | 16 of 16 byte-identical; a dropped bundle plus trust file passes, a bundle with its action removed fails naming the record |
 
-The Node shell's own `node:crypto` ML-DSA-65 path and the page in Chromium and Firefox run in the workflow
+The Node shell's own `node:crypto` ML-DSA-65 path and the page in Firefox run in the workflow
 (`predator-verify.yml`); hosted CI has not run them for this change.
 
 ## Metric
