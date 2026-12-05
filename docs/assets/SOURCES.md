@@ -129,8 +129,9 @@ Both assets come from Predator M revision `b02492146d7f7cf5eb1ee3c8b27362dfedbab
 ## README branding and animations
 
 - **predator-gen4-banner.png**, **r4d-banner.png**, and **blu4-banner.png** are the owner-supplied banners for the platform and its red and blue teams.
-- **predator-subsystem-map.gif** highlights the sections of `predator-subsystem-map.svg` in reading order. The animation leaves the source labels and documented versus proposed paths visible.
+- **predator-subsystem-map.gif** highlights the sections of `predator-subsystem-map.svg` in reading order. `scripts/build_map_gif.py` rebuilds it from the SVG with headless Chromium (`scripts/render_svg.py`). The animation leaves the source labels and documented versus proposed paths visible.
 - **engine-nano-tokenizer.gif** is the owner-supplied Nano tokenizer animation, sized for the README.
 - **engine-classical-search.gif**, **engine-aqrc-reconstruction.gif**, and **model1-rsi-loop.gif** animate the matching static diagrams above. The highlights show how to read the figures. The underlying results and status labels come from the source diagrams.
 - **agent-browser-readme-badge.png** is a small rendering of the [Agent Browser repository logo](https://github.com/AetherAi4/agent-browser/blob/main/assets/agent-browser-logo.png).
 - **quantum-comm-ops-delivery.gif** is the owner-supplied briefing-delivery animation with an updated quantum-computer cutout adapted from the owner’s reference photograph. The animation illustrates the [five Gen3 IBM hardware missions](../research/quantum-comm-ops.md#ibm-hardware-missions) and keeps the original metric labels.
+- **../media/blu4-suite/blu4-suite.gif** is rendered by `../media/blu4-suite/render_gif.py` from the captured output in `../media/blu4-suite/transcript/`. The renderer shortens digests and wraps long lines; it adds no terminal text of its own.

@@ -1,0 +1,7 @@
+No open items · Completeness unknown · Receiver last checked at 12:22
+open 0 · closed 1 · decisions 4 · records 89
+[closed] route mismatch: lane52-pbox's observed route differs from its approved route. Checked at 12:22.
+hold: Switch requested at 12:22. The switch service acknowledged it; waiting for evidence that serving changed. Current backend unconfirmed.
+preview: This preview did not switch traffic. Current backend unconfirmed.
+switch: Switch requested at 12:22. The switch service acknowledged it; waiting for evidence that serving changed. Current backend unconfirmed.
+switch back: Switch back requested at 12:22. The switch service acknowledged it; waiting for evidence that serving changed. Current backend unconfirmed.

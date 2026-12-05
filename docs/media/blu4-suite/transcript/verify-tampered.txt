@@ -1,0 +1,7 @@
+Trusted BLU4 file ../trust.json (7 keys)
+01-observation-route-firing.json PASS | blu4.observation/v1 | ed25519 | sensor lane52-pbox-route-1 | sha256:a9ba3c37ee145fc8c4ede76f794ffa7b54b4e9403253eb46f4955fe731769753
+02-observation-edge-firing.json PASS | blu4.observation/v1 | ed25519 | sensor lane52-pbox-edge | sha256:c4187b8071749ab61a86c3d908ff8219065b53bdd47a42b1cfd2f108120bc3b3
+03-would-hold.json PASS | blu4.would-hold/v1 | ed25519 | receiver lane52-receiver | sha256:a757f4449e9444142b14c4fb8c0b6112c0fd71e38b6d41aacfd08037e9ec7361
+04-capability.json PASS | blu4.capability/v1 | ed25519+ml-dsa-65 | owner lane52-owner | sha256:d5f324d2d94c612aba8acab8afd3fe4c1058cbe8a160029e156ab9fdff4572bd
+05-hold.json FAIL | Ed25519 signature does not verify
+Verdict FAIL

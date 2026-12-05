@@ -1,0 +1,44 @@
+[lane28] start {"guest_id": null, "rehearsal": true}
+[lane28] canary_address_present 
+[lane28] initial_primary_config {"error": null, "success": true}
+[lane28] scrambler_api_up {"pid": 339}
+[lane28] nginx_t {"exit": 0, "when": "before_install"}
+[lane28] INSTALL_START 
+[lane28] install_done {"route_targets": [{"address": "10.250.0.8", "alias": "aether_primary"}, {"address": "10.250.0.9", "alias": "lane28_canary"}], "seconds": 0.014}
+[lane28] nginx_t {"exit": 0, "when": "after_install"}
+[lane28] TWO_PLANE_COVERAGE {"minutes": 0.021, "planes": ["edge", "host", "route"]}
+[lane28] unauth_scan {"cleared": ["/blu4/safe-mode/cutover", "/node/pubkey/update"], "confirmed": ["/jump/trigger"], "error": null}
+[lane28] TRIGGER {"detail": "canary address removed, unreachable route installed"}
+[lane28] cutover_sent {"error": null, "ok": true, "target": "safe-mode"}
+[lane28] receiver {"outcome": "SWITCHED", "reason": "SAFE_MODE_ENTERED", "step": "on_hold"}
+[lane28] safe_mode_entered 
+[lane28] nginx_t {"exit": 0, "when": "after_safe_mode_cutover"}
+[lane28] receiver {"origins": ["lane52-pbox-edge", "lane52-pbox-route-1"], "outcome": "STAYED_SAFE", "reason": "HOLD_PLANES_STILL_FIRING", "step": "tick"}
+[lane28] canary_address_present 
+[lane28] TRIGGER_CLEARED 
+[lane28] cutover_sent {"error": null, "ok": true, "target": "primary"}
+[lane28] receiver {"outcome": "RECOVERED", "reason": "SAFE_MODE_EXITED", "step": "tick"}
+[lane28] recovered 
+[lane28] nginx_t {"exit": 0, "when": "after_recovery"}
+[lane28] undo {"ok": true}
+[lane28] nginx_t {"exit": 0, "when": "after_undo"}
+{
+  "checks": {
+    "two_plane_coverage": true,
+    "jump_trigger_confirmed": true,
+    "handler_gated_routes_not_reported": true,
+    "safe_mode_served_throughout_cutover": true,
+    "site_config_identical_after_cutover_back": true,
+    "undo_byte_identical": true,
+    "nginx_t_all_passed": true,
+    "predator_verify_both_shells": true,
+    "one_byte_change_refused": true
+  },
+  "metric": {
+    "minutes_install_to_two_plane_coverage": 0.021,
+    "requests_failed_during_cutover": 0,
+    "first_attempts_failed_during_cutover": 40
+  },
+  "failure": null,
+  "accepted": false
+}

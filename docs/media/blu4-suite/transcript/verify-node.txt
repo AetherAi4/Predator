@@ -1,0 +1,10 @@
+Trusted BLU4 file ../trust.json (7 keys)
+01-observation-route-firing.json PASS | blu4.observation/v1 | ed25519 | sensor lane52-pbox-route-1 | sha256:a9ba3c37ee145fc8c4ede76f794ffa7b54b4e9403253eb46f4955fe731769753
+02-observation-edge-firing.json PASS | blu4.observation/v1 | ed25519 | sensor lane52-pbox-edge | sha256:c4187b8071749ab61a86c3d908ff8219065b53bdd47a42b1cfd2f108120bc3b3
+03-would-hold.json PASS | blu4.would-hold/v1 | ed25519 | receiver lane52-receiver | sha256:a757f4449e9444142b14c4fb8c0b6112c0fd71e38b6d41aacfd08037e9ec7361
+04-capability.json PASS | blu4.capability/v1 | ed25519+ml-dsa-65 | owner lane52-owner | sha256:d5f324d2d94c612aba8acab8afd3fe4c1058cbe8a160029e156ab9fdff4572bd
+05-hold.json PASS | blu4.hold/v1 | ed25519 | receiver lane52-receiver | sha256:143c922ca6aced5850dd6a251d5fc91d64569f32a7b53bbbcf16a3980c4cf01b
+06-action.json PASS | blu4.action/v1 | ed25519 | receiver lane52-receiver | sha256:ec75e7456606fc3ac847f1309f49b6cc8175de950e5bf4cca863d6291609c58f
+07-recovery.json PASS | blu4.recovery/v1 | ed25519 | receiver lane52-receiver | sha256:1ab6eb208562d8d4818f93d8c91fd27e9b6d0adbaa41a8b19d1e08b173becc63
+Heads sha256:a9ba3c37ee145fc8c4ede76f794ffa7b54b4e9403253eb46f4955fe731769753 sha256:a757f4449e9444142b14c4fb8c0b6112c0fd71e38b6d41aacfd08037e9ec7361 sha256:d5f324d2d94c612aba8acab8afd3fe4c1058cbe8a160029e156ab9fdff4572bd sha256:1ab6eb208562d8d4818f93d8c91fd27e9b6d0adbaa41a8b19d1e08b173becc63
+Verdict PASS (BLU4: signatures, parents, generations and capability scope verify under the trusted keys)

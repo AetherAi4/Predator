@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1492" viewBox="0 0 1080 1492" role="img" aria-labelledby="title desc">
   <title id="title">Predator subsystem map</title>
-  <desc id="desc">Predator architecture. The CLI, RC, MCP and Aether Cloud expose tools, browser access and VM control. Research libraries feed Crucible. System 2 and CFC coordinate AgentPool through shared IR, while an optional System 1 gate reviews individual calls. Nano has a deterministic language and adaptive energy tokenizer. A classical search engine evaluates candidates. ATLAS hosts the AQRC compiler and evidence memory, with distinct replay and quantum paths. Qiskit can run simulation or authorized real IBM hardware, including tested Quantum Comm Ops delivery. BLU3 combines Scrambler, signed AntiFlock observations, the Nano watchdog, ATLAS QOTC on CPU and local receiver policy. Native checks can bank evidence for Observatory, CircuitPool replay, and GenPool planning. Aether model training has separate gates. Predator Ship delegates publication to Aether Agent Ship.</desc>
+  <desc id="desc">Predator architecture. The CLI, RC, MCP and Aether Cloud expose tools, browser access and VM control. Research libraries feed Crucible. System 2 and CFC coordinate AgentPool through shared IR, while an optional System 1 gate reviews individual calls. Nano has a deterministic language and adaptive energy tokenizer. A classical search engine evaluates candidates. ATLAS hosts the AQRC compiler and evidence memory, with distinct replay and quantum paths. Qiskit can run simulation or authorized real IBM hardware, including tested Quantum Comm Ops delivery. BLU4 takes signed observations from edge, host, route and agent sensors, needs two independent planes to agree, acts only inside an owner-signed capability by switching traffic to safe mode through Scrambler, and exposes a read-only snapshot that the public verifier checks offline. Native checks can bank evidence for Observatory, CircuitPool replay, and GenPool planning. Aether model training has separate gates. Predator Ship delegates publication to Aether Agent Ship.</desc>
   <defs>
     <linearGradient id="background" x2="0" y2="1"><stop offset="0" stop-color="#0c1b2c"/><stop offset="1" stop-color="#0d1524"/></linearGradient>
     <marker id="arrow-ice" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#70dfff"/></marker>
@@ -169,39 +169,39 @@
     <path d="M358 868H374" fill="none" stroke="#beaaff" stroke-width="2.1" stroke-linejoin="round" stroke-dasharray="5 5" marker-end="url(#arrow-violet)"/>
     <path d="M703 868H719" fill="none" stroke="#beaaff" stroke-width="2.1" stroke-linejoin="round" marker-end="url(#arrow-violet)"/>
     <path d="M1048 637H1062V856H1051" fill="none" stroke="#beaaff" stroke-width="2.1" stroke-linejoin="round" marker-end="url(#arrow-violet)"/>
-    <text x="32" y="964" text-anchor="start" font-size="16" font-weight="700" letter-spacing="1.4" fill="#69e3c0">BLU3 DEFENSE &amp; RECEIVER CONTROL</text>
-    <text x="1048" y="964" text-anchor="end" font-size="14" font-weight="400" letter-spacing="0" fill="#a8bad0">Local canary and P-BOX demonstrations</text>
+    <text x="32" y="964" text-anchor="start" font-size="16" font-weight="700" letter-spacing="1.4" fill="#69e3c0">BLU4 DEFENSE &amp; RECEIVER CONTROL</text>
+    <text x="1048" y="964" text-anchor="end" font-size="14" font-weight="400" letter-spacing="0" fill="#a8bad0">Signed records, verified offline</text>
     <g class="node" data-x="32" data-width="236" data-y="978" data-height="105">
     <rect x="32" y="978" width="236" height="105" rx="12" fill="#111f34" stroke="#304660"/>
     <rect x="44" y="990" width="3" height="16" rx="1.5" fill="#69e3c0"/>
-    <text x="55" y="1005" text-anchor="start" font-size="19" font-weight="700" letter-spacing="0" fill="#f3f7ff">Scrambler &amp; AntiFlock</text>
-    <text x="46" y="1029" text-anchor="start" font-size="15" font-weight="400" letter-spacing="0" fill="#bbcade">Approved route rotation,</text>
-    <text x="46" y="1048" text-anchor="start" font-size="15" font-weight="400" letter-spacing="0" fill="#bbcade">signed route observations,</text>
-    <text x="46" y="1067" text-anchor="start" font-size="15" font-weight="400" letter-spacing="0" fill="#bbcade">independent service probes</text>
+    <text x="55" y="1005" text-anchor="start" font-size="19" font-weight="700" letter-spacing="0" fill="#f3f7ff">Signed sensors</text>
+    <text x="46" y="1029" text-anchor="start" font-size="15" font-weight="400" letter-spacing="0" fill="#bbcade">Edge, host, route and agent</text>
+    <text x="46" y="1048" text-anchor="start" font-size="15" font-weight="400" letter-spacing="0" fill="#bbcade">sensors sign what they see;</text>
+    <text x="46" y="1067" text-anchor="start" font-size="15" font-weight="400" letter-spacing="0" fill="#bbcade">AntiFlock signs routes</text>
     </g>
     <g class="node" data-x="292" data-width="236" data-y="978" data-height="105">
     <rect x="292" y="978" width="236" height="105" rx="12" fill="#111f34" stroke="#304660"/>
     <rect x="304" y="990" width="3" height="16" rx="1.5" fill="#69e3c0"/>
-    <text x="315" y="1005" text-anchor="start" font-size="19" font-weight="700" letter-spacing="0" fill="#f3f7ff">Nano watchdog</text>
-    <text x="306" y="1029" text-anchor="start" font-size="15" font-weight="400" letter-spacing="0" fill="#bbcade">Evaluates current evidence</text>
-    <text x="306" y="1048" text-anchor="start" font-size="15" font-weight="400" letter-spacing="0" fill="#bbcade">and holds on mismatch</text>
-    <text x="306" y="1067" text-anchor="start" font-size="15" font-weight="400" letter-spacing="0" fill="#bbcade">or missing evidence</text>
+    <text x="315" y="1005" text-anchor="start" font-size="19" font-weight="700" letter-spacing="0" fill="#f3f7ff">Receiver</text>
+    <text x="306" y="1029" text-anchor="start" font-size="15" font-weight="400" letter-spacing="0" fill="#bbcade">Two independent planes must</text>
+    <text x="306" y="1048" text-anchor="start" font-size="15" font-weight="400" letter-spacing="0" fill="#bbcade">agree; a silent sensor</text>
+    <text x="306" y="1067" text-anchor="start" font-size="15" font-weight="400" letter-spacing="0" fill="#bbcade">reads as blind, not quiet</text>
     </g>
     <g class="node" data-x="552" data-width="236" data-y="978" data-height="105">
     <rect x="552" y="978" width="236" height="105" rx="12" fill="#111f34" stroke="#304660"/>
     <rect x="564" y="990" width="3" height="16" rx="1.5" fill="#69e3c0"/>
-    <text x="575" y="1005" text-anchor="start" font-size="19" font-weight="700" letter-spacing="0" fill="#f3f7ff">ATLAS QOTC</text>
-    <text x="566" y="1029" text-anchor="start" font-size="15" font-weight="400" letter-spacing="0" fill="#bbcade">CPU planner orders checks</text>
-    <text x="566" y="1048" text-anchor="start" font-size="15" font-weight="400" letter-spacing="0" fill="#bbcade">AgentPool gathers route,</text>
-    <text x="566" y="1067" text-anchor="start" font-size="15" font-weight="400" letter-spacing="0" fill="#bbcade">endpoint and identity evidence</text>
+    <text x="575" y="1005" text-anchor="start" font-size="19" font-weight="700" letter-spacing="0" fill="#f3f7ff">Owner capability</text>
+    <text x="566" y="1029" text-anchor="start" font-size="15" font-weight="400" letter-spacing="0" fill="#bbcade">Ed25519 + ML-DSA-65 grant</text>
+    <text x="566" y="1048" text-anchor="start" font-size="15" font-weight="400" letter-spacing="0" fill="#bbcade">bounds the action; Scrambler</text>
+    <text x="566" y="1067" text-anchor="start" font-size="15" font-weight="400" letter-spacing="0" fill="#bbcade">moves traffic to safe mode</text>
     </g>
     <g class="node" data-x="812" data-width="236" data-y="978" data-height="105">
     <rect x="812" y="978" width="236" height="105" rx="12" fill="#111f34" stroke="#304660"/>
     <rect x="824" y="990" width="3" height="16" rx="1.5" fill="#69e3c0"/>
-    <text x="835" y="1005" text-anchor="start" font-size="19" font-weight="700" letter-spacing="0" fill="#f3f7ff">Receiver policy gate</text>
-    <text x="826" y="1029" text-anchor="start" font-size="15" font-weight="400" letter-spacing="0" fill="#bbcade">Verifies evidence and grant</text>
-    <text x="826" y="1048" text-anchor="start" font-size="15" font-weight="400" letter-spacing="0" fill="#bbcade">CircuitPool replay, review</text>
-    <text x="826" y="1067" text-anchor="start" font-size="15" font-weight="400" letter-spacing="0" fill="#bbcade">or owner alert</text>
+    <text x="835" y="1005" text-anchor="start" font-size="19" font-weight="700" letter-spacing="0" fill="#f3f7ff">Read and verify</text>
+    <text x="826" y="1029" text-anchor="start" font-size="15" font-weight="400" letter-spacing="0" fill="#bbcade">Loopback read adapter for</text>
+    <text x="826" y="1048" text-anchor="start" font-size="15" font-weight="400" letter-spacing="0" fill="#bbcade">the console; predator-verify</text>
+    <text x="826" y="1067" text-anchor="start" font-size="15" font-weight="400" letter-spacing="0" fill="#bbcade">checks every record offline</text>
     </g>
     <path d="M268 1024H289" fill="none" stroke="#69e3c0" stroke-width="2.1" stroke-linejoin="round" marker-end="url(#arrow-teal)"/>
     <path d="M528 1024H549" fill="none" stroke="#69e3c0" stroke-width="2.1" stroke-linejoin="round" marker-end="url(#arrow-teal)"/>
