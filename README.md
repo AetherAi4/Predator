@@ -24,7 +24,7 @@ Aether AI LLC maintains the companion open-source projects featured here, includ
 The map follows operator tools, mission control, compute, defense, and verification. Solid lines show documented handoffs. Dashed lines mark proposed or optional paths.
 
 <p align="center">
-  <a href="docs/assets/predator-subsystem-map.svg"><img src="docs/assets/predator-subsystem-map.gif" width="960" alt="Predator subsystem map highlights operator tools, mission control, Nano and Atlas research, the BLU3 route pilot, and verification and reuse in sequence."></a><br>
+  <a href="docs/assets/predator-subsystem-map.svg"><img src="docs/assets/predator-subsystem-map.gif" width="960" alt="Predator subsystem map highlights operator tools, mission control, Nano and Atlas research, BLU4 defense, and verification and reuse in sequence."></a><br>
   <sub><a href="docs/assets/predator-subsystem-map.svg">Open the full-size static map</a></sub>
 </p>
 
@@ -34,7 +34,7 @@ The map follows operator tools, mission control, compute, defense, and verificat
 - **Operator interfaces.** The Predator CLI and RC provide a console and remote control. The local MCP bridge and Aether Cloud MCP expose separately scoped capabilities. The tool registry includes [Agent Browser and HTTP](#agent-browser-and-http) alongside source and native checks. P-BOX runs disposable VMs for scoped work and HTB training with reviewed control, viewing and cleanup.
 - **Research and decisions.** Drive tracks scope, revisions, hosts, budget and mission receipts. The MITRE ATT&CK chain bank, CVE catalog and source-grounded energy profiles inform Crucible. System 2, CodePro and CFC coordinate scoped AgentPool workers through shared IR and UCL memory. JEV can advise between Crucible stages. The opt-in System 1 gate applies a separate allow, ask or deny decision to tool calls using policy rules, operator review, or a configured JEV adapter.
 - **Nano and quantum research.** Nano parses words and syntax into checked IR, executes deterministic rules and includes an adaptive energy tokenizer. The classical brute-force engine tests bounded candidates. ATLAS houses AQRC, the third engine in the research architecture. Its reconstruction and replay work is distinct from QUBO circuit compilation, where AQRC and joint5 feed Qiskit. Qiskit can use Aer or FakeFez for simulation and IBM Runtime for authorized physical QPU jobs. Quantum Comm Ops demonstrated sealed briefing delivery on IBM hardware. Its mission bus was tested in shadow mode. The optional Quantum Oracle is a bounded candidate source.
-- **BLU4 defense.** BLU4 sensors sign what they observe on web servers, workstations, and MCP servers and agents. Two independent sensors must agree before a hold, an owner-signed capability bounds any action, and every step is a record the public verifier checks offline. The map also shows the earlier BLU3 pilot. Scrambler rotates approved routes, [AntiFlock](#antiflock) signs route observations, and an independent probe checks the service. Nano evaluates the watchdog rule and the receiver enforces local policy. In the local demonstration, ATLAS QOTC ordered checks on CPU and AgentPool collected evidence. Receiver policy controls CircuitPool replay, review and owner alerts.
+- **BLU4 defense.** BLU4 sensors sign what they observe on web servers, workstations, and MCP servers and agents. Two independent sensors must agree before a hold, an owner-signed capability bounds any action, and every step is a record the public verifier checks offline. [AntiFlock](#antiflock) signs route observations. Scrambler moves traffic to a hardened safe-mode backend when the capability allows it, and back on recovery. A read-only adapter hands the console one snapshot of what the receiver knows. The [suite demonstration](#blu4-suite-demonstration) shows the whole path in one recorded run.
 - **Verification, reuse, learning and Ship.** Native reproduction, ASan and regression checks can run under qualified Predator CI profiles or self-hosted runners. Verified receipts feed the ATLAS evidence bank and Observatory. CircuitPool revalidates preconditions before local replay. Its opt-in ModelPool provides bounded model routing for CircuitPool callers. GenPool is opt-in and plan-only. Aether's Model 1 training experiments have separate evaluation and promotion gates. [Aether Agent](https://github.com/AetherAi4/aether-agent) is an open-source coding agent maintained by Aether AI LLC. Predator Ship hands it a bound pull request draft. The operator reviews and approves publication through Aether Agent Ship.
 
 </details>
@@ -362,7 +362,7 @@ The CVE library connects chain references to vulnerability records by CVE ID. Th
   <a href="https://github.com/AetherAi4/Nano"><img src="docs/assets/nano-readme-badge.png" height="144" alt="Open the Nano repository"></a>
 </p>
 
-Nano is an open-source language and runtime maintained by Aether AI LLC. Predator uses it to evaluate watchdog rules against observations supplied by the host and record each proposed decision for replay. In the [BLU3 route pilot](#recorded-blu3-pilots), Nano proposed a hold when the observed route differed from the approved path. The receiver applied local policy. The research engines below study how to rank, verify, and reuse candidates.
+Nano is an open-source language and runtime maintained by Aether AI LLC. Predator uses it to evaluate watchdog rules against observations supplied by the host and record each proposed decision for replay. In an [earlier route-hold pilot](docs/research/blu3-watchdog-validation.md), Nano proposed a hold when the observed route differed from the approved path, and the receiver applied local policy. The research engines below study how to rank, verify, and reuse candidates.
 
 [Language reference](https://github.com/AetherAi4/Nano/blob/main/docs/language.md) · [Run receipts](https://github.com/AetherAi4/Nano/blob/main/docs/receipts.md) · [Search and replay engines](#three-engines)
 
@@ -449,7 +449,7 @@ In a 60-case replay test, an independent verifier confirmed 13–14 of 32 findin
 
 BLU4 checks signed sensor observations against owner-approved policy before it holds an operation, switches a service to safe mode, or allows recovery. Reviewers can verify the chain offline using the public [record formats, fixtures, and verifier](docs/research/blu4-contract-v1-e2e/README.md).
 
-[Decision rules](#how-blu4-makes-a-decision) · [The console](#blu4-console) · [Verify a BLU4 record](#checking-a-blu4-record-yourself) · [Recorded BLU3 pilots](#recorded-blu3-pilots)
+[Suite demonstration](#blu4-suite-demonstration) · [Decision rules](#how-blu4-makes-a-decision) · [The console](#blu4-console) · [Verify a BLU4 record](#checking-a-blu4-record-yourself)
 
 <a id="antiflock"></a>
 
@@ -459,7 +459,7 @@ BLU4 checks signed sensor observations against owner-approved policy before it h
   <a href="https://github.com/AetherAi4/AntiFlock"><img src="docs/assets/antiflock-readme-badge.png" height="144" alt="Open the AntiFlock repository"></a>
 </p>
 
-AntiFlock is an open-source project maintained by Aether AI LLC for verifying network routes on systems you control. Predator uses its signed observations to check whether traffic is taking the owner-approved path, even when the application still responds. In the earlier BLU3 pilot, AntiFlock supplied route evidence, a separate HTTPS probe checked application health, and [Nano](#nano-language-and-its-search-mechanics) proposed a hold when the route differed. The receiver enforced local policy and required fresh route and health evidence before recovery.
+AntiFlock is an open-source project maintained by Aether AI LLC for verifying network routes on systems you control. Predator uses its signed observations to check whether traffic is taking the owner-approved path, even when the application still responds. In BLU4 the route is one of the independent planes a hold needs, alongside edge and host, and recovery needs fresh route evidence that matches the approved path. AntiFlock's L0 agent is the route producer. In the [suite demonstration](#blu4-suite-demonstration) an in-process stand-in plays that role.
 
 [AntiFlock demo](https://github.com/AetherAi4/AntiFlock#run-the-demo) · [Predator route-hold walkthrough](docs/research/blu4-route-hold-demo.md)
 
@@ -526,7 +526,7 @@ The console is one page that answers two questions: did BLU4 change anything on 
   </tr>
 </table>
 
-Every screen above is drawn from test data signed with public test keys. The console has not read a live receiver yet: the piece that hands it a real receiver's records is not built. Its code lives in Aether's private repository, not here. Its 108 tests pass in headless Chromium on one Linux machine; Firefox and Safari have not been run.
+Every screen above is drawn from test data signed with public test keys. The console has not read a live receiver yet. The piece that hands it a receiver's records, a read-only adapter, is now built and in review. The [suite demonstration](#blu4-suite-demonstration) shows it reading a running receiver. Its code lives in Aether's private repository, not here. Its 108 tests pass in headless Chromium on one Linux machine; Firefox and Safari have not been run.
 
 #### Offense feeds defense
 
@@ -557,46 +557,40 @@ A PASS means every signature verified under the keys you trusted, every record f
 | One signed chain, from two observations through a hold, safe mode and recovery, verifies offline in both verifier shells | **measured**, with test keys on one machine |
 | The two verifier shells agree on every shared test case | **measured** on Linux |
 | The read-only console shows each state correctly and makes no request beyond its own origin | **measured** on signed test data, headless Chromium on Linux |
-| The console reading a live receiver | **not built** |
+| The full web pack chain: install, coverage, would-hold, hold, safe mode under load, recovery, undo | **measured** in one rehearsal in a Linux development container, with an in-process route stand-in. Not on an enrolled host |
+| The read adapter reading a running receiver, with every record it returns verifying | **measured** in the same rehearsal: 139 snapshots, 89 of 89 records pass |
+| The console reading a live receiver | **not wired**: the adapter exists, the console does not call it yet |
 | BLU4 holding a real production service | **not run** |
 | A scored attack-and-defense range run | **not run** |
 | Any rule promoted to hold on a real receiver | **not run** |
 | macOS, Windows and Firefox runs of the verifier | **not run** |
 
-#### Recorded BLU3 pilots
+<a id="blu4-suite-demonstration"></a>
+<a id="recorded-blu3-pilots"></a>
 
-These BLU3 recordings show the route check that BLU4 builds on. They cover the [AntiFlock](#antiflock) evidence handoff, a hold that survives a receiver restart, and the checks that clear it.
+#### The BLU4 suite, end to end
 
-##### Route hold walkthrough
+One recorded run of the web pack, from install to undo. Every line in the terminal is captured output from that run.
 
-In a local Windows run with signed synthetic route evidence, the BLU3 receiver held a protected operation while the application’s HTTPS health check returned `204`. The hold survived a restart with route evidence missing. Fresh route and health evidence cleared it.
+<p align="center">
+  <a href="docs/media/blu4-suite/README.md"><img src="docs/media/blu4-suite/blu4-suite.gif" width="960" alt="A recorded BLU4 web pack run in five scenes. Install: edge, host and route sensors report within 1.3 seconds and the endpoint check confirms POST /jump/trigger accepts a change without a credential. Route fault: the receiver records SWITCHED and SAFE_MODE_ENTERED, and 402 of 402 requests during the switch succeed. Recovery and undo: SAFE_MODE_EXITED, 401 of 401 requests succeed, undo reports ok. Read adapter: a snapshot reads No open items, Completeness unknown, four decisions each marked Current backend unconfirmed, and after the receiver stops, Current status unknown with the last successful read. Verify: seven chain records PASS in Python and Node, and a one-byte change to the hold FAILs. A results card opens and closes the loop."></a><br>
+  <sub>One rehearsal in a Linux development container, 5 December 2026. Click for the transcript and how to rerun it.</sub>
+</p>
 
-Replaying the same signed event after restart kept one owner alert. Withdrawing the owner grant before delivery sent the case to review with no new alert. [Six-case walkthrough and public component tests](docs/research/blu4-route-hold-demo.md)
+The run used real NGINX, the real Scrambler API and the web pack's own edge, host and endpoint checks. The route fault came from an in-process stand-in for the AntiFlock agent. Twenty clients sent requests the whole time.
 
-##### Live Scrambler rotation in P-BOX
+| Step | What happened | Measured |
+| :--- | :--- | :--- |
+| **Install and coverage** | The pack installed and edge, host and route sensors started reporting. The endpoint check confirmed `POST /jump/trigger` changes state without a credential, and cleared two routes that ask for one. | Coverage in **1.3 s** |
+| **Route fault** | The canary route was made unreachable. Edge and route sensors both fired, the receiver recorded a would-hold and then a hold, and Scrambler moved traffic to safe mode under the owner's capability. | **2.1 s** from the fault to safe mode. **402 of 402** requests served through the switch, 20 after one retry |
+| **Recovery** | The fault cleared, fresh evidence ended the hold, and traffic moved back. | **401 of 401** requests served, 20 after one retry |
+| **Undo** | The pack removed what it installed. | Every touched file **byte-identical** to before install, `nginx -t` passed at every step |
+| **Read adapter** | While the receiver ran, the new read-only adapter took a snapshot every 250 ms. It reported the decisions as "Current backend unconfirmed", because no record yet confirms what is serving. When the receiver stopped, it said "Current status unknown" and gave the last successful read. | **139** snapshots. Median **0.18 s** from a record to the first snapshot holding it. **89 of 89** returned records verify |
+| **Verify** | The seven-record chain, from the first observation to recovery, checked offline. | **PASS** in Python and in Node. One byte changed in the hold: **FAIL** |
 
-In an Aether-owned P-BOX guest, Scrambler switched three times between two NGINX backends. Each switch began with a signed request.
+Two things the run does not show. Completeness reads "unknown" because the web pack's sensors write each record on its own rather than as a chain, so nothing yet proves no record went missing. And this is a rehearsal: no enrolled host, no production service, and no rule promoted to hold on real traffic.
 
-![Live BLU3 pilot showing a Scrambler cutover, a watchdog hold that survives restart, verified recovery, and Atlas reporting missing evidence](docs/media/predator-blu3-live-scrambler.gif)
-
-| Step | Observed result |
-| :--- | :--- |
-| **Healthy cutover** | The signed route matched the approved path and the HTTPS probe passed. Predator allowed the protected operation. |
-| **Route mismatch and restart** | The HTTPS probe passed. The signed route differed from the approved path, so Nano triggered a hold. The hold and redacted incident survived a receiver restart with the evidence source absent. |
-| **Verified recovery** | Fresh route and application evidence verified the last good path. Predator allowed the protected operation again. |
-| **Report removal** | Atlas showed missing coverage when the receiver report disappeared. |
-
-CircuitPool rechecked a separately signed historical review after reopening and marked it stale at expiry. The GIF includes seven native status captures from the disposable Debian guest. Atlas read the live receiver report over loopback, and Chrome rendered the recorded states in a replay test.
-
-##### BLU3 watchdog terminal demo
-
-The left terminal sends a signed AntiFlock test event that reports a route change. The right terminal shows the enrolled BLU3 receiver handling it on the same Windows machine.
-
-![Two terminals showing a signed route change, Nano pausing, Atlas QOTC coordinating three workers, and a single owner alert](docs/media/predator-blu3-canary-demo.gif)
-
-Nano requested a pause. Three local workers checked the route, endpoint, and identity. The receiver requested review, then issued one owner-authorized alert. After the receiver reopened its inbox, replaying the signed event produced no duplicate. Removing the owner’s grant returned the case to review.
-
-This recording uses synthetic evidence sent over Windows loopback. The watchdog, QOTC planner, worker dispatch, policy checks, and inbox writes ran live in the local development build.
+[Transcript, records and how to rerun](docs/media/blu4-suite/README.md) · [Earlier route-hold pilots](docs/research/blu3-watchdog-validation.md)
 
 #### Proposed response architecture
 
