@@ -122,4 +122,10 @@ Both assets come from Predator M revision `b02492146d7f7cf5eb1ee3c8b27362dfedbab
 
 - **predator-cli-console-preview.png** — owner-supplied Predator CLI console illustration, displayed beneath the research-program invitation. Preserved byte for byte at 976 × 676; SHA-256 `6307584a636f3e1e18195b3e0ecfdf2f6fbcdfc22a9ef3b59714e11f84c23d81`. The pictured counters, qubit label, and sample engagement are illustrative; the current registry snapshot and published scientific records remain the sources for measured claims.
 
+## README branding and animations
 
+- **predator-gen4-banner.png**, **r4d-banner.png**, and **blu4-banner.png** are the owner-supplied banners for the platform and its red and blue teams.
+- **predator-subsystem-map.gif** highlights the sections of `predator-subsystem-map.svg` in reading order. The animation leaves the source labels and documented versus proposed paths visible.
+- **engine-nano-tokenizer.gif** is the owner-supplied Nano tokenizer animation, sized for the README.
+- **engine-classical-search.gif**, **engine-aqrc-reconstruction.gif**, and **model1-rsi-loop.gif** animate the matching static diagrams above. The highlights show how to read the figures. The underlying results and status labels come from the source diagrams.
+- **agent-browser-readme-badge.png** is a small rendering of the [Agent Browser repository logo](https://github.com/AetherAi4/agent-browser/blob/main/assets/agent-browser-logo.png).
