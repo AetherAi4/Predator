@@ -1,6 +1,8 @@
 <h1 align="center"><a href="https://aethersystems.net/"><img src="docs/assets/predator-gen4-banner.png" width="960" alt="Predator Gen4 by Aether AI"></a></h1>
 
-Predator is Aether AI’s cybersecurity platform for authorized testing, incident response, and offline repair delivery. Explore the architecture, recorded demonstrations, and verification tools in this public repository. Aether maintains the operator software privately.
+Predator is Aether AI LLC’s cybersecurity platform for authorized testing, incident response, and offline repair delivery. This repository publishes the architecture, recorded demonstrations, and verification tools.
+
+Aether AI LLC maintains the companion open-source projects featured here, including Nano, AntiFlock, Agent Browser, Aether Agent, and Unlimited Context. The company maintains Predator’s operator software privately.
 
 <a id="what-has-been-validated"></a><a id="platform-capabilities"></a><a id="start-here"></a>
 
@@ -33,7 +35,7 @@ The map follows operator tools, mission control, compute, defense, and verificat
 - **Research and decisions.** Drive tracks scope, revisions, hosts, budget and mission receipts. The MITRE ATT&CK chain bank, CVE catalog and source-grounded energy profiles inform Crucible. System 2, CodePro and CFC coordinate scoped AgentPool workers through shared IR and UCL memory. JEV can advise between Crucible stages. The opt-in System 1 gate applies a separate allow, ask or deny decision to tool calls using policy rules, operator review, or a configured JEV adapter.
 - **Nano and quantum research.** Nano parses words and syntax into checked IR, executes deterministic rules and includes an adaptive energy tokenizer. The classical brute-force engine tests bounded candidates. ATLAS houses AQRC, the third engine in the research architecture. Its reconstruction and replay work is distinct from QUBO circuit compilation, where AQRC and joint5 feed Qiskit. Qiskit can use Aer or FakeFez for simulation and IBM Runtime for authorized physical QPU jobs. Quantum Comm Ops demonstrated sealed briefing delivery on IBM hardware. Its mission bus was tested in shadow mode. The optional Quantum Oracle is a bounded candidate source.
 - **BLU4 defense.** BLU4 sensors sign what they observe on web servers, workstations, and MCP servers and agents. Two independent sensors must agree before a hold, an owner-signed capability bounds any action, and every step is a record the public verifier checks offline. The map also shows the earlier BLU3 pilot. Scrambler rotates approved routes, [AntiFlock](#antiflock) signs route observations, and an independent probe checks the service. Nano evaluates the watchdog rule and the receiver enforces local policy. In the local demonstration, ATLAS QOTC ordered checks on CPU and AgentPool collected evidence. Receiver policy controls CircuitPool replay, review and owner alerts.
-- **Verification, reuse, learning and Ship.** Native reproduction, ASan and regression checks can run under qualified Predator CI profiles or self-hosted runners. Verified receipts feed the ATLAS evidence bank and Observatory. CircuitPool revalidates preconditions before local replay. Its opt-in ModelPool provides bounded model routing for CircuitPool callers. GenPool is opt-in and plan-only. Aether's Model 1 training experiments have separate evaluation and promotion gates. Predator Ship hands a bound PR draft to Aether Agent Ship for reviewed publication.
+- **Verification, reuse, learning and Ship.** Native reproduction, ASan and regression checks can run under qualified Predator CI profiles or self-hosted runners. Verified receipts feed the ATLAS evidence bank and Observatory. CircuitPool revalidates preconditions before local replay. Its opt-in ModelPool provides bounded model routing for CircuitPool callers. GenPool is opt-in and plan-only. Aether's Model 1 training experiments have separate evaluation and promotion gates. [Aether Agent](https://github.com/AetherAi4/aether-agent) is an open-source coding agent maintained by Aether AI LLC. Predator Ship hands it a bound pull request draft. The operator reviews and approves publication through Aether Agent Ship.
 
 </details>
 
@@ -352,7 +354,7 @@ The CVE library connects chain references to vulnerability records by CVE ID. Th
 
 ### [<img src="docs/assets/nano-readme-badge.png" width="24" height="28" alt=""> Nano · Rules, search, and replay](https://github.com/AetherAi4/Nano)
 
-Predator uses Nano for watchdog decisions that can be replayed. Nano compiles a rule, evaluates the host’s observations, and records its proposed decision. In the [route pilot](#recorded-blu3-pilots), Nano proposed a hold and the receiver applied local policy. The research engines below study how to rank, verify, and reuse candidates.
+Nano is an open-source language and runtime maintained by Aether AI LLC. Predator uses it to evaluate watchdog rules against observations supplied by the host and record each proposed decision for replay. In the [BLU3 route pilot](#recorded-blu3-pilots), Nano proposed a hold when the observed route differed from the approved path. The receiver applied local policy. The research engines below study how to rank, verify, and reuse candidates.
 
 [Language reference](https://github.com/AetherAi4/Nano/blob/main/docs/language.md) · [Run receipts](https://github.com/AetherAi4/Nano/blob/main/docs/receipts.md) · [Search and replay engines](#three-engines)
 
@@ -441,7 +443,7 @@ BLU4 checks signed sensor observations against owner-approved policy before it h
 
 #### [<img src="docs/assets/antiflock-readme-badge.png" width="32" height="28" alt=""> AntiFlock · Signed route observations](https://github.com/AetherAi4/AntiFlock)
 
-AntiFlock is an open-source project for verifying network routes on systems you control. Predator uses its signed route observations to check whether traffic is taking the owner-approved path, even when the application still responds. In the earlier BLU3 pilot, AntiFlock supplied route evidence, a separate HTTPS probe checked application health, and [Nano](#nano-language-and-its-search-mechanics) proposed a hold when the route differed. The receiver enforced local policy and required fresh route and health evidence before recovery.
+AntiFlock is an open-source project maintained by Aether AI LLC for verifying network routes on systems you control. Predator uses its signed observations to check whether traffic is taking the owner-approved path, even when the application still responds. In the earlier BLU3 pilot, AntiFlock supplied route evidence, a separate HTTPS probe checked application health, and [Nano](#nano-language-and-its-search-mechanics) proposed a hold when the route differed. The receiver enforced local policy and required fresh route and health evidence before recovery.
 
 [AntiFlock demo](https://github.com/AetherAi4/AntiFlock#run-the-demo) · [Predator route-hold walkthrough](docs/research/blu4-route-hold-demo.md)
 
@@ -602,11 +604,11 @@ Those two receipts are signed with Ed25519 alone. The [v2 receipt format](docs/r
 
 ### [<img src="docs/assets/agent-browser-readme-badge.png" width="27" height="28" alt=""> Agent Browser](https://github.com/AetherAi4/agent-browser) and HTTP
 
-Predator’s tool registry includes two ways to check a web service. Agent Browser is for the page a person sees. HTTP is for the response a service returns.
+Agent Browser is an open-source, self-hosted browser tool maintained by Aether AI LLC. In Predator, it gives the operator and agent a shared view of the same Chrome session during an authorized workflow. Predator’s HTTP integration checks service responses directly.
 
 | Integration | When to use it | Public reference |
 | :--- | :--- | :--- |
-| **Agent Browser** | Check an authorized workflow in a real Chrome session. The operator can watch the same session, step in, and hand it back. | [Repository and recorded demo](https://github.com/AetherAi4/agent-browser#readme) · [MCP integration](https://github.com/AetherAi4/agent-browser/blob/main/docs/MCP.md) |
+| **Agent Browser** | In the recorded demo, the operator takes over at a two-factor prompt, completes it in the shared session, and hands control back. | [Repository and recorded demo](https://github.com/AetherAi4/agent-browser#readme) · [MCP integration](https://github.com/AetherAi4/agent-browser/blob/main/docs/MCP.md) |
 | **HTTP** | Read a status code or service response directly. In the recorded route pilot, an independent HTTPS probe checked application health while AntiFlock checked the route. | [HTTPS health-check walkthrough](docs/research/blu4-route-hold-demo.md) |
 
 <a id="clean-worktrees-and-unlimited-context"></a>
@@ -652,7 +654,7 @@ RC is in controlled private preview: the production viewer and relay have been e
 | **CodePro fanout** | In an admitted run, starts scoped workers and records each returned claim and provider receipt. A manual turn or unavailable dispatch path is not a completed fanout. |
 | **System-2 shared IR** | Aligns claims, evidence references and open questions from workers using the same intermediate representation. |
 | **Clean model worktrees** | Source-backed runs can isolate model work in pinned Git worktrees; the run record names the actual checkout and revision. |
-| **[Unlimited Context (UCL)](https://github.com/AetherAI3/Unlimited-Context-LLM)** | Keeps source-backed evidence in named memory pools across sessions and models. "Unlimited" means retrieval reach: relevant slices enter the model's normal attention window. |
+| **[Unlimited Context (UCL)](https://github.com/AetherAi4/Unlimited-Context-LLM)** | An open-source memory toolkit maintained by Aether AI LLC. Predator uses named pools to keep source-backed evidence available across sessions and models. Each model retrieves the slices it needs. |
 
 **Evidence-accounting update:** a tested System-2 draft counts supporting sources rather than repeated statements; integration pending. [What was tested →](docs/research/quantum-comm-ops.md#system2-evidence-accounting)
 
@@ -1318,7 +1320,7 @@ Another lab may supply the first evidence for a research trigger. Model labs now
 | **[BLU4 defense](#defensive-swarm-and-watchdog)** | Signed observations, two-sensor agreement, safe mode and recovery, with the public contract and verifier. Recorded pilot: route mismatch, watchdog hold, and verified recovery. [AntiFlock integration](#antiflock) |
 | **[Atlas Delivery qualification](docs/research/atlas-delivery-qualification.md)** | Offline install, isolated reboot, rollback, revocation, and verifiable signed receipts |
 | **[CodePro and System-2](#codepro-and-system-2)** | How the fanout runs, and the private CLI around it |
-| **[Unlimited Context](https://github.com/AetherAI3/Unlimited-Context-LLM)** | [How it works](https://github.com/AetherAI3/Unlimited-Context-LLM#how-it-works) and [safety measures](https://github.com/AetherAI3/Unlimited-Context-LLM/blob/main/SAFETY.md) |
+| **[Unlimited Context](https://github.com/AetherAi4/Unlimited-Context-LLM)** | [How it works](https://github.com/AetherAi4/Unlimited-Context-LLM#how-it-works) and [safety measures](https://github.com/AetherAi4/Unlimited-Context-LLM/blob/main/SAFETY.md) |
 | **[Predator safety model](SAFETY.md)** | Required boundaries and the status of implemented controls |
 
 #### Study reports and data
