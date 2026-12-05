@@ -85,7 +85,7 @@ jump by fetching it **through the public front** and checking the new backend's 
 
 ## Measured so far
 
-Two runs of the AETHER-SCRAMBLER rehearsal (`scripts/lane78_jump_rehearsal.py`), both in an Anthropic cloud
+Two runs of the AETHER-SCRAMBLER rehearsal (`scripts/lane78_jump_rehearsal.py`), both in one Linux cloud
 container with NGINX 1.24, two loopback backends and about 200 GET/s of load. Not an Aether-owned guest; the
 acceptance run on a guest has not happened.
 

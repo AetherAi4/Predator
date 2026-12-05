@@ -34,13 +34,15 @@ path appears anywhere in the spooled observations. **measured**
 
 ## When each plane fires
 
-Thresholds were written down before any run. Changing one is a new version of the rule, not a tune.
+Thresholds were written down before any run, in the private preregistration. Changing one is a new version of the
+rule, not a tune. This page gives the questions each plane asks, not the numbers: a published threshold is a
+target to stay under.
 
 | Plane | Source | Fires when |
 | --- | --- | --- |
-| `edge`, per source | a second NGINX access log: `$msec $remote_addr $status $request_method $uri` | in the last 30 s one client address sent at least 4 requests, their median gap is 2 s or less, and at least half failed (status 400 or above) |
-| `edge`, surface-wide | the same log | never-before-seen endpoints touched in the last minute, across all addresses, reach `max(5, 2 × the host's recorded peak)` |
-| `app` | the application's own sign-in log | 10 failed sign-ins, or 5 recovery attempts, in the last minute |
+| `edge`, per source | a second NGINX access log: `$msec $remote_addr $status $request_method $uri` | one client address sends a short run of requests, close together, and a large share of them fail |
+| `edge`, surface-wide | the same log | the number of never-before-seen endpoints touched across all addresses in a short window passes a floor set from the host's own recorded peak |
+| `app` | the application's own sign-in log | failed sign-ins or recovery attempts in a short window pass a fixed count |
 | `host` | `/proc/net/tcp*` and socket owners | a program on the server holds a connection to a model-API host that the owner never accepted for that program |
 
 The edge plane fires if either of its questions fires; its facts say which. Speed alone never fires the edge plane:
@@ -61,12 +63,12 @@ not for this rule.
 
 ## What it cannot see
 
-- **A chain at a person's pace.** Run at 6 s or more per request, the preregistered credential chain CA10 fires no
-  plane. That is the trade this rule makes, not a defect. Between about 1 s and 4 s per request it fires one plane,
-  later. **design**, from the AETHER-PREDATOR-M test sweep over CA10's request shape; not a measurement
-- **Rotation wider than the per-source floor.** A spray spread over so many addresses that none sends 4 requests in
-  30 s is invisible to the per-source question. The app plane still sees the failed sign-ins.
+- **A chain at a person's pace.** Run slowly enough, the preregistered credential chain fires no plane. That is the
+  trade this rule makes, not a defect: the swarm gives up its speed to stay under it. **design**, from a test sweep
+  over that chain's request shape; not a measurement
+- **Rotation wider than the per-source floor.** A spray spread over enough addresses is invisible to the
+  per-source question. The app plane still sees the failed sign-ins.
 - **A log that stops growing.** It reads as quiet unless a request counter is configured. With NGINX `stub_status`
-  configured (the counter Scrambler's connection monitor reads), a log more than 10 % behind the proxy's own count
+  configured (the counter Scrambler's connection monitor reads), a log that falls behind the proxy's own count
   speaks for no plane that cycle.
 - **Model APIs behind a CDN.** The address table goes stale. The facts record when it was resolved.

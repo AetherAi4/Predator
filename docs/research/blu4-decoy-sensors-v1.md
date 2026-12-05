@@ -17,7 +17,7 @@ Each install draws its own set and keeps it private (`blu4.decoy-set/v1`, mode 0
 | Kind | What it is | Answer it gets |
 | --- | --- | --- |
 | path | a path scanners ask for, kept only if nothing the service publishes mentions it and the service refuses it (401, 403, 404, 410) | whatever the service already answers: a refusal |
-| credential | one random token, `svc_` + 40 base32 characters, in a file the owner names; enrolled nowhere | no authentication anywhere |
+| credential | one random token in a file the owner names; enrolled nowhere. Its shape is not published here: a decoy that can be told apart by its shape is not a decoy | no authentication anywhere |
 | tool | one MCP tool, listed and enrolled on an owned server, granted to no agent | JSON-RPC `-32603 internal error`, no data |
 
 No decoy answers with real data. **built-not-run** on a guest; tested in a container against a real NGINX.
