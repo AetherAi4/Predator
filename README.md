@@ -14,10 +14,10 @@ Aether AI LLC maintains the companion open-source projects featured here, includ
 
 | Subsystem | Role in Predator | Where to go |
 | :--- | :--- | :--- |
-| [**R4D**](#r4d--authorized-offensive-security) | Tests systems within an authorized scope and records findings. | [Attack-chain library](#attack-chain-coverage) · [CVE catalog](#cve-research-catalog) · [Gen3 case files](#gen3-private-security) |
+| [**R4D**](#r4d--authorized-offensive-security) | Tests systems within an authorized scope and records findings. | [Attack-chain library](#attack-chain-coverage) · [CVE catalog](#cve-research-catalog) · [Gen3 case files](#gen3-private-security) · [Quantum Comm Ops](#gen3-quantum-comm-ops) |
 | [**Nano**](#nano-language-and-its-search-mechanics) | Evaluates watchdog rules and produces a record that can be replayed. | [Nano repository](https://github.com/AetherAi4/Nano) · [Search and replay engines](#three-engines) |
 | [**Model 1**](#model-1-and-self-improvement-research) | Tests whether training and replay improve decisions on held-out cases. | [Experiment records](#model-1-experiments) |
-| [**BLU4**](#defensive-swarm-and-watchdog) | Uses signed observations and owner policy to govern holds and recovery. | [AntiFlock route observations](#antiflock) · [BLU4 contract](docs/research/blu4-contract-v1.md) · [AntiFlock repository](https://github.com/AetherAi4/AntiFlock) |
+| [**BLU4**](#defensive-swarm-and-watchdog) | Uses signed observations and owner policy to govern holds, time-limited responses and recovery. | [The loop](#the-blu4-loop) · [Check a sample incident](#checking-a-blu4-record-yourself) · [AntiFlock route observations](#antiflock) · [BLU4 contract](docs/research/blu4-contract-v1.md) · [AntiFlock repository](https://github.com/AetherAi4/AntiFlock) |
 | [**ATL4S**](#atlas-delivery) | Delivers approved repairs offline and records apply and rollback. | [Offline qualification](docs/research/atlas-delivery-qualification.md) · [Receipt verifier](docs/research/atlas-receipt-verification.md) |
 | [**Agent Browser & HTTP**](#agent-browser-and-http) | Give operators a live browser view or a direct service response. | [Agent Browser repository](https://github.com/AetherAi4/agent-browser) · [HTTPS health-check walkthrough](docs/research/blu4-route-hold-demo.md) |
 
@@ -34,7 +34,7 @@ The map follows operator tools, mission control, compute, defense, and verificat
 - **Operator interfaces.** The Predator CLI and RC provide a console and remote control. The local MCP bridge and Aether Cloud MCP expose separately scoped capabilities. The tool registry includes [Agent Browser and HTTP](#agent-browser-and-http) alongside source and native checks. P-BOX runs disposable VMs for scoped work and HTB training with reviewed control, viewing and cleanup.
 - **Research and decisions.** Drive tracks scope, revisions, hosts, budget and mission receipts. The MITRE ATT&CK chain bank, CVE catalog and source-grounded energy profiles inform Crucible. System 2, CodePro and CFC coordinate scoped AgentPool workers through shared IR and UCL memory. JEV can advise between Crucible stages. The opt-in System 1 gate applies a separate allow, ask or deny decision to tool calls using policy rules, operator review, or a configured JEV adapter.
 - **Nano and quantum research.** Nano parses words and syntax into checked IR, executes deterministic rules and includes an adaptive energy tokenizer. The classical brute-force engine tests bounded candidates. ATLAS houses AQRC, the third engine in the research architecture. Its reconstruction and replay work is distinct from QUBO circuit compilation, where AQRC and joint5 feed Qiskit. Qiskit can use Aer or FakeFez for simulation and IBM Runtime for authorized physical QPU jobs. Quantum Comm Ops demonstrated sealed briefing delivery on IBM hardware. Its mission bus was tested in shadow mode. The optional Quantum Oracle is a bounded candidate source.
-- **BLU4 defense.** BLU4 sensors sign what they observe on web servers, workstations, and MCP servers and agents. Two independent sensors must agree before a hold, an owner-signed capability bounds any action, and every step is a record the public verifier checks offline. [AntiFlock](#antiflock) signs route observations. Scrambler moves traffic to a hardened safe-mode backend when the capability allows it, and back on recovery. A read-only adapter hands the console one snapshot of what the receiver knows. The [suite demonstration](#blu4-suite-demonstration) shows the whole path in one recorded run.
+- **BLU4 defense.** BLU4 sensors sign what they observe on web servers, workstations, and MCP servers and agents. Two independent sensors must agree before a hold, an owner-signed capability bounds any action, and every step is a record the public verifier checks offline. [AntiFlock](#antiflock) signs route observations. Scrambler moves traffic to a hardened safe-mode backend when the capability allows it, and back on recovery. Smaller responses now come first where they fit: slow one source, hold it in a tarpit, or move the service onto a clean backend. Each is reversible, expires by itself, and is off until the owner enrols it. When a response ends, the receiver seals its records into one incident bundle. A read-only adapter hands the console one snapshot of what the receiver knows. The [suite demonstration](#blu4-suite-demonstration) shows the safe-mode path in one recorded run.
 - **Verification, reuse, learning and Ship.** Native reproduction, ASan and regression checks can run under qualified Predator CI profiles or self-hosted runners. Verified receipts feed the ATLAS evidence bank and Observatory. CircuitPool revalidates preconditions before local replay. Its opt-in ModelPool provides bounded model routing for CircuitPool callers. GenPool is opt-in and plan-only. Aether's Model 1 training experiments have separate evaluation and promotion gates. [Aether Agent](https://github.com/AetherAi4/aether-agent) is an open-source coding agent maintained by Aether AI LLC. Predator Ship hands it a bound pull request draft. The operator reviews and approves publication through Aether Agent Ship.
 
 </details>
@@ -71,9 +71,9 @@ Two more ways to check the evidence here, both offline:
 
 <p align="center"><img src="docs/assets/r4d-banner.png" width="960" alt=""></p>
 
-R4D is Predator’s red team for authorized security testing. The Gen3 case files document where each test ran, what it confirmed, and what was disclosed.
+R4D is Predator’s red team for authorized security testing. The Gen3 case files document where each test ran, what it confirmed, and what was disclosed. Quantum Comm Ops, the briefing channel tested on Gen3 research missions, is documented here too.
 
-[P-BOX and HTB training](#p-box-htb-training) · [Attack-chain library](#attack-chain-coverage) · [CVE catalog](#cve-research-catalog) · [Gen3 case files](#gen3-private-security)
+[P-BOX and HTB training](#p-box-htb-training) · [Attack-chain library](#attack-chain-coverage) · [CVE catalog](#cve-research-catalog) · [Gen3 case files](#gen3-private-security) · [Quantum Comm Ops](#gen3-quantum-comm-ops)
 
 <a id="p-box-htb-training"></a>
 
@@ -348,6 +348,165 @@ The CVE library connects chain references to vulnerability records by CVE ID. Th
 
 **Drive** uses the approved mission's pinned evidence for investigation and validation. Coverage and freshness depend on completed imports and pinned snapshots.
 
+<a id="quantum-comm-ops"></a>
+
+#### Gen3 Quantum Comm Ops
+
+Quantum Comm Ops delivers short, verifiable briefings that point recipients to records in Predator’s evidence bank. In five Gen3 research missions on IBM hardware, **all 400 briefings passed their integrity checks on the first attempt in every mission**. Each mission submitted 1,200 circuits in one IBM job and billed **5.0 seconds of quantum-computer time**.
+
+<p align="center">
+  <a href="docs/research/quantum-comm-ops.md#ibm-hardware-missions"><img src="docs/assets/quantum-comm-ops-delivery.gif" width="960" alt="Animated Quantum Comm Ops study. A compiler prepares one briefing per scripted recipient; Nano and Atlas pass the batch to an IBM device, and 400 recipients check the briefings. Each of five missions delivered all 400 on the first attempt."></a><br>
+  <sub><a href="docs/assets/quantum-comm-ops-overview.svg">Static overview</a> · <a href="docs/research/quantum-comm-ops.md#ibm-hardware-missions">IBM hardware results</a></sub>
+</p>
+
+##### How briefings fit into Predator
+
+| Component | Role |
+| :--- | :--- |
+| **[MITRE ATT&CK library](#attack-chain-coverage)** | Gives R4D and BLU4 a shared vocabulary for describing the behavior in the evidence. R4D can attach those references to authorized testing records, and BLU4 can use them to review defensive coverage and follow-up checks. |
+| **[AgentPool](#agentpool-circuitpool-and-protocol-1)** | Coordinates parallel, scoped workers for tasks such as evidence review and defensive validation. Workers return observations and proposed findings for verification. |
+| **System 1** | Applies owner policy at the tool-call boundary when enabled. It can allow a call, ask an operator, or deny it. A verified briefing gives a worker evidence to read. The owner’s policy governs any action. |
+
+The IBM runs measured delivery to scripted recipients. Separate fixture runs evaluated how workers used briefings, and Predator exercised the mission bus in shadow mode.
+
+<a id="status-november-8-2026"></a>
+
+##### Status, November 8, 2026
+
+One table for where comm ops stands; each row carries its [legend](#how-to-read-our-numbers) label. Detail sections are folded below; the [guide](docs/research/quantum-comm-ops.md#november-5-8-2026) and [JSON](docs/research/quantum-comm-ops.json) (block `status_2026_11_08`) carry the pins.
+
+| Part | Where it stands | Label |
+| :--- | :--- | :--- |
+| **Delivery:** 400 briefings to 400 agents | **400 of 400 intact on the first try in all five missions, one IBM job each, 5.0 s billed** (October 31 – November 1). Unchanged since; [details](#measured-on-ibm-hardware-400-agents-400-messages-one-ibm-job-five-seconds). | measured on IBM hardware |
+| **The agents either side:** encoder, filter, vote, compounding | Encoder **MET**, weighted vote **MET**, compounding **MET** on fixtures (24 → 38 → 39 of 40 over three cycles); cheap-worker price **NOT MET**; "think longer" model **NOT MET**; deep cells **NOT RUN**; [details](#measured-on-fixtures-no-quantum-computer-time-what-the-agents-measured). | measured on fixtures, no quantum-computer time |
+| **One mission, all four lanes** (November 3–4) | 40 agents × 3 cycles sealed into one package. IBM leg: 397 control frames, **371 of 397** first pass, 26 caught by their tag check and re-sent, **397 of 397** after rescue, 23.0 s. **No model was changed**; [details](#first-compounding-mission). | measured on fixtures + measured on IBM hardware |
+| **Training our own small model** | Round 1 (November 4): learned the answer format but hit the length cap more often, **NOT MET**. Round 2, dose study (November 5): **no dose removed the looping** (NO_DOSE; judging gates **NOT RUN**; round 1's NOT MET stands). Round 3, stop-at-goal (November 8, one H100 for 24 minutes): correct **2 → 42–46 of 96** but length-cap cuts **6 → 16–19 of 96**, rule failed for every version, held-out judging **NOT RUN**, nothing promoted. Round 4, frontier-model weight patch to round 3's best: *built, not yet run* (its preregistration refuses to create a GPU without H100 capacity; none was offered; on hold). Rounds 5 onward are Model-1 and the [self-improvement loop](#self-improvement-loop): Phase A **TRANSFERS** (0.91 on 400 held-out synthetic cases); lane run R1 **BEATS THE RULE** (172 of 178 findings at 3 false alarms against 156); the loop's first test, PL1, **ONLY THE TEACHER'S SEAT ADVANCES MODEL 1, NOT ABOVE GUESSING ON BOTH KINDS OF PIN**. | measured on fixtures, no quantum-computer time |
+| **Comm ops inside the mission path** | The message bus is built and was tested in *shadow mode* (watches and records, never decides) on replayed missions, at $0: frames recompiled bit-identical **379 of 379**; briefings reproduced from cache with a shuffled-reference control passing; a simulator mirror matched **394 of 394** frames at **+0.006 s** on a 90 s stage. Hand-off cost gate **NOT RUN** (80 hand-offs, 100 needed). **Not switched on.** | measured on fixtures / measured on a simulator |
+| **Spend to date** | Model calls **$62.72 of the $70 stop** (818 ledger rows). IBM **277 of 600** free seconds. GPU rentals about **$122 estimated** across four rentals, invoices pending; **about $106 of that was one GPU left idle for a day awaiting a sign-in** (19 minutes of work) against a $10 line. | accounting |
+
+No quantum advantage is claimed or demonstrated anywhere on this page. The hardware saving is IBM's billing for batched circuits that carry known bit patterns.
+
+##### Measured on IBM hardware: 400 agents, 400 messages, one IBM job, five seconds
+
+The benchmark encoded each 96-bit logical message and its 32-bit check code into three circuit inputs using fixture-specific framing. The device sampled each circuit five times, and a majority vote reconstructed the bits. Each recipient checked its code. The delivery protocol reserved retries for failed checks. IBM job receipts record the backend and billed quantum-computer time.
+
+<p align="center">
+  <a href="docs/research/quantum-comm-ops.md#ibm-hardware-missions"><img src="docs/assets/quantum-comm-ops-hardware-ladder.svg" width="960" alt="Seconds of quantum-computer time IBM billed for the same 400-agent mission: 162 seconds in 81 jobs on October 31 (ibm_fez), 6 seconds in two jobs (ibm_kingston), then 5 seconds in one job, repeated on three message sets, with a secret key, and on ibm_fez on November 1. Inset: three circuits compiled once bill 2.0 seconds as one job and 6.0 seconds as three jobs."></a>
+</p>
+
+**Misses, kept visible:** a 3-shot one-job run landed below its target (395 and 392 of 400; fixed at five shots); one job was cancelled after eleven hours in the queue and one was stopped by a time limit set too low; no model has been improved; the bus has not carried a live mission.
+
+<details>
+<summary><strong>The numbers: simulator vs IBM hardware, why it got cheaper, what did not work, where the evidence flowed</strong></summary>
+
+| What we measured | Measured on a simulator (Oct 31) | Measured on IBM hardware (Oct 31 – Nov 1) |
+| :--- | :--- | :--- |
+| **Agents whose message arrived intact on the first try** (out of 400) | 400, 400 and 399 on three runs | **400 on all five runs**: three message sets on ibm_kingston, then two runs with a secret key (ibm_kingston, then ibm_fez) |
+| **After one re-send** | 400 on every run | 400 on every run; no re-send needed |
+| **IBM jobs per mission** | 1,200–1,203 | **1** (all 1,200 circuits in one request) |
+| **Quantum-computer time IBM billed** | — (simulator) | **5.0 seconds**, down from **162 seconds in 81 jobs** when the mission first ran on ibm_fez |
+| **Wrong bits after the majority vote** | 1 wrong piece in three runs | **0 wrong bits in 480,000 readings** across five runs; before the vote 0.41–0.52% of single readings were wrong |
+| **Secret key check** | — | Wrong key: **0 of 400** pass (as intended); a scan of the run's files found the secret nowhere |
+| **Does packing save money? Three circuits, same device** | — | One job: **2.0 s**. Three jobs: **6.0 s**. Same result in both orders (ibm_fez) |
+
+**Why it got cheaper.** IBM bills by the second and charges much less for 1,200 small circuits in one job than spread over many. The saving is **IBM's billing for batched circuits**, not a quantum speed-up; the circuits carry known bit patterns. The 162 → 5 s comparison mixes devices, days and shot counts; the clean test is the three-circuit row.
+
+**What did not work.** A one-job run at three shots had 395 and 392 of 400 messages arrive intact on the first try, below its target of 396 (a re-send fixed the rest; five shots fixed it for good). A compiler setting that looked better on paper did no better on the device and was dropped. One ibm_kingston job waited eleven hours in the queue and was cancelled; one ibm_marrakesh job was stopped by a time limit set too low. IBM finalized both on November 2: 0 seconds (30-second reservation released) and 5 seconds (settled), so the hardware programme total stays at **254 of the 600 free seconds**.
+
+**Evidence flows onward.** Four hardware-delivered briefings (one from ibm_fez, three from ibm_kingston under the secret key) were re-checked from their signed receipts, decoded, matched to the bank, turned into a compact typed message, read by a frontier model, and scored by a deterministic checker: **4 of 4 correct end to end**. The typed-message format passed **12 of 12 held-out tasks** with zero formatting errors. The hardware programme used **254 of the 600 free seconds** and about **$18.65 of a $50 model budget**.
+
+The simulator milestone it builds on, **three fresh 400-agent runs at three shots with a capped six-shot re-send** (1,199 of 1,200 intact first try, 1,200 of 1,200 after re-send), remains the research baseline, kept in full in the [guide](docs/research/quantum-comm-ops.md#earlier-simulator-milestone).
+
+</details>
+
+<a id="measured-on-fixtures-no-quantum-computer-time-what-the-agents-measured"></a>
+
+<details>
+<summary><strong>Measured on fixtures, no quantum-computer time: what the agents measured (November 1)</strong></summary>
+
+##### Measured on fixtures, no quantum-computer time: what the agents measured
+
+On November 1 the programme measured the **agents** on either side of the delivery step, on fixture tasks with known answers, following the same [lockpick](#crucible-adaptive-quantum-threat-modeling) Crucible uses.
+
+| Lockpick | What it means for the 400-agent loop | Measured November 1 (fixtures, no quantum-computer time) |
+| :--- | :--- | :--- |
+| **Hold tension** | The bank holds every verified record with its receipt; a stronger **encoder** picks each agent's briefing; the **compiler** filters what reaches the agent | **MET for the encoder; the selection-to-agent gate was met only with the compiler filter, not as first registered.** Encoder: about **87%** of an agent's relevant records in its top eight within the agent's evidence pool (keyword search: 38%). A scripted agent verified **5 of 110** briefings without the filter and **99 of 110** with it. [Details](docs/research/quantum-comm-ops.md#agent-lanes-november-1-2026-evening) |
+| **Feel many pins** | 400 cheap agents each take one briefing (one IBM job, 5 s) and report **HIT / MISS / REJECT** with a short reason | **NOT MET on price.** Best mid-cost model **12 of 12** at about **63%** of the frontier price; a free-tier model **7 of 12** at about **2%**. Target: 11 of 12 at a quarter of the price or less. [Details](docs/research/quantum-comm-ops.md#agent-lanes-november-1-2026-evening) |
+| **Keep the pins that bind** | The program's own check decides; a verdict counts only when it type-checks and its receipt matches; disagreement is recorded as a split | **MET.** Plain majority **9 of 12**; reliability-weighted vote **12 of 12**. [Details](docs/research/quantum-comm-ops.md#agent-lanes-november-1-2026-evening) |
+| **Set the binding pin** | Each surviving lead gets a **deep cell**: a "think longer" model plus a frontier model | **NOT MET for the "think longer" model**: **0 of 12** at every depth, so deep cells stay frontier-only. A harder task family was found where the frontier model alone verifies **2 of 12**. [Details](docs/research/quantum-comm-ops.md#agent-lanes-november-1-2026-evening) |
+| **Only as many hands as we have** | Deep cells open only up to the machines we have; other leads wait with evidence intact | **NOT RUN.** The narrow-then-deepen comparison stopped at its **$5** cap before any deep cell opened; the mid-cost model verified **9 of the 9** leads it reached, 15 waiting. [Details](docs/research/quantum-comm-ops.md#agent-lanes-november-1-2026-evening) |
+| **Next cycle** | Each cycle's verified records feed the next cycle's briefings | **MET on fixtures.** Three cycles over the same 40 fixture chains: first-try verified **24 → 38 → 39 of 40**, cost per verified record **0.45×** cycle one. Fresh, non-fixture tasks still open. [Details](docs/research/quantum-comm-ops.md#agent-lanes-november-1-2026-evening) |
+
+<p align="center">
+  <a href="docs/research/quantum-comm-ops.md#agent-lanes-november-1-2026-evening"><img src="docs/assets/quantum-comm-ops-compounding.svg" width="960" alt="Compounding measured on fixture tasks with no quantum-computer time: across three cycles over the same 40 chains, agents verified first try 24, then 38, then 39 of 40; hand-offs to the mid-cost model fell from 16 to 2 to 1; and the cost per verified record fell to 0.45 times cycle one."></a>
+</p>
+
+**What the research connects.** The encoder and compiler select evidence for each briefing. Verified worker results can feed the next cycle. The hardware runs measured the 400-briefing delivery step. Separate fixture runs measured evidence selection, filtering, voting, and reuse.
+
+<p align="center">
+  <a href="docs/research/quantum-comm-ops.md"><img src="docs/assets/quantum-comm-ops-agent-loop.svg" width="960" alt="One cycle of the agent loop: the shared evidence bank feeds the encoder, which picks each agent's records (measured on fixtures: about 87 percent of relevant records in the top eight); the compiler drops other chains' and contradicted records (fixtures: 99 of 110 verified with the filter, 5 of 110 without); 400 briefings go out in one IBM job (hardware: 400 of 400 intact, 5 seconds billed); verified records are banked with their receipts; disagreements go to a reliability-weighted vote (fixtures: 12 of 12); deep cells on surviving leads are not run; and the bank feeds the next cycle (fixtures: first-try 24, 38, 39 of 40)."></a>
+</p>
+
+Why it matters: a cheap agent that cannot tell a hard lead is real discards it, so a loop that only narrows would find the easy findings and lose the hard ones; deepening on survivors is the untested hypothesis. For scale, the worker survey projects about **$4 of model calls plus 5 seconds of quantum-computer time** for a 400-agent round with the first-tier worker alone (one call per agent, no escalation), against about **$18** with a frontier model on every agent; the measured third cycle implies roughly **$9–10** per 400 verified records with escalation. These are *modelled* from measured per-call costs, not a measured 400-agent mission. The agent lanes cost about **$24** of model calls; **$42.50** of the model budget had been used at that point (cap $50 then, raised to $75 on November 3; the [status table](#status-november-8-2026) carries the current total).
+
+</details>
+
+<a id="first-compounding-mission"></a>
+
+<details>
+<summary><strong>First compounding mission (November 3–4, 2026): one 40-agent mission, all four lanes, sealed</strong></summary>
+
+##### First compounding mission (November 3–4, 2026)
+
+**One 40-agent, three-cycle mission ran all four lanes and sealed them into one package**: 249 records that verify **PASS** with the mission key and **PASS_UNSEALED** without it (Merkle root `sha256:63468836…`; key held off-repo).
+
+- **Attack** (*measured on fixtures, no quantum-computer time*): Qwen3.5-27B on one rented H100; first-try verified **27 → 33 → 34 of 40**, cost per verified 652 → 490 → 467 units (GPU time in the gateway's cost unit, UVT); K-4a **NOT MET** (0.716× where 0.5× was needed), K-4b **MET**.
+- **Repair** (*scripted*): a deterministic re-route of each verified path, 100 counterfactual pairs; no model involved.
+- **Model** (*measured on fixtures, no quantum-computer time*): the frontier model may edit the weights of Qwen3.5-0.8B, which loops to its 512-token cap on 756 of 756 generations (252 tasks × 3 seeds), on CPU and GPU (L-1a **MET**: the failure is reproducible). Both cycles spent their caps on diagnosis and proposed no patch (L-1b **NOT MET**). **No model was changed.**
+- **Communication** (*measured on IBM hardware*): 397 signed control frames carrying evidence references only, over ibm_fez in 6 jobs (3 first-pass, 3 re-send). First pass **371 of 397** intact; the other 26 failed their tag check (bit errors caught, never accepted) and were recovered by a re-send at 10 shots: **397 of 397** bit-exact after rescue, **23.0 s** of a 60 s line on IBM's free open plan. A transport test, not a speed claim.
+- **Hosted economics, M2** (*measured on fixtures, no quantum-computer time*): on one rented H100 at $4.41 per GPU-hour, one 40-agent cycle of the 27B verified 32 of 40 at **$0.0217** of GPU time per verified agent (the 9B: 18 of 40 at $0.0118). The gateway's November 1 reference cycle (a mini first-tier model with GLM-5.3 on escalation) verified 40 of 40 at $0.0536. Hosted figures count only each phase's GPU time; setup, loading and idle (about $5 of the estimated $9.08 rental) are left out, so this is not a full cost comparison. M-2a **NOT MET** (best survey 6 of 12 with thinking off; 11 needed). The deep-cell lane stays **NOT RUN**: it needs a promoted patch first.
+- **Spend**: model API ledger **$46.68** across the programme ($4.18 in this mission) against the $70 stop; GPU about **$9.08** estimated (invoice pending); **23.0 s** of quantum-computer time.
+
+[What ran, how to check the package, and what it does not show →](docs/research/quantum-comm-ops.md#first-compounding-mission)
+
+</details>
+
+<details>
+<summary><strong>Experiments L and M (November 3, 2026): the model lane, control packets, sealed package, economics and the model switch</strong></summary>
+
+##### Built and reviewed offline: Experiments L and M (November 3, 2026)
+
+Built and reviewed offline on November 3, before anything paid ran (0 new IBM seconds, 0 GPU hours at that review). The model lane and the GPU rental have since run in the [first compounding mission](#first-compounding-mission); the rest stands as reviewed.
+
+**Experiment L: four parts** (attack, repair, model and communication lineages).
+
+- **Model lane** (*built, not yet run* on November 3; *measured on fixtures, no quantum-computer time* since November 4). A frontier model may propose an exact edit to at most 1 % of the weights of a 0.8-billion-parameter local model that keeps failing the same way (looping, invalid output, invented steps). A judge the proposer never sees scores the patched model on hidden tasks (36 unseen, 3×40 adjacent). Promotion needs at least 4 more unseen tasks solved, at most 1 adjacent lost, no rise in the length-cap rate. An offline rehearsal with a stand-in model promoted one patch and rejected a repeat. On the real model: baseline (L-1a **MET**) and two programmer cycles that proposed no patch (L-1b **NOT MET**); no model changed. The promotion receipt is sealed with a key kept out of the repository. An independent review found the proposer's sandbox could reach the repository and the hidden tests; closed before any run.
+- **Control packets** (*measured on fixtures, no quantum-computer time*). 96-bit signed messages carrying a lane, an operation, a cycle number, a 32-bit evidence fingerprint and a 32-bit tag; a reference, never a payload. **1,200 of 1,200 accepted; wrong key, 0; any flipped bit, 0; replays, 0** (L-2a **MET**). 378 packets point at real earlier records and 822 at ids minted for the test (*scripted*).
+- **Sealed research package** (*measured on fixtures, no quantum-computer time*). Every patch, evaluation and message chained by hashes under one root; a 15-check verifier refuses a package where a rejected patch was used as a parent. **147 records PASS; corrupting any one of the 87,304 bytes of its lineage and manifest files fails it** (L-3a **MET**).
+- **Scale model** (*modelled*, plus one fixture dry run). A 400-agent, three-lane round costs about **$30 of model calls (modelled)**; limits are the gateway's hourly call quota (about 90 calls an hour, so about 10.7 hours a round) and the frontier model's monthly allowance (about 0.4 of a month), not IBM time. IBM part about **4 jobs, about 20 seconds (modelled from the measured 5-second job)**; the IBM-leg preregistration later corrected this to about 9 jobs (a control frame needs 8 circuits). A 40-agent, three-lane dry run passed: 379 packets, 8 of 8 operations, package verified (L-4a **MET**, *measured on fixtures, no quantum-computer time*).
+
+**Experiment M: economics and the model switch.**
+
+- **Economics** (*modelled, not measured*). No measured token counts yet, so internal cost proxies. A mid-cost model through the gateway costs about **$0.063 per verified result**, cheaper than renting GPUs for a full-size open-weight model (about **$0.118 per verified result** on twelve rented GPUs) unless GPU rent falls to about **$1.25 per GPU-hour** or the gateway's per-call cost rises about threefold above its calibration (about 1.6× above the projected in-situ cost). The gateway's rate limit (about 90 calls an hour) makes a single-lane 400-agent round about **6 hours** (three lanes about 10.7 hours). A batched 9-billion-parameter model would cost about **$1.72 per round**, verified rate unmeasured. The one-GPU rental that measures this (M2) has run on one H100 (M-2a **NOT MET**; see the [first compounding mission](#first-compounding-mission)).
+- **Model switch plumbing** (*measured on fixtures, no quantum-computer time*). A registry names sections of a model's weights; two new packet operations, "switch model" and "carry this patch's intent to another model". Weights never move between models; knowledge moves as a patch specification re-derived in the destination model. A Q-step (a small QUBO selection) picks the model and section. **40 + 40 packets, 462 frames, 0 unexpected rejects, 10 of 10 operations, package verified** (M-3a **MET**). The Q-step agreed with the plain rule on 10 of 12 cases, matched a classical control that sees the same evidence-size factor on 12 of 12, and modelled about 1 % lower cost per expected verified result (M-3b **MET**). Honest reading: it wins only because it sees evidence size, which the plain rule ignores.
+
+**Tests and budget.** 300 tests across L and M, all passing offline at the M pin. **$42.50** of model spend used; the cap was raised from $50 to $75 on November 3 to fund the first real model-lane cycle. 0 new IBM seconds, 0 GPU hours at that review.
+
+[Details and source pins →](docs/research/quantum-comm-ops.md#experiments-l-m)
+
+</details>
+
+<details>
+<summary><strong>Still open, in order, and what this section does not show</strong></summary>
+
+**Still open, in order:** a model-lane cycle that reaches a patch the judge can score (the round-4 repair in the [status table](#status-november-8-2026) is next, and a promoted patch is the entry condition for the deep-cell lane); the bus's hand-off cost gate at 100 or more hand-offs (80 today), then its two owner-gated stages (a model line, and switching it on after the shared-IR fence lifts); the 400-agent rung with the communication lane on hardware (about 9 IBM jobs, *modelled*); the narrow-then-deepen comparison at matched budget (above the $5 it ran under); the "width" lever (*built* behind a flag, *not yet run*: needs a simulator sampling change and a rebuilt host); the stronger encoder *inside* a live compounding loop; gating or replacing the cheap first-tier worker above about 20 evidence rows; then the ibm_kingston repeat after a fresh calibration, packing beyond three circuits, real key management, production dispatch. **Superposition multiplexing** (several messages in one circuit) ran on hardware but did not beat ordinary packing for *carrying* messages; whether it helps *choose* between disagreeing agents is untested against a plain vote on hardware (on a simulator a quantum-style selector only matched the weighted vote).
+
+**What this section does not show.** Scripted agents and one synthetic message generator on the hardware missions; two devices, one day each. The agent lanes, the compounding mission's attack and model lanes, and every training round are measured on fixtures, not real software. No model has been improved. The bus has not carried a live mission. The joint5 pilot is separate, below.
+
+</details>
+
+**[Plain-English guide, hardware missions and open questions →](docs/research/quantum-comm-ops.md)** · [Public aggregate data and source pins](docs/research/quantum-comm-ops.json)
+
 ---
 
 <a id="nano-language-and-its-search-mechanics"></a>
@@ -447,9 +606,72 @@ In a 60-case replay test, an independent verifier confirmed 13–14 of 32 findin
 
 <p align="center"><img src="docs/assets/blu4-banner.png" width="960" alt=""></p>
 
-BLU4 checks signed sensor observations against owner-approved policy before it holds an operation, switches a service to safe mode, or allows recovery. Reviewers can verify the chain offline using the public [record formats, fixtures, and verifier](docs/research/blu4-contract-v1-e2e/README.md).
+BLU4 watches a system through signed sensor reports and acts only inside limits the owner has signed. It can hold an operation, slow one source, move a service onto a clean backend or into safe mode, and undo each of those when the evidence clears. Every step is a signed record, and reviewers can check the chain offline with the public [record formats, fixtures, and verifier](docs/research/blu4-contract-v1-e2e/README.md).
 
-[Suite demonstration](#blu4-suite-demonstration) · [Decision rules](#how-blu4-makes-a-decision) · [The console](#blu4-console) · [Verify a BLU4 record](#checking-a-blu4-record-yourself)
+Everything that acts is off until an owner enrols it and promotes a rule. No rule has been promoted on a real receiver yet, so BLU4 has not acted on real traffic. The safe-mode path has passed one acceptance run on an owned guest, by its run log, and those records are not published yet. Every other response here has run only in a container. [What has and has not been proven](#what-has-and-has-not-been-proven)
+
+[The loop](#the-blu4-loop) · [Check a sample incident](#checking-a-blu4-record-yourself) · [Decision rules](#how-blu4-makes-a-decision) · [Automatic response](#blu4-automatic-response) · [The console](#blu4-console) · [What it does not do yet](#what-blu4-does-not-do-yet) · [Suite demonstration](#blu4-suite-demonstration)
+
+<a id="the-blu4-loop"></a>
+
+#### The BLU4 loop
+
+BLU4 does the same seven things wherever it runs. Each one leaves records in a published format, so each can be checked on its own.
+
+| Step | What happens | Format notes |
+| :--- | :--- | :--- |
+| **See** | Sensors with their own keys sign what they observe: errors at the edge, changes on the host, the network route, tool calls, how fast clients are asking, touches on decoys, sign-ins and key use. A sensor that goes silent shows as blind, never as quiet. | [Sensor kit](docs/research/blu4-sensor-kit-v1.md) · [Tempo](docs/research/blu4-tempo-v1.md) · [Decoys](docs/research/blu4-decoy-sensors-v1.md) |
+| **Agree** | Two independent sensors on different planes must agree before a service is held or moved. The smallest steps touch one source and wear off, so they may act on one sensor's report. Receivers in one fleet can also compare what they saw, through keyed digests rather than addresses, to notice one source working across several systems. | [Contract v1](docs/research/blu4-contract-v1.md) · [Fleet tier](docs/research/blu4-fleet-v1.md) |
+| **Decide** | A rule climbs from observe to would-hold to hold on recorded evidence and the owner's two signatures. Acting with no person present needs a further standing permission from the owner, with a cap on how often and for how long. | [Promotion ladder](docs/research/blu4-promotion-ladder-v1.md) |
+| **Act** | The smallest step that fits: slow one source, hold it in a tarpit, move the service onto a backend rebuilt from a known-good image, or switch to safe mode. | [Graduated response](docs/research/blu4-graduated-response-v1.md) · [Evidence jump](docs/research/blu4-evidence-jump-v1.md) |
+| **Confirm and end** | A process other than the one that acted must see the effect in force, or it is undone. Every effect carries an expiry and ends by itself unless fresh evidence renews it. | [Graduated response](docs/research/blu4-graduated-response-v1.md) |
+| **Explain** | A why view for each decision, a signed answer from the operator, and one sealed bundle per incident with its timeline. | [Why view](docs/research/blu4-why-v1.md) · [Incident bundle](docs/research/blu4-incident-bundle-v1.md) |
+| **Prove** | R4D attacks a guest that BLU4 watches, on steps written down beforehand, and the score reports detection and false holds side by side. | [Findings and gate](docs/research/r4d-findings-v1.md) · [Range scoreboard](docs/research/blu4-range-scoreboard-format.md) |
+
+#### Checking a BLU4 record yourself
+
+The verifier needs no account and no network. It ships as a Python package, a single Node file and a single HTML page you open from disk. All three give the same verdict on the shared test cases.
+
+**Try it on a sample incident.** This repository carries one synthetic incident, signed with published test keys. In it a source is slowed and then held in a tarpit, the service moves to a clean backend and then into safe mode, and each step is undone on time.
+
+1. Download [`predator-verify.html`](packages/predator-verify-web/predator-verify.html) and open it from disk.
+2. Drop [`bundle.json`](tools/blu4-incident-vectors/valid/bundle.json) and [`trust.json`](tools/blu4-incident-vectors/trust.json) on it.
+
+The page prints the incident as a timeline of 28 verified records, lists what was still in force when it closed, and ends with `Verdict PASS`. Then drop one of the [fifteen altered copies](tools/blu4-incident-vectors/refusals/) in place of the bundle. The changed or missing record is flagged where it sits, nothing is dropped from the timeline, and the verdict is FAIL.
+
+The same check from a clone of this repository:
+
+~~~sh
+node packages/predator-verify.mjs blu4-incident \
+  tools/blu4-incident-vectors/valid/bundle.json \
+  --trust tools/blu4-incident-vectors/trust.json
+~~~
+
+A single chain of records is checked the same way:
+
+~~~sh
+pipx install "git+https://github.com/AetherAi4/Predator#subdirectory=packages/predator-verify-py"
+predator-verify blu4 --trust trust.json observation.json hold.json action.json recovery.json
+~~~
+
+The owner's permissions carry an ML-DSA-65 signature beside the Ed25519 one. Checking it on the command line needs Node.js 24.18 or newer, or Python with `cryptography` 50 or newer. On an older runtime those records are refused, never passed. The page needs nothing installed.
+
+A PASS means every signature verified under the keys you trusted, every record follows the one before it, and each action sat inside a capability that was valid for it. It says nothing about whether the traffic was an attack. [Install options and checksums](packages/README.md) · [Incident bundle format](docs/research/blu4-incident-bundle-v1.md)
+
+**Re-run the shared test cases.** Four sets of BLU4 cases live in `tools/`, each with a script that runs every case in the Python and the Node shell and compares the output.
+
+| Set | Cases | Result on 5 December 2026 |
+| :--- | :--- | :--- |
+| [Contract v1](tools/blu4-vectors/): a full chain and its refusals | 17 | identical in both shells |
+| [Promotion ladder](tools/blu4-promotion-vectors/) | 15 | identical in both shells |
+| [Why view and operator answers](tools/blu4-why-vectors/) | 9 | identical in both shells |
+| [Incident bundle](tools/blu4-incident-vectors/): one valid incident and fifteen altered copies | 16 | identical in both shells and as expected |
+
+~~~sh
+node tools/blu4-incident-vectors/crosscheck.mjs --python python3
+~~~
+
+**Measured** in one Linux container with Python 3.13 and Node.js 24.23. The page gave the same verdicts on the contract and incident sets in headless Chrome. macOS, Windows, Firefox and Safari have not been run.
 
 <a id="antiflock"></a>
 
@@ -469,10 +691,49 @@ AntiFlock is an open-source project maintained by Aether AI LLC for verifying ne
 2. **Two independent sensors have to agree.** One sensor on its own never causes a hold. Each sensor gets one vote, and that vote is its newest report, so a sensor that has since reported healthy no longer counts as firing.
 3. **Silence is never treated as safe.** A sensor that stops reporting shows as blind on the coverage map. It does not show as quiet.
 4. **The owner decides what BLU4 may do.** An action needs a capability signed by the owner with two signatures, Ed25519 and ML-DSA-65, and both must verify. Without one, BLU4 records what it would have done and changes nothing.
-5. **Actions can be undone.** The response is a switch to safe mode: a hardened backend keeps answering while the problem is looked at. Recovery needs fresh evidence that the problem has cleared, and the recovery is signed too.
+5. **Actions can be undone.** The widest response is a switch to safe mode: a hardened backend keeps answering while the problem is looked at. [Smaller steps](#blu4-automatic-response) come first where they fit. Recovery needs fresh evidence that the problem has cleared, and the recovery is signed too.
 6. **Rules earn the right to act.** A rule starts in observe, moves to would-hold, and reaches hold only on recorded evidence and the owner's signature. One false hold sends it back down automatically.
 
 [BLU4 contract v1](docs/research/blu4-contract-v1.md) · [Promotion ladder](docs/research/blu4-promotion-ladder-v1.md) · [End-to-end chain](docs/research/blu4-contract-v1-e2e/README.md)
+
+<a id="blu4-automatic-response"></a>
+
+#### Automatic response, within limits the owner signs
+
+BLU4 used to have one response: with the owner's capability, switch a service to safe mode. It now has smaller steps as well, and it can take them with no person present. All of it is built and tested, none of it has run on an enrolled host, and all of it is off until the owner enrols it.
+
+The cheapest step can be taken on weaker evidence, because it costs a real user almost nothing. BLU4 climbs only while the source keeps firing and the step below has been confirmed. The steps, smallest first:
+
+| Step | What it does | Evidence it needs | What a legitimate visitor notices |
+| :--- | :--- | :--- | :--- |
+| **Slow** | Paces one source. | One plane. | Nothing, unless they share that source's address. Other sources are untouched. |
+| **Tarpit** | Hands one source to a listener that answers very slowly. | One plane, after a confirmed slow. | The same. |
+| **Swarm mode** | Paces every client the host has not seen before, with one rule for all of them. | One edge report that counts more firing sources than the per-source steps can take. | Clients the host already knows carry on. A new visitor is paced too, and waits. |
+| **Jump** | Moves the service onto a backend rebuilt from a known-good image and checked before it serves. The backend it left is frozen as it was, for investigation. | Two planes, after a confirmed tarpit. | Nothing in the rehearsal: no request failed. |
+| **Safe mode** | A hardened backend answers while the problem is looked at. | Two planes, after a confirmed jump or when no more jumps are allowed. | Reduced service until recovery. |
+
+Cheaper steps last longer by default, so when the evidence stops the widest step falls away first.
+
+What makes it safe to leave on:
+
+- **A rule has to earn each step.** Every step of every rule has its own entry on the promotion ladder. Below hold, BLU4 records what it would have done and changes nothing.
+- **The owner signs a standing permission.** It names the step, the host and the rule, and caps how often the step may run and for how long.
+- **Every effect is confirmed.** A process other than the one that acted must see the effect in force. If it does not, the effect is undone.
+- **Every effect expires.** It ends by itself unless fresh evidence renews it. Scrambler holds the same end time as a lease, so the effect ends even if the receiver has gone away.
+- **A budget caps the reach.** The owner sets three limits, and none has a default: how many effects may start in an hour, what share of a host's recent visitors may be under a per-source step at once, and how many hosts may be under a host-wide step at once. The check runs before an effect starts, so one that would break a limit never starts. The first refusal pulls the stop switch, and only the owner's signed resume lifts it.
+- **The owner's own addresses are off limits.** A response aimed at an address on the owner's protected list is refused.
+- **One stop switch.** It stops every automatic response at once. Rules go back to recording what they would have done, and effects already in force run out at their own expiry.
+
+Each row below is one run in a Linux container over loopback, with a real NGINX and Scrambler's own request handlers. In the first three the receiver drove Scrambler with a labelled stand-in for the promotion ladder. The fourth measured Scrambler's pacing on its own. The traffic came from local clients, not from a preregistered attack chain.
+
+| Rehearsal | Measured |
+| :--- | :--- |
+| **Automatic safe mode** | Three entries, each confirmed within **1.3 s** of the first firing report, and each ended on time. **0** false holds in 60 s of benign traffic. **9,264 of 9,264** requests served. |
+| **Slow, then tarpit, on one source** | The source completed about **30 times fewer** probes in the minute after the first step than in the minute before. **0 of 180** requests from a second, benign source failed, and its response times stayed within 0.1 ms of what they were. Undo restored the proxy configuration byte for byte. |
+| **Jump onto a clean backend** | Serving from the clean backend **0.019 s** after the jump began. **0 of 1,000** requests failed during it. A file planted on the old backend was gone from the serving one and still present on the frozen one. A first run failed closed on a harness setting and moved no traffic. These numbers are from the second, after a harness-only fix recorded as an amendment. |
+| **Swarm mode, 1,000 source addresses** | About **50 times fewer** probes completed, with one configuration block and one reload. Clients the host already knew were served faster than before, because the swarm no longer crowded them. A new legitimate client was paced too and got through about a quarter as many requests. |
+
+Swarm mode and the budget do not have public format notes yet. Sign-in and key responses exist but only record what they would do. [Graduated response](docs/research/blu4-graduated-response-v1.md) · [Evidence jump](docs/research/blu4-evidence-jump-v1.md) · [Incident bundle](docs/research/blu4-incident-bundle-v1.md)
 
 #### What BLU4 can watch
 
@@ -485,9 +746,20 @@ One sensor kit covers every kind of system below. A sensor enrols a key, signs i
 | **Laptops and workstations** | New listening ports, new startup items and new outbound destinations. The sensor reads socket tables and folder entry names. It opens no file contents and makes no network connection. | Advisory only. It writes a plain note and changes nothing on the machine. | **measured** on one Linux machine: six observations, verified in both shells. Not yet run on macOS or Windows. |
 | **Clusters and service meshes** | Planned: workload changes and connections between services that were never seen before. Two sensors on the same node will count as one, because they share the same failure. | Planned: per workload, never cluster-wide. | **design**. Not built. |
 
+Four more signals cut across those systems. They were built for attackers that arrive as many fast, coordinated clients, where no single request looks wrong.
+
+| Signal | What the sensor notices | What stays private | Status |
+| :--- | :--- | :--- | :--- |
+| **Request tempo** | How fast and how often clients ask, never what they ask for. Speed alone does not fire it: a health check is fast too. It also needs failures close together from one source, or a rush on endpoints nobody has used before. On the host it notices a program holding a connection to a model API the owner never accepted for it. | Client addresses, paths and counts stay on the sensor. Only a digest leaves. Thresholds are written down before any run and are not published. | **measured** on legitimate traffic: the range's 11 benign sessions through a real NGINX gave 32 reports, none firing. **built, not run** against a preregistered attack chain. |
+| **Decoys** | A touch on something no legitimate client uses: a path the service already refuses, a credential enrolled nowhere, an MCP tool granted to no agent. One touch can raise an alert. A hold still needs two planes. | Each install draws its own decoys and keeps them to itself. No decoy answers with real data. | **measured** on legitimate traffic: the same 11 sessions touched none. **built, not run** on an enrolled host. |
+| **Sign-ins and API keys** | Bursts of failed sign-ins, pressure on account recovery, a sign-in or a key used from a network never seen for it, and one of the owner's own keys turning up in the owner's own repositories. | It reads audit logs and key IDs, never a secret or a token. A source address is cut to its network and keyed before anything is stored. | **built, not run**: tested on local stand-ins, with no live sign-in system or key provider. No public format note yet. |
+| **Fleet view** | The same source or the same kind of decoy showing up on several systems within a short window. A notice is evidence for the why view. It cannot start or extend a response. | Receivers exchange keyed digests. No address, path or token leaves a receiver. | **measured** over loopback: 1,000 sensors into one receiver with no silent loss. 99 in 100 deliveries arrived within 33 s against a target of 5 s, so that target was **missed**. |
+
+Tempo cannot see an attacker who works at a person's pace. That is the trade the rule makes: a swarm that slows down that far has given up the reason to be a swarm. Decoys and the other sensors are there for the patient case.
+
 Sensors send their observations to the receiver over mutual TLS. The receiver accepts only the next record in each sensor's chain and records a gap as blind. In a loopback test it caught 100 of 100 injected gaps, replays and reorders. It has not yet run between two machines.
 
-[Sensor kit and coverage map](docs/research/blu4-sensor-kit-v1.md)
+[Sensor kit and coverage map](docs/research/blu4-sensor-kit-v1.md) · [Tempo rule](docs/research/blu4-tempo-v1.md) · [Decoy sensors](docs/research/blu4-decoy-sensors-v1.md) · [Fleet tier](docs/research/blu4-fleet-v1.md)
 
 #### What an operator sees
 
@@ -495,8 +767,10 @@ Sensors send their observations to the receiver over mutual TLS. The receiver ac
 - **Why a decision was made.** `predator-verify blu4-why` explains a hold or would-hold after verifying it: which sensor said what and when, what was not cited, which sensor later reported healthy, and what the receiver did.
 - **Agree or disagree, signed.** An operator answers a decision with one command. The answer is a signed record under its own operator key, so judging a decision stays separate from authorising one. These answers are the evidence a rule needs to move up the ladder.
 - **Recordings that replay.** The observations a run delivered can be recorded and replayed offline with the network blocked, so a proposed rule is tested against real history before it sees live traffic.
+- **What mattered in a decision.** A replay comparison answers one question about one decision: would the rule have reached the same result without this report? It reproduces the recorded decision first, and says "Replay unavailable" if it cannot.
+- **One sealed file per incident.** When a response ends, the receiver puts every record of it in one bundle: what was seen, each step's apply, confirm and undo, and the permissions it acted under. The verifier prints it as a timeline and lists what was still in force at the close. A bundle holds names, digests, counts and times. It never holds an address or a key.
 
-[Why view and operator answers](docs/research/blu4-why-v1.md) · [Replay recording format](docs/research/blu4-replay-recording-v1.md)
+[Why view and operator answers](docs/research/blu4-why-v1.md) · [Replay recording format](docs/research/blu4-replay-recording-v1.md) · [Replay comparison](docs/research/blu4-replay-comparison-v1.md) · [Incident bundle](docs/research/blu4-incident-bundle-v1.md)
 
 <a id="blu4-console"></a>
 
@@ -537,33 +811,46 @@ R4D and BLU4 work as a pair. On systems the owner has authorized in a signed sco
 - **A gate before release.** A release pipeline can ask for a signed pass or refuse. A known open finding passes only under a waiver that names an owner, a reason and an expiry.
 - **A scored range.** R4D runs its preregistered steps against a guest that BLU4 watches, and the scoreboard reports detection per step, with false holds on clean traffic shown alongside.
 
-All four are **measured on fixtures** on a loopback copy of the range. No scored range run exists yet. [Finding, regression and gate records](docs/research/r4d-findings-v1.md) · [Range scoreboard format](docs/research/blu4-range-scoreboard-format.md)
-
-#### Checking a BLU4 record yourself
-
-The verifier needs no account and no network. It ships as a Python package, a single Node file and a single HTML page you open from disk. All three give the same verdict on the shared test cases.
-
-~~~sh
-pipx install "git+https://github.com/AetherAi4/Predator#subdirectory=packages/predator-verify-py"
-predator-verify blu4 --trust trust.json observation.json hold.json action.json recovery.json
-~~~
-
-A PASS means every signature verified under the keys you trusted, every record follows the one before it, and each action sat inside a capability that was valid for it. It says nothing about whether the traffic was an attack. [Install options and checksums](packages/README.md)
+All four are **measured on fixtures** on a loopback copy of the range. A second range run is written down for swarms of scripted workers, scored as the difference between response on and response off. No scored range run exists yet. [Finding, regression and gate records](docs/research/r4d-findings-v1.md) · [Range scoreboard format](docs/research/blu4-range-scoreboard-format.md)
 
 #### What has and has not been proven
 
-| Claim | Status |
-| :--- | :--- |
-| One signed chain, from two observations through a hold, safe mode and recovery, verifies offline in both verifier shells | **measured**, with test keys on one machine |
-| The two verifier shells agree on every shared test case | **measured** on Linux |
-| The read-only console shows each state correctly and makes no request beyond its own origin | **measured** on signed test data, headless Chromium on Linux |
-| The full web pack chain: install, coverage, would-hold, hold, safe mode under load, recovery, undo | **measured** in one rehearsal in a Linux development container, with an in-process route stand-in. Not on an enrolled host |
-| The read adapter reading a running receiver, with every record it returns verifying | **measured** in the same rehearsal: 139 snapshots, 89 of 89 records pass |
-| The console reading a live receiver | **not wired**: the adapter exists, the console does not call it yet |
-| BLU4 holding a real production service | **not run** |
-| A scored attack-and-defense range run | **not run** |
-| Any rule promoted to hold on a real receiver | **not run** |
-| macOS, Windows and Firefox runs of the verifier | **not run** |
+Three labels, used the same way in every row. **Measured** means a number came out of a run. **Built, not run** means the code and its tests exist and the real thing has not been exercised. **Design** means written down only. The last column says where a run happened and what is still missing.
+
+| Claim | Status | Where it ran, and what is missing |
+| :--- | :--- | :--- |
+| One signed chain, from two observations through a hold, safe mode and recovery, verifies offline | **measured** | Test keys, one Linux machine, both command-line shells |
+| The verifier shells agree on every shared BLU4 case: 17 contract, 15 ladder, 9 why-view and 16 incident-bundle | **measured** | Linux, Python 3.13 and Node.js 24. macOS, Windows, Firefox and Safari not run |
+| The acceptance chain on an owned guest: observation, would-hold, hold, cutover, recovery | **measured**, by its run log | One Aether-owned WSL2 guest. Its records are not published here yet, so this row cannot be checked from this repository |
+| The full web pack chain: install, coverage, would-hold, hold, safe mode under load, recovery, undo | **measured** | One rehearsal in a Linux development container, with an in-process route stand-in. Not on an enrolled host |
+| The read adapter reading a running receiver, with every record it returns verifying | **measured** | The same rehearsal: 139 snapshots, 89 of 89 records pass |
+| The read-only console shows each state correctly and makes no request beyond its own origin | **measured** | Signed test data, headless Chromium on Linux |
+| Automatic safe mode, slow and tarpit, the jump onto a clean backend, and swarm mode each do what the [rehearsal table](#blu4-automatic-response) says | **measured** | One run each in a Linux container over loopback, with a stand-in for the promotion ladder and local clients for traffic. Not on an enrolled host, and not against a preregistered attack chain |
+| Tempo and decoy sensors stay quiet on legitimate traffic | **measured** | The range's 11 benign sessions through a real NGINX in a container. Not run against an attack chain |
+| No sequence of responses gets past a budget limit | **measured** | Property tests with a stand-in for Scrambler. No receiver enrols a budget yet |
+| Fleet transport carries 1,000 sensors with no silent loss | **measured**, one target **missed** | Loopback, one receiver core. 99 in 100 deliveries within 33 s against a 5 s target |
+| Sign-in and key sensors, and their two responses | **built, not run** | Tested on local stand-ins. No live sign-in system or key provider |
+| An automatic response on an enrolled host | **built, not run** | Needs an owner to enrol it and a rule at hold |
+| Any rule promoted to hold on a real receiver | **built, not run** | The ladder is tested. No owner has signed a promotion on a real receiver |
+| A scored attack-and-defense range run | **built, not run** | The first run is frozen and the swarm run is written down. Neither has been scored |
+| The console reading a live receiver | **built, not run** | The adapter exists. The console does not call it yet |
+| BLU4 holding a real production service | **built, not run** | No production service has been enrolled |
+| Clusters and service meshes | **design** | Planned. Not built |
+| An upstream provider to absorb a bandwidth flood | **design** | The origin can be locked to its own front tier. No provider is wired in |
+
+<a id="what-blu4-does-not-do-yet"></a>
+
+#### What BLU4 does not do yet
+
+- **It is not acting on any real system.** No rule has been promoted to hold on a real receiver. Every response here has run only as a rehearsal or an acceptance test.
+- **It has not been scored against an attack.** The rehearsals used local clients. No preregistered R4D chain and no swarm of agents has been run against it.
+- **It is not a service for absorbing bandwidth floods.** BLU4 can lock an origin so that only its own front tier reaches it, and move the front door when one is flooded. In a loopback rehearsal the new door was serving 0.15 s after the signal. A flood larger than the host's own link has to be absorbed upstream, and no provider is wired in.
+- **Moving the front door costs legitimate clients something.** They keep failing against the old address until their DNS cache expires. In each of three rehearsal runs, 40 of about 2,700 benign requests failed, all of them in that window. The lab cache lasted 5 s. An ordinary 60 s cache makes the window twelve times longer.
+- **Swarm mode makes new visitors wait.** It paces every client the host has not seen before, and that includes real ones.
+- **A swarm episode cannot be sealed into an incident bundle yet.** The bundle covers slow, tarpit, jump and safe mode.
+- **Sign-in and key responses only record what they would do.**
+- **The console reads test data only.**
+- **Nothing in BLU4 has run on macOS or Windows, or between two machines.** Every BLU4 count above came from one Linux container or one owned guest, run by hand.
 
 <a id="blu4-suite-demonstration"></a>
 <a id="recorded-blu3-pilots"></a>
@@ -590,9 +877,13 @@ The run used real NGINX, the real Scrambler API and the web pack's own edge, hos
 
 Two things the run does not show. Completeness reads "unknown" because the web pack's sensors write each record on its own rather than as a chain, so nothing yet proves no record went missing. And this is a rehearsal: no enrolled host, no production service, and no rule promoted to hold on real traffic.
 
+The recording covers the safe-mode path only. The smaller response steps have their own [rehearsal table](#blu4-automatic-response), and the numbers you can reproduce from this repository are under [Checking a BLU4 record yourself](#checking-a-blu4-record-yourself). The code behind the recording lives in Aether's private repositories. On 5 December 2026 its combined BLU4 test suites passed there in one Linux container: 1,225 tests for the receiver, sensors, console and R4D records, and 609 for Scrambler with 2 skipped. Those counts cannot be re-run from here.
+
 [Transcript, records and how to rerun](docs/media/blu4-suite/README.md) · [Earlier route-hold pilots](docs/research/blu3-watchdog-validation.md)
 
 #### Proposed response architecture
+
+This is a design for the investigation side of an incident. It is separate from the [response steps](#blu4-automatic-response) above, which exist in code.
 
 The proposed response extends the local pilot. Workers gather evidence and recommend actions. The receiving owner sets the policy for containment, revocation, isolation, or notification.
 
@@ -787,7 +1078,9 @@ The next integrations are reviewed separately:
 
 ## Research and results
 
-[Software repair studies](#banked-scientific-results) · [Model 1](#model-1-experiments) · [Search order](#how-predator-chooses-the-next-move) · [Quantum communications](#gen3-quantum-comm-ops) · [Compiler benchmarks](#joint5-compiler-the-ibm-fez-hardware-result) · [Project history](#gen3-research-and-architecture)
+[Software repair studies](#banked-scientific-results) · [Model 1](#model-1-experiments) · [Search order](#how-predator-chooses-the-next-move) · [Compiler benchmarks](#joint5-compiler-the-ibm-fez-hardware-result) · [Project history](#gen3-research-and-architecture)
+
+Quantum Comm Ops now sits with [R4D](#gen3-quantum-comm-ops).
 
 <details>
 <summary><strong>How to read the measurements</strong></summary>
@@ -1085,165 +1378,6 @@ Pins: the first seventeen reports at private commit [`a66d8f22…`](https://gith
 
 ---
 
-### Gen3 Quantum Comm Ops
-
-Quantum Comm Ops delivers short, verifiable briefings that point recipients to records in Predator’s evidence bank. In five Gen3 research missions on IBM hardware, **all 400 briefings passed their integrity checks on the first attempt in every mission**. Each mission submitted 1,200 circuits in one IBM job and billed **5.0 seconds of quantum-computer time**.
-
-<p align="center">
-  <a href="docs/research/quantum-comm-ops.md#ibm-hardware-missions"><img src="docs/assets/quantum-comm-ops-delivery.gif" width="960" alt="Animated Quantum Comm Ops study. A compiler prepares one briefing per scripted recipient; Nano and Atlas pass the batch to an IBM device, and 400 recipients check the briefings. Each of five missions delivered all 400 on the first attempt."></a><br>
-  <sub><a href="docs/assets/quantum-comm-ops-overview.svg">Static overview</a> · <a href="docs/research/quantum-comm-ops.md#ibm-hardware-missions">IBM hardware results</a></sub>
-</p>
-
-#### How briefings fit into Predator
-
-| Component | Role |
-| :--- | :--- |
-| **[MITRE ATT&CK library](#attack-chain-coverage)** | Gives R4D and BLU4 a shared vocabulary for describing the behavior in the evidence. R4D can attach those references to authorized testing records, and BLU4 can use them to review defensive coverage and follow-up checks. |
-| **[AgentPool](#agentpool-circuitpool-and-protocol-1)** | Coordinates parallel, scoped workers for tasks such as evidence review and defensive validation. Workers return observations and proposed findings for verification. |
-| **System 1** | Applies owner policy at the tool-call boundary when enabled. It can allow a call, ask an operator, or deny it. A verified briefing gives a worker evidence to read. The owner’s policy governs any action. |
-
-The IBM runs measured delivery to scripted recipients. Separate fixture runs evaluated how workers used briefings, and Predator exercised the mission bus in shadow mode.
-
-<a id="status-november-8-2026"></a>
-
-#### Status, November 8, 2026
-
-One table for where comm ops stands; each row carries its [legend](#how-to-read-our-numbers) label. Detail sections are folded below; the [guide](docs/research/quantum-comm-ops.md#november-5-8-2026) and [JSON](docs/research/quantum-comm-ops.json) (block `status_2026_11_08`) carry the pins.
-
-| Part | Where it stands | Label |
-| :--- | :--- | :--- |
-| **Delivery:** 400 briefings to 400 agents | **400 of 400 intact on the first try in all five missions, one IBM job each, 5.0 s billed** (October 31 – November 1). Unchanged since; [details](#measured-on-ibm-hardware-400-agents-400-messages-one-ibm-job-five-seconds). | measured on IBM hardware |
-| **The agents either side:** encoder, filter, vote, compounding | Encoder **MET**, weighted vote **MET**, compounding **MET** on fixtures (24 → 38 → 39 of 40 over three cycles); cheap-worker price **NOT MET**; "think longer" model **NOT MET**; deep cells **NOT RUN**; [details](#measured-on-fixtures-no-quantum-computer-time-what-the-agents-measured). | measured on fixtures, no quantum-computer time |
-| **One mission, all four lanes** (November 3–4) | 40 agents × 3 cycles sealed into one package. IBM leg: 397 control frames, **371 of 397** first pass, 26 caught by their tag check and re-sent, **397 of 397** after rescue, 23.0 s. **No model was changed**; [details](#first-compounding-mission). | measured on fixtures + measured on IBM hardware |
-| **Training our own small model** | Round 1 (November 4): learned the answer format but hit the length cap more often, **NOT MET**. Round 2, dose study (November 5): **no dose removed the looping** (NO_DOSE; judging gates **NOT RUN**; round 1's NOT MET stands). Round 3, stop-at-goal (November 8, one H100 for 24 minutes): correct **2 → 42–46 of 96** but length-cap cuts **6 → 16–19 of 96**, rule failed for every version, held-out judging **NOT RUN**, nothing promoted. Round 4, frontier-model weight patch to round 3's best: *built, not yet run* (its preregistration refuses to create a GPU without H100 capacity; none was offered; on hold). Rounds 5 onward are Model-1 and the [self-improvement loop](#self-improvement-loop): Phase A **TRANSFERS** (0.91 on 400 held-out synthetic cases); lane run R1 **BEATS THE RULE** (172 of 178 findings at 3 false alarms against 156); the loop's first test, PL1, **ONLY THE TEACHER'S SEAT ADVANCES MODEL 1, NOT ABOVE GUESSING ON BOTH KINDS OF PIN**. | measured on fixtures, no quantum-computer time |
-| **Comm ops inside the mission path** | The message bus is built and was tested in *shadow mode* (watches and records, never decides) on replayed missions, at $0: frames recompiled bit-identical **379 of 379**; briefings reproduced from cache with a shuffled-reference control passing; a simulator mirror matched **394 of 394** frames at **+0.006 s** on a 90 s stage. Hand-off cost gate **NOT RUN** (80 hand-offs, 100 needed). **Not switched on.** | measured on fixtures / measured on a simulator |
-| **Spend to date** | Model calls **$62.72 of the $70 stop** (818 ledger rows). IBM **277 of 600** free seconds. GPU rentals about **$122 estimated** across four rentals, invoices pending; **about $106 of that was one GPU left idle for a day awaiting a sign-in** (19 minutes of work) against a $10 line. | accounting |
-
-No quantum advantage is claimed or demonstrated anywhere on this page. The hardware saving is IBM's billing for batched circuits that carry known bit patterns.
-
-#### Measured on IBM hardware: 400 agents, 400 messages, one IBM job, five seconds
-
-The benchmark encoded each 96-bit logical message and its 32-bit check code into three circuit inputs using fixture-specific framing. The device sampled each circuit five times, and a majority vote reconstructed the bits. Each recipient checked its code. The delivery protocol reserved retries for failed checks. IBM job receipts record the backend and billed quantum-computer time.
-
-<p align="center">
-  <a href="docs/research/quantum-comm-ops.md#ibm-hardware-missions"><img src="docs/assets/quantum-comm-ops-hardware-ladder.svg" width="960" alt="Seconds of quantum-computer time IBM billed for the same 400-agent mission: 162 seconds in 81 jobs on October 31 (ibm_fez), 6 seconds in two jobs (ibm_kingston), then 5 seconds in one job, repeated on three message sets, with a secret key, and on ibm_fez on November 1. Inset: three circuits compiled once bill 2.0 seconds as one job and 6.0 seconds as three jobs."></a>
-</p>
-
-**Misses, kept visible:** a 3-shot one-job run landed below its target (395 and 392 of 400; fixed at five shots); one job was cancelled after eleven hours in the queue and one was stopped by a time limit set too low; no model has been improved; the bus has not carried a live mission.
-
-<details>
-<summary><strong>The numbers: simulator vs IBM hardware, why it got cheaper, what did not work, where the evidence flowed</strong></summary>
-
-| What we measured | Measured on a simulator (Oct 31) | Measured on IBM hardware (Oct 31 – Nov 1) |
-| :--- | :--- | :--- |
-| **Agents whose message arrived intact on the first try** (out of 400) | 400, 400 and 399 on three runs | **400 on all five runs**: three message sets on ibm_kingston, then two runs with a secret key (ibm_kingston, then ibm_fez) |
-| **After one re-send** | 400 on every run | 400 on every run; no re-send needed |
-| **IBM jobs per mission** | 1,200–1,203 | **1** (all 1,200 circuits in one request) |
-| **Quantum-computer time IBM billed** | — (simulator) | **5.0 seconds**, down from **162 seconds in 81 jobs** when the mission first ran on ibm_fez |
-| **Wrong bits after the majority vote** | 1 wrong piece in three runs | **0 wrong bits in 480,000 readings** across five runs; before the vote 0.41–0.52% of single readings were wrong |
-| **Secret key check** | — | Wrong key: **0 of 400** pass (as intended); a scan of the run's files found the secret nowhere |
-| **Does packing save money? Three circuits, same device** | — | One job: **2.0 s**. Three jobs: **6.0 s**. Same result in both orders (ibm_fez) |
-
-**Why it got cheaper.** IBM bills by the second and charges much less for 1,200 small circuits in one job than spread over many. The saving is **IBM's billing for batched circuits**, not a quantum speed-up; the circuits carry known bit patterns. The 162 → 5 s comparison mixes devices, days and shot counts; the clean test is the three-circuit row.
-
-**What did not work.** A one-job run at three shots had 395 and 392 of 400 messages arrive intact on the first try, below its target of 396 (a re-send fixed the rest; five shots fixed it for good). A compiler setting that looked better on paper did no better on the device and was dropped. One ibm_kingston job waited eleven hours in the queue and was cancelled; one ibm_marrakesh job was stopped by a time limit set too low. IBM finalized both on November 2: 0 seconds (30-second reservation released) and 5 seconds (settled), so the hardware programme total stays at **254 of the 600 free seconds**.
-
-**Evidence flows onward.** Four hardware-delivered briefings (one from ibm_fez, three from ibm_kingston under the secret key) were re-checked from their signed receipts, decoded, matched to the bank, turned into a compact typed message, read by a frontier model, and scored by a deterministic checker: **4 of 4 correct end to end**. The typed-message format passed **12 of 12 held-out tasks** with zero formatting errors. The hardware programme used **254 of the 600 free seconds** and about **$18.65 of a $50 model budget**.
-
-The simulator milestone it builds on, **three fresh 400-agent runs at three shots with a capped six-shot re-send** (1,199 of 1,200 intact first try, 1,200 of 1,200 after re-send), remains the research baseline, kept in full in the [guide](docs/research/quantum-comm-ops.md#earlier-simulator-milestone).
-
-</details>
-
-<a id="measured-on-fixtures-no-quantum-computer-time-what-the-agents-measured"></a>
-
-<details>
-<summary><strong>Measured on fixtures, no quantum-computer time: what the agents measured (November 1)</strong></summary>
-
-#### Measured on fixtures, no quantum-computer time: what the agents measured
-
-On November 1 the programme measured the **agents** on either side of the delivery step, on fixture tasks with known answers, following the same [lockpick](#crucible-adaptive-quantum-threat-modeling) Crucible uses.
-
-| Lockpick | What it means for the 400-agent loop | Measured November 1 (fixtures, no quantum-computer time) |
-| :--- | :--- | :--- |
-| **Hold tension** | The bank holds every verified record with its receipt; a stronger **encoder** picks each agent's briefing; the **compiler** filters what reaches the agent | **MET for the encoder; the selection-to-agent gate was met only with the compiler filter, not as first registered.** Encoder: about **87%** of an agent's relevant records in its top eight within the agent's evidence pool (keyword search: 38%). A scripted agent verified **5 of 110** briefings without the filter and **99 of 110** with it. [Details](docs/research/quantum-comm-ops.md#agent-lanes-november-1-2026-evening) |
-| **Feel many pins** | 400 cheap agents each take one briefing (one IBM job, 5 s) and report **HIT / MISS / REJECT** with a short reason | **NOT MET on price.** Best mid-cost model **12 of 12** at about **63%** of the frontier price; a free-tier model **7 of 12** at about **2%**. Target: 11 of 12 at a quarter of the price or less. [Details](docs/research/quantum-comm-ops.md#agent-lanes-november-1-2026-evening) |
-| **Keep the pins that bind** | The program's own check decides; a verdict counts only when it type-checks and its receipt matches; disagreement is recorded as a split | **MET.** Plain majority **9 of 12**; reliability-weighted vote **12 of 12**. [Details](docs/research/quantum-comm-ops.md#agent-lanes-november-1-2026-evening) |
-| **Set the binding pin** | Each surviving lead gets a **deep cell**: a "think longer" model plus a frontier model | **NOT MET for the "think longer" model**: **0 of 12** at every depth, so deep cells stay frontier-only. A harder task family was found where the frontier model alone verifies **2 of 12**. [Details](docs/research/quantum-comm-ops.md#agent-lanes-november-1-2026-evening) |
-| **Only as many hands as we have** | Deep cells open only up to the machines we have; other leads wait with evidence intact | **NOT RUN.** The narrow-then-deepen comparison stopped at its **$5** cap before any deep cell opened; the mid-cost model verified **9 of the 9** leads it reached, 15 waiting. [Details](docs/research/quantum-comm-ops.md#agent-lanes-november-1-2026-evening) |
-| **Next cycle** | Each cycle's verified records feed the next cycle's briefings | **MET on fixtures.** Three cycles over the same 40 fixture chains: first-try verified **24 → 38 → 39 of 40**, cost per verified record **0.45×** cycle one. Fresh, non-fixture tasks still open. [Details](docs/research/quantum-comm-ops.md#agent-lanes-november-1-2026-evening) |
-
-<p align="center">
-  <a href="docs/research/quantum-comm-ops.md#agent-lanes-november-1-2026-evening"><img src="docs/assets/quantum-comm-ops-compounding.svg" width="960" alt="Compounding measured on fixture tasks with no quantum-computer time: across three cycles over the same 40 chains, agents verified first try 24, then 38, then 39 of 40; hand-offs to the mid-cost model fell from 16 to 2 to 1; and the cost per verified record fell to 0.45 times cycle one."></a>
-</p>
-
-**What the research connects.** The encoder and compiler select evidence for each briefing. Verified worker results can feed the next cycle. The hardware runs measured the 400-briefing delivery step. Separate fixture runs measured evidence selection, filtering, voting, and reuse.
-
-<p align="center">
-  <a href="docs/research/quantum-comm-ops.md"><img src="docs/assets/quantum-comm-ops-agent-loop.svg" width="960" alt="One cycle of the agent loop: the shared evidence bank feeds the encoder, which picks each agent's records (measured on fixtures: about 87 percent of relevant records in the top eight); the compiler drops other chains' and contradicted records (fixtures: 99 of 110 verified with the filter, 5 of 110 without); 400 briefings go out in one IBM job (hardware: 400 of 400 intact, 5 seconds billed); verified records are banked with their receipts; disagreements go to a reliability-weighted vote (fixtures: 12 of 12); deep cells on surviving leads are not run; and the bank feeds the next cycle (fixtures: first-try 24, 38, 39 of 40)."></a>
-</p>
-
-Why it matters: a cheap agent that cannot tell a hard lead is real discards it, so a loop that only narrows would find the easy findings and lose the hard ones; deepening on survivors is the untested hypothesis. For scale, the worker survey projects about **$4 of model calls plus 5 seconds of quantum-computer time** for a 400-agent round with the first-tier worker alone (one call per agent, no escalation), against about **$18** with a frontier model on every agent; the measured third cycle implies roughly **$9–10** per 400 verified records with escalation. These are *modelled* from measured per-call costs, not a measured 400-agent mission. The agent lanes cost about **$24** of model calls; **$42.50** of the model budget had been used at that point (cap $50 then, raised to $75 on November 3; the [status table](#status-november-8-2026) carries the current total).
-
-</details>
-
-<a id="first-compounding-mission"></a>
-
-<details>
-<summary><strong>First compounding mission (November 3–4, 2026): one 40-agent mission, all four lanes, sealed</strong></summary>
-
-#### First compounding mission (November 3–4, 2026)
-
-**One 40-agent, three-cycle mission ran all four lanes and sealed them into one package**: 249 records that verify **PASS** with the mission key and **PASS_UNSEALED** without it (Merkle root `sha256:63468836…`; key held off-repo).
-
-- **Attack** (*measured on fixtures, no quantum-computer time*): Qwen3.5-27B on one rented H100; first-try verified **27 → 33 → 34 of 40**, cost per verified 652 → 490 → 467 units (GPU time in the gateway's cost unit, UVT); K-4a **NOT MET** (0.716× where 0.5× was needed), K-4b **MET**.
-- **Repair** (*scripted*): a deterministic re-route of each verified path, 100 counterfactual pairs; no model involved.
-- **Model** (*measured on fixtures, no quantum-computer time*): the frontier model may edit the weights of Qwen3.5-0.8B, which loops to its 512-token cap on 756 of 756 generations (252 tasks × 3 seeds), on CPU and GPU (L-1a **MET**: the failure is reproducible). Both cycles spent their caps on diagnosis and proposed no patch (L-1b **NOT MET**). **No model was changed.**
-- **Communication** (*measured on IBM hardware*): 397 signed control frames carrying evidence references only, over ibm_fez in 6 jobs (3 first-pass, 3 re-send). First pass **371 of 397** intact; the other 26 failed their tag check (bit errors caught, never accepted) and were recovered by a re-send at 10 shots: **397 of 397** bit-exact after rescue, **23.0 s** of a 60 s line on IBM's free open plan. A transport test, not a speed claim.
-- **Hosted economics, M2** (*measured on fixtures, no quantum-computer time*): on one rented H100 at $4.41 per GPU-hour, one 40-agent cycle of the 27B verified 32 of 40 at **$0.0217** of GPU time per verified agent (the 9B: 18 of 40 at $0.0118). The gateway's November 1 reference cycle (a mini first-tier model with GLM-5.3 on escalation) verified 40 of 40 at $0.0536. Hosted figures count only each phase's GPU time; setup, loading and idle (about $5 of the estimated $9.08 rental) are left out, so this is not a full cost comparison. M-2a **NOT MET** (best survey 6 of 12 with thinking off; 11 needed). The deep-cell lane stays **NOT RUN**: it needs a promoted patch first.
-- **Spend**: model API ledger **$46.68** across the programme ($4.18 in this mission) against the $70 stop; GPU about **$9.08** estimated (invoice pending); **23.0 s** of quantum-computer time.
-
-[What ran, how to check the package, and what it does not show →](docs/research/quantum-comm-ops.md#first-compounding-mission)
-
-</details>
-
-<details>
-<summary><strong>Experiments L and M (November 3, 2026): the model lane, control packets, sealed package, economics and the model switch</strong></summary>
-
-#### Built and reviewed offline: Experiments L and M (November 3, 2026)
-
-Built and reviewed offline on November 3, before anything paid ran (0 new IBM seconds, 0 GPU hours at that review). The model lane and the GPU rental have since run in the [first compounding mission](#first-compounding-mission); the rest stands as reviewed.
-
-**Experiment L: four parts** (attack, repair, model and communication lineages).
-
-- **Model lane** (*built, not yet run* on November 3; *measured on fixtures, no quantum-computer time* since November 4). A frontier model may propose an exact edit to at most 1 % of the weights of a 0.8-billion-parameter local model that keeps failing the same way (looping, invalid output, invented steps). A judge the proposer never sees scores the patched model on hidden tasks (36 unseen, 3×40 adjacent). Promotion needs at least 4 more unseen tasks solved, at most 1 adjacent lost, no rise in the length-cap rate. An offline rehearsal with a stand-in model promoted one patch and rejected a repeat. On the real model: baseline (L-1a **MET**) and two programmer cycles that proposed no patch (L-1b **NOT MET**); no model changed. The promotion receipt is sealed with a key kept out of the repository. An independent review found the proposer's sandbox could reach the repository and the hidden tests; closed before any run.
-- **Control packets** (*measured on fixtures, no quantum-computer time*). 96-bit signed messages carrying a lane, an operation, a cycle number, a 32-bit evidence fingerprint and a 32-bit tag; a reference, never a payload. **1,200 of 1,200 accepted; wrong key, 0; any flipped bit, 0; replays, 0** (L-2a **MET**). 378 packets point at real earlier records and 822 at ids minted for the test (*scripted*).
-- **Sealed research package** (*measured on fixtures, no quantum-computer time*). Every patch, evaluation and message chained by hashes under one root; a 15-check verifier refuses a package where a rejected patch was used as a parent. **147 records PASS; corrupting any one of the 87,304 bytes of its lineage and manifest files fails it** (L-3a **MET**).
-- **Scale model** (*modelled*, plus one fixture dry run). A 400-agent, three-lane round costs about **$30 of model calls (modelled)**; limits are the gateway's hourly call quota (about 90 calls an hour, so about 10.7 hours a round) and the frontier model's monthly allowance (about 0.4 of a month), not IBM time. IBM part about **4 jobs, about 20 seconds (modelled from the measured 5-second job)**; the IBM-leg preregistration later corrected this to about 9 jobs (a control frame needs 8 circuits). A 40-agent, three-lane dry run passed: 379 packets, 8 of 8 operations, package verified (L-4a **MET**, *measured on fixtures, no quantum-computer time*).
-
-**Experiment M: economics and the model switch.**
-
-- **Economics** (*modelled, not measured*). No measured token counts yet, so internal cost proxies. A mid-cost model through the gateway costs about **$0.063 per verified result**, cheaper than renting GPUs for a full-size open-weight model (about **$0.118 per verified result** on twelve rented GPUs) unless GPU rent falls to about **$1.25 per GPU-hour** or the gateway's per-call cost rises about threefold above its calibration (about 1.6× above the projected in-situ cost). The gateway's rate limit (about 90 calls an hour) makes a single-lane 400-agent round about **6 hours** (three lanes about 10.7 hours). A batched 9-billion-parameter model would cost about **$1.72 per round**, verified rate unmeasured. The one-GPU rental that measures this (M2) has run on one H100 (M-2a **NOT MET**; see the [first compounding mission](#first-compounding-mission)).
-- **Model switch plumbing** (*measured on fixtures, no quantum-computer time*). A registry names sections of a model's weights; two new packet operations, "switch model" and "carry this patch's intent to another model". Weights never move between models; knowledge moves as a patch specification re-derived in the destination model. A Q-step (a small QUBO selection) picks the model and section. **40 + 40 packets, 462 frames, 0 unexpected rejects, 10 of 10 operations, package verified** (M-3a **MET**). The Q-step agreed with the plain rule on 10 of 12 cases, matched a classical control that sees the same evidence-size factor on 12 of 12, and modelled about 1 % lower cost per expected verified result (M-3b **MET**). Honest reading: it wins only because it sees evidence size, which the plain rule ignores.
-
-**Tests and budget.** 300 tests across L and M, all passing offline at the M pin. **$42.50** of model spend used; the cap was raised from $50 to $75 on November 3 to fund the first real model-lane cycle. 0 new IBM seconds, 0 GPU hours at that review.
-
-[Details and source pins →](docs/research/quantum-comm-ops.md#experiments-l-m)
-
-</details>
-
-<details>
-<summary><strong>Still open, in order, and what this section does not show</strong></summary>
-
-**Still open, in order:** a model-lane cycle that reaches a patch the judge can score (the round-4 repair in the [status table](#status-november-8-2026) is next, and a promoted patch is the entry condition for the deep-cell lane); the bus's hand-off cost gate at 100 or more hand-offs (80 today), then its two owner-gated stages (a model line, and switching it on after the shared-IR fence lifts); the 400-agent rung with the communication lane on hardware (about 9 IBM jobs, *modelled*); the narrow-then-deepen comparison at matched budget (above the $5 it ran under); the "width" lever (*built* behind a flag, *not yet run*: needs a simulator sampling change and a rebuilt host); the stronger encoder *inside* a live compounding loop; gating or replacing the cheap first-tier worker above about 20 evidence rows; then the ibm_kingston repeat after a fresh calibration, packing beyond three circuits, real key management, production dispatch. **Superposition multiplexing** (several messages in one circuit) ran on hardware but did not beat ordinary packing for *carrying* messages; whether it helps *choose* between disagreeing agents is untested against a plain vote on hardware (on a simulator a quantum-style selector only matched the weighted vote).
-
-**What this section does not show.** Scripted agents and one synthetic message generator on the hardware missions; two devices, one day each. The agent lanes, the compounding mission's attack and model lanes, and every training round are measured on fixtures, not real software. No model has been improved. The bus has not carried a live mission. The joint5 pilot is separate, below.
-
-</details>
-
-**[Plain-English guide, hardware missions and open questions →](docs/research/quantum-comm-ops.md)** · [Public aggregate data and source pins](docs/research/quantum-comm-ops.json)
-
----
-
 <a id="joint5-compiler-the-ibm-fez-hardware-result"></a>
 
 ### joint5 compiler and the IBM Fez result
@@ -1394,7 +1528,7 @@ Another lab may supply the first evidence for a research trigger. Model labs now
 | **[HTB training evidence](docs/htb/README.md)** | Courses, tracks, machines, certificates, replay index |
 | **[Crucible](#crucible-adaptive-quantum-threat-modeling)** | The loop as a lockpick, with [MITRE chains](#mitre-attck-chain-library) and the [CVE catalog](#cve-research-catalog) |
 | **[Nano](#nano-language-and-its-search-mechanics)** | Compiler, deterministic runtime, and search experiments. [Public language repository](https://github.com/AetherAi4/Nano) |
-| **[BLU4 defense](#defensive-swarm-and-watchdog)** | Signed observations, two-sensor agreement, safe mode and recovery, with the public contract and verifier. Recorded pilot: route mismatch, watchdog hold, and verified recovery. [AntiFlock integration](#antiflock) |
+| **[BLU4 defense](#defensive-swarm-and-watchdog)** | Signed observations, two-sensor agreement, time-limited responses, safe mode and recovery, with the public contract and verifier. A [sample incident](#checking-a-blu4-record-yourself) to check offline. Recorded pilot: route mismatch, watchdog hold, and verified recovery. [AntiFlock integration](#antiflock) |
 | **[Atlas Delivery qualification](docs/research/atlas-delivery-qualification.md)** | Offline install, isolated reboot, rollback, revocation, and verifiable signed receipts |
 | **[CodePro and System-2](#codepro-and-system-2)** | How the fanout runs, and the private CLI around it |
 | **[Unlimited Context](https://github.com/AetherAi4/Unlimited-Context-LLM)** | [How it works](https://github.com/AetherAi4/Unlimited-Context-LLM#how-it-works) and [safety measures](https://github.com/AetherAi4/Unlimited-Context-LLM/blob/main/SAFETY.md) |
@@ -1429,6 +1563,8 @@ Another lab may supply the first evidence for a research trigger. Model labs now
 | **fixture** | A task with a known answer, scored by a deterministic checker; measures agents without quantum-computer time. |
 | **frontier model** | One of the strongest commercial models available; this page never names the product. |
 | **halt** | The exact point where Model 1 got stuck on a pin, saved so the system can work from it. |
+| **hold / would-hold** | In BLU4, a hold stops or moves an operation under the owner's capability. A would-hold is the record of what BLU4 would have done, with nothing changed. |
+| **incident bundle** | One sealed file holding every record of one BLU4 response, from the first report to the last undo. |
 | **lane** | One stream of Predator work: bounty, open-source (OSS), mission or training. |
 | **lockpick** | The tokenizer's first version: tries a choice, hears miss, colder, warmer or hit, and narrows where to look next. |
 | **mid-cost / free-tier model** | Cheaper models called through a model gateway; mid-cost is well below the frontier price, free-tier costs almost nothing. |
@@ -1437,15 +1573,19 @@ Another lab may supply the first evidence for a research trigger. Model labs now
 | **packet** | A short signed message (96 bits) telling an agent which record to use; a reference, never the record. |
 | **pathway / replayable step** | A proven procedure the system can run again on a known kind of problem without the model; see replay. |
 | **pin (Model-1)** | One code function Predator is asked to judge: is the risky value protected before it reaches the sink? |
+| **plane** | Where a BLU4 sensor reports from: edge, host, route or app. A hold needs two different planes to agree. |
 | **promotion** | Accepting a change, such as a weight patch, because it passed the judge's preregistered gates. |
 | **quantum oracle** | An optional instrument: a bounded search encoded for a quantum computer, read back as ordinary numbers; design, not used in the loop. |
 | **QUBO / energy** | A scorecard for yes/no choices that interact; energy is the score, lower is better. |
 | **receipt** | A signed record that a step happened (an IBM job, a verdict, a message), kept so it can be re-checked. |
 | **replay (~0 inference)** | Running proven steps again from the record, so the model writes nothing for them; Model 1 then carries on from there. |
+| **safe mode** | In BLU4, a hardened backend that keeps answering while a problem is looked at. |
 | **scripted agent** | A stand-in that follows a fixed script; not a reasoning model. |
 | **seat** | A hint state built at a halt for Model 1 to read from once; PL1 compared four kinds. |
 | **self-improvement loop** | Failure → search → verify → remember → replay → train → a stronger model; design, not shown. |
 | **shots** | How many times one quantum circuit is run and read out; a majority vote over the readings gives the answer. |
+| **standing permission** | The owner's signed consent for one BLU4 step, on one host, for one rule, to run with no person present, with a cap on how often and for how long. |
+| **tarpit** | A listener that answers one source very slowly. |
 
 </details>
 
