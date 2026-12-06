@@ -1,0 +1,48 @@
+# BLU4 incident bundle v2
+
+A receiver uses `blu4.incident-bundle/v2` for episodes containing a swarm response step or a
+`blu4.response-budget-breach/v1` record. Historical v1 bundles keep their original signing domains,
+record vocabulary, and verification rules.
+
+## Seal and encoding
+
+The v2 outer object keeps exactly `schema`, `items`, and `seal`. The seal has the same fields and
+ordering rules as v1. Its statement schema and Ed25519 message domain are both `blu4.incident-seal/v2`.
+The signed message is the ASCII domain, a NUL byte, and the ASCII canonical JSON of the statement.
+The seal commits to SHA-256 digests of the complete canonical items in order. A wrapper with a
+different version from its authenticated seal is refused.
+
+## Swarm
+
+A swarm response is host-wide. Its `source_ref` is null. The standing authority has effect
+`swarm-admission`. A swarm apply adds signed `admission` containing `known_set_digest`,
+`known_clients`, `firing_sources`, and `per_source_capacity`. The apply requires a nonempty known set
+and firing sources above the per-source capacity. A confirm instead carries `known_set_digest`,
+`unknown_sources`, `unknown_requests`, and `unknown_served`.
+
+A receiver may journal an apply as `DISPATCH_PENDING` before it calls the adapter. Its
+`adapter` phase records `ADAPTER_ACKNOWLEDGED`, `ADAPTER_REFUSED`, or `OUTCOME_UNKNOWN` with the
+same effect ID. An observed refusal or a subsequent verified undo closes the proposed effect.
+An apply missing terminal evidence remains incomplete even if its seal and all present signatures
+verify. A lost acknowledgement stays visible after rollback. Publication contains no client
+addresses.
+
+## Response budget breach
+
+The receiver signs the canonical body of `blu4.response-budget-breach/v1` with Ed25519 and
+encodes the detached 64-byte signature as padded standard Base64. The body carries its receiver
+ID, sequence and prior body digest, signed attempt, projected counts, in-force effect IDs,
+owner budget and its canonical digest, breached limit, and timestamp. A breach is local to
+the named receiver and host. Counters must substantiate the named limit.
+
+The breach predates dispatch. The source-share allowance is the floor of recent source count
+times the configured ppm share divided by one million. The four limit reasons are
+`effects_per_hour`, `source_share`, `hosts_in_safe_mode`, and `hosts_host_wide` in the receiver's
+check order. Swarm and safe mode both count against the configured host-wide limit. Readers
+can see whether per-source steps triggered the breaker before swarm was proposed.
+
+## Vectors
+
+The synthetic vectors in `tools/blu4-incident-v2-vectors` use separate public trust files
+for swarm and budget. Verify with `predator-verify blu4-incident FILE --trust TRUST` or drop
+the bundle and corresponding trust file into the offline page.
