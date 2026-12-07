@@ -17,15 +17,15 @@ those names lead to a host that two sensor planes are watching?
 ## What it is not
 
 It is not a plane, and the contract does not name it as one. An outside finding is evidence in a report for the
-owner. It starts, raises and extends no response, and no rule reads it. **design**, and **measured** in tests:
-the modules write files and nothing else.
+owner. It starts, raises and extends no response, and no rule reads it. **design**; tests check that the drift
+and gap-report modules import no response code.
 
 ## Rules it runs under
 
 | Rule | What it means |
 | --- | --- |
 | Owned means proven | A run needs an `engagement.scope/v1` receipt the owner signed (see [predator-scope](../../tools/predator-scope/README.md)) that permits `analyze` at that moment. Without one it stops before the first lookup. |
-| Two public sources | Certificate transparency logs, and one DNS resolver the owner names. No host is contacted, the owner's or anyone else's. |
+| Two public sources | Certificate transparency logs, and one DNS resolver the owner names. Nothing else is contacted: no host a name belongs to or points at, the owner's or anyone else's. |
 | No guessing | A name is only looked up if the receipt names it or a certificate log returned it. No word list is used. |
 | Passive never triggers active | Finding a name is never a reason to probe it. |
 | Nothing about people | No person's name, email address, phone number or profile is collected or stored. |
@@ -58,8 +58,12 @@ the rule working as intended.
 | `DOES_NOT_RESOLVE` | `unproven` | The resolver has no address for it |
 | `LOOKUP_INCOMPLETE` | `unproven` | The resolver's answer failed or was cut short |
 
-The collector asks the resolver only about names under the roots. For each it asks for the alias first, then the
+The collector asks the resolver only about names the receipt covers. For each it asks for the alias first, then the
 addresses, because a resolver may leave the alias out when it answers that the alias target no longer exists.
+
+A root's own records are read on the same terms. With `*.example.test` alone, nothing is asked about
+`example.test`, not even its name servers. A record that was not asked for is left out of the snapshot. It is
+not a gap and not an empty answer, and it is never counted as a change.
 
 ## Snapshot: `predator.defense.outside-view.snapshot/v1`
 
@@ -76,16 +80,21 @@ timings differ between a run and its replay.
 | `receipt_digest` | The scope receipt the run ran under |
 | `complete`, `gaps` | False if any source failed or was cut short, with one code per missing answer |
 | `counts` | `proven`, `unproven`, `foreign` |
-| `roots` | Per root: its name server, mail server, SPF and DMARC values, with any mailbox address replaced by `addr:` and 16 hex characters of its SHA-256 |
+| `roots` | Per root: its name server, mail server, SPF and DMARC values, each present only if the receipt covers the name it is read from. Any mailbox address is replaced by `addr:` and 16 hex characters of its SHA-256 |
 | `rows` | One `subdomain` row per name under the roots, and a `takeover` row where a name is an alias leaving the roots |
 
 A `subdomain` row carries the state, the reason code, the resolver's status, the addresses, and for the newest
 certificate its issuer, its start date and a fingerprint: SHA-256 over the issuer name, a zero byte and the serial
 number.
 
-A `takeover` row carries `indicator` = `ALIAS_OUTSIDE_ROOTS`, `alias_resolves` and `claim` = `none`. It is an
-indicator for a person to look at, never a statement that a takeover is possible. `alias_resolves` = `no` is the
-row to read first: the name is still the owner's and nothing answers behind it.
+A `takeover` row carries the alias target, `indicator` = `ALIAS_OUTSIDE_ROOTS`, `alias_resolves` and `claim` =
+`none`. It is an indicator for a person to look at, never a statement that a takeover is possible.
+`alias_resolves` = `no` is the row to read first: the name is still the owner's and nothing answers behind it.
+
+A snapshot does hold two kinds of name that are not the owner's, because they are part of the owner's own
+published records: the name servers and mail servers of a root, and the target of an alias. The collector asks
+about neither and contacts neither, though the resolver may follow an alias while it answers a question about
+the owner's name. The gap report copies neither.
 
 ## Diff and drift
 
