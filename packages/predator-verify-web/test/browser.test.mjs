@@ -11,6 +11,7 @@
 //   1. all 56 fixture cases print the recorded lines and exit code, which both shells match in CI;
 //   2. all 17 BLU4 runs print exactly what the Python shell prints (and the Node shell, on Node 24.18+), and all
 //      16 incident bundle runs print exactly tools/blu4-incident-vectors/expected/, which both shells match;
+//      all 15 incident bundle v2 runs (swarm steps and budget breaches) print exactly what the Python shell prints;
 //   3. the page makes zero network requests while opening, checking files and self-testing, and its
 //      CSP blocks every request a script inside it tries to make;
 //   4. an unknown receipt type is refused and never shown as a pass, even when its signature verifies;
@@ -103,6 +104,28 @@ const incidentRuns = [{ name: 'valid', file: incidentCases.valid }, ...incidentC
   name: r.name, argv: ['blu4-incident', 'tools/blu4-incident-vectors/' + r.file, '--trust', 'tools/blu4-incident-vectors/trust.json'],
   expected: readFileSync(join(incidentDir, 'expected', r.name + '.txt'), 'utf8'), code: r.name === 'valid' ? 0 : 1,
 }));
+
+// Incident bundle v2: swarm steps and budget breaches. The manifest names each case and its exit code, and the
+// Python shell's output is what the page has to print.
+const incidentV2Dir = join(repo, 'tools', 'blu4-incident-v2-vectors');
+const incidentV2Files = { ...incidentFiles };
+for (const [rel, data] of Object.entries(tree(incidentV2Dir))) {
+  if (rel.endsWith('.json') && rel !== 'manifest.json') incidentV2Files['tools/blu4-incident-v2-vectors/' + rel] = data;
+}
+const incidentV2Runs = JSON.parse(readFileSync(join(incidentV2Dir, 'manifest.json'), 'utf8')).matrix.map(r => {
+  const v1 = r.name === 'historical-v1';
+  const trust = v1 ? 'tools/blu4-incident-vectors/trust.json' : 'tools/blu4-incident-v2-vectors/' +
+    (r.name.startsWith('replay-') ? r.name + '-trust.json' : r.name.startsWith('swarm-') ? 'swarm-trust.json' : 'trust.json');
+  const bundle = v1 ? 'tools/blu4-incident-vectors/valid/bundle.json' : 'tools/blu4-incident-v2-vectors/' + r.name + '.json';
+  const argv = ['blu4-incident', bundle, '--trust', trust];
+  const py = spawnSync(python, ['-I', '-c',
+    'import sys; sys.path.insert(0, "tools"); from verify_core.cli import main; sys.exit(main(sys.argv[1:]))', ...argv],
+  { cwd: repo, encoding: 'utf8' });
+  assert.equal(py.error, undefined, 'cannot run ' + python);
+  assert.equal(py.status, r.expected, r.name + ': the Python shell does not give the exit code the manifest pins');
+  return { name: r.name, argv, expected: { code: py.status, stdout: py.stdout } };
+});
+assert.equal(incidentV2Runs.length, 15, 'held to the 15 pinned incident v2 cases');
 
 // ---------- files a first-time reader might drop ----------
 
@@ -259,6 +282,17 @@ for (const name of browsers) {
       if (got.code !== r.code || stdout !== r.expected) bad.push(r.name + '\n' + stdout + '---\n' + r.expected);
     }
     out.incident = incidentRuns.length - bad.length + '/' + incidentRuns.length;
+    assert.deepEqual(bad, []);
+  });
+
+  await check(name + ': 15 incident bundle v2 runs print exactly what the Python shell prints', async () => {
+    const bad = [];
+    for (const r of incidentV2Runs) {
+      const got = await page.evaluate(([argv, files]) => window.predatorVerify.run(argv, files), [r.argv, incidentV2Files]);
+      const stdout = got.out.join('\n') + '\n';
+      if (got.code !== r.expected.code || stdout !== r.expected.stdout) bad.push(r.name + '\n' + stdout + '---\n' + r.expected.stdout);
+    }
+    out.incidentV2 = incidentV2Runs.length - bad.length + '/' + incidentV2Runs.length;
     assert.deepEqual(bad, []);
   });
 

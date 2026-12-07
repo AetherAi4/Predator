@@ -47,7 +47,7 @@ function classify(path, bytes) {
   if (v.schema === TRUST_SCHEMA) return { kind: 'trusted' };
   if (v.schema === BLU4_TRUST) return { kind: 'blu4trust' };
   if (v.schema === CATALOG_TRUST) return { kind: 'catalogtrust' };
-  if (v.schema === INCIDENT) return { kind: 'incident' };
+  if (v.schema === INCIDENT || v.schema === 'blu4.incident-bundle/v2') return { kind: 'incident' };
   if (obj(v.statement) && typeof v.statement.schema === 'string' && v.statement.schema.startsWith('blu4.')) {
     return { kind: 'blu4', statement: v.statement };
   }

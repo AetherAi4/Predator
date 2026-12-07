@@ -121,7 +121,9 @@ class VerifyCoreTests(unittest.TestCase):
         for name in CORE_FILES:
             with open(os.path.join(CORE, name), encoding="utf-8") as fh:
                 text = fh.read()
-            for banned in ("import socket", "urllib", "http.client", "import ssl", "requests"):
+            # "requests" alone also matched a signed field name (unknown_requests), so name the library use.
+            for banned in ("import socket", "urllib", "http.client", "import ssl", "import requests",
+                           "from requests", "requests.get", "requests.post", "requests.Session"):
                 self.assertNotIn(banned, text, name)
 
     # ---------- ATL4S catalog v1 ----------

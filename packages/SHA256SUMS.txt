@@ -1,2 +1,2 @@
-de525caeb5b13ef33d9cb5ec607f2b747030933c43a72423679e5d154bb681c1  predator-verify-web/predator-verify.html
-e0aaa62ace5e83500afc3c121ff360cbb148193010fcb1bf9f6f28a05cc57e43  predator-verify.mjs
+06d35882b7eb13141c13b3150c3764d42eae3d0b7faeec218cf99e026df43a7c  predator-verify.mjs
+5339019c5068ecad4199781c4e1ce6801eb4afc19c07b0a4de2a7cd52261145e  predator-verify-web/predator-verify.html

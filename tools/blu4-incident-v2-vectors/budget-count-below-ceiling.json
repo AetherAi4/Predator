@@ -1,0 +1,54 @@
+{
+ "items": [
+  {
+   "body": {
+    "at_ms": 1800000000000,
+    "attempt": {
+     "effect_id": "fixture-swarm-b",
+     "host": "fixture-host",
+     "source_ref": null,
+     "step": "swarm"
+    },
+    "budget": {
+     "max_effects_per_hour": 1,
+     "max_hosts_in_safe_mode": 1,
+     "max_source_share_ppm": 1000000,
+     "source_window_ms": 600000
+    },
+    "budget_digest": "sha256:49e6d6c455e72c786b63102243d7063dc54e643bb5fa731d23ebb56912a6bb70",
+    "counts": {
+     "effects_started_last_hour_after": 1,
+     "hosts_host_wide_after": 1
+    },
+    "in_force": [
+     "fixture-swarm-a"
+    ],
+    "kind": "blu4.response-budget-breach/v1",
+    "limit": "effects_per_hour",
+    "prev": null,
+    "receiver_id": "fixture-receiver",
+    "seq": 1
+   },
+   "signature": "dzgOzRuzJhl0EoYHVopiYPyuBXA3a93uOwGPMFWqbiz1Ddbbkj3Ua6PZGN+5K1H1arVpUYHU3m7BuLVLN28uAw=="
+  }
+ ],
+ "schema": "blu4.incident-bundle/v2",
+ "seal": {
+  "signatures": {
+   "Ed25519": "N4NAXeTCqUxPK4djTT-LzAf-9UTwmoEN3qnN8WnaRFHsp0MI4GGyzNK57oGXuX9Y7WKtaYMFbv9slG5QNqTsBA"
+  },
+  "statement": {
+   "at_ms": 1800000600000,
+   "bundle_id": "incident-dbafd2e28e4241f5439827d4",
+   "closed_ms": 1800000000000,
+   "host_id": "fixture-host",
+   "items": [
+    "sha256:e98f05ab7f6afe0284ee6500d08d5dfdd63c4588ad495e949561b1fea1a1570c"
+   ],
+   "opened_ms": 1800000000000,
+   "schema": "blu4.incident-seal/v2",
+   "signer": "fixture-receiver",
+   "signer_key_fingerprint": "sha256:b17084f4326e4842490b69ab1e8ffa3ce681f872679141f1e3f29cfa8e0868ca"
+  }
+ }
+}

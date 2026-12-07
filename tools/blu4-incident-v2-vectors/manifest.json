@@ -1,0 +1,151 @@
+{
+  "schema": "blu4.incident-v2-vectors/v1",
+  "digests": {
+    "docs/research/blu4-incident-bundle-v2.md": "sha256:120684a47c581f9673956e0d7ac6b228d394c5eaf261ceef0b96b9ea23523312",
+    "tools/blu4-incident-v2-vectors/budget-before-dispatch.json": "sha256:1b8fd302da3538e0756f10d0a5b718746bbc54371358a4e94e28e2e48744c3bb",
+    "tools/blu4-incident-v2-vectors/budget-count-below-ceiling.json": "sha256:96459a90aa713b4157a004db0b97ef3753e4d9cf8405ee94277f6842b7e9cf8e",
+    "tools/blu4-incident-v2-vectors/budget-record-missing.json": "sha256:ee14ceb46f43586fbad9622132f80753ff5f0c53c10b8429cae829bbcdda22b1",
+    "tools/blu4-incident-v2-vectors/budget-version-downgrade.json": "sha256:a5f2a48b94978f9393c7b0ff307091e28a7a75c49b0239f1f0df648a29da42b3",
+    "tools/blu4-incident-v2-vectors/replay-admitted-trust.json": "sha256:724ec44c0d2c98ccdf17b5c50cad47cf30693c9602fa39c1653f3575a4e53932",
+    "tools/blu4-incident-v2-vectors/replay-admitted.json": "sha256:678aa4fe5aed6fb22463d3e9d2a7d2f68c9bb633db50a86b91911c52e025e25d",
+    "tools/blu4-incident-v2-vectors/replay-budget-trust.json": "sha256:97f5dcc7ef890deb0fd2f4c2a1759464eddd46d17a79c6920b436b653bdee6df",
+    "tools/blu4-incident-v2-vectors/replay-budget.json": "sha256:31c0ae03b64f50e9088d4fc885beb8577e4cba85cc55a7a23cf46bf74fdcd939",
+    "tools/blu4-incident-v2-vectors/replay-refused-trust.json": "sha256:576117bac030fda8c849b073cb70973e6fa630d8c62024aef9ada768ef271c2f",
+    "tools/blu4-incident-v2-vectors/replay-refused.json": "sha256:14259f284c1bff98831c19a583991014b3968bf0822146697ec543370d1ee805",
+    "tools/blu4-incident-v2-vectors/replay-restart-trust.json": "sha256:3051234886926109dce4610b82e98d948533261c5650305b44e893c21885ce90",
+    "tools/blu4-incident-v2-vectors/replay-restart.json": "sha256:c6d91feb69b071d95fc8a39761acd1054efad8946307b582d2e3f5f53e57e7c3",
+    "tools/blu4-incident-v2-vectors/replay-unknown-trust.json": "sha256:0769a1c2088226858ed2c1918af8a95aa95c3f655b3c1152020cc108e1c46bd3",
+    "tools/blu4-incident-v2-vectors/replay-unknown.json": "sha256:1193c41a997941ed313be84b4725ff4b87c1306755a0ac98c34df7effc8fd0ab",
+    "tools/blu4-incident-v2-vectors/swarm-ack-unknown.json": "sha256:5ebb6c70c00ac2ec4bb68cb890e676de6eb60ab49d9b06a40cc3b447e0045d4e",
+    "tools/blu4-incident-v2-vectors/swarm-admitted.json": "sha256:70fc00d7cc443222d24f573c7173626bd17c3721a7f220ba750455e3a1714c4a",
+    "tools/blu4-incident-v2-vectors/swarm-bad-admission.json": "sha256:61ae78bb7f7c1f1cbf9289f18e14c716062c549101c2db2f35e96dfc698898a4",
+    "tools/blu4-incident-v2-vectors/swarm-refused.json": "sha256:ce17dac9a86ab1ba849a22d4a8c197b9876e8a219598558000092536b8942d92",
+    "tools/blu4-incident-v2-vectors/swarm-terminal-missing.json": "sha256:12be8d9b6fa082365d96201fd8e9c17f4b62ef11d5dd3821f4704f0bbe5fe73b",
+    "tools/blu4-incident-v2-vectors/swarm-trust.json": "sha256:f8a5006fa71909c96d740849c78c17fb48886dbfbc9de9a9b4571fba7f866fc4",
+    "tools/blu4-incident-v2-vectors/trust.json": "sha256:14671675e1d4a6dc3053ca7306d79c3cd34b0fc3d24a620471d375c59e1b0a5e",
+    "tools/blu4-incident-vectors/trust.json": "sha256:f8a5006fa71909c96d740849c78c17fb48886dbfbc9de9a9b4571fba7f866fc4",
+    "tools/blu4-incident-vectors/valid/bundle.json": "sha256:120ee7791201906bc6f012074873f26ee6323706b434fc470cfc5ea14c1167ec"
+  },
+  "matrix": [
+    {
+      "name": "budget-before-dispatch",
+      "expected": 0,
+      "python": 0,
+      "node": 0,
+      "web": 0,
+      "equal": true
+    },
+    {
+      "name": "budget-count-below-ceiling",
+      "expected": 1,
+      "python": 1,
+      "node": 1,
+      "web": 1,
+      "equal": true
+    },
+    {
+      "name": "budget-record-missing",
+      "expected": 1,
+      "python": 1,
+      "node": 1,
+      "web": 1,
+      "equal": true
+    },
+    {
+      "name": "budget-version-downgrade",
+      "expected": 1,
+      "python": 1,
+      "node": 1,
+      "web": 1,
+      "equal": true
+    },
+    {
+      "name": "replay-admitted",
+      "expected": 0,
+      "python": 0,
+      "node": 0,
+      "web": 0,
+      "equal": true
+    },
+    {
+      "name": "replay-budget",
+      "expected": 0,
+      "python": 0,
+      "node": 0,
+      "web": 0,
+      "equal": true
+    },
+    {
+      "name": "replay-refused",
+      "expected": 0,
+      "python": 0,
+      "node": 0,
+      "web": 0,
+      "equal": true
+    },
+    {
+      "name": "replay-restart",
+      "expected": 0,
+      "python": 0,
+      "node": 0,
+      "web": 0,
+      "equal": true
+    },
+    {
+      "name": "replay-unknown",
+      "expected": 0,
+      "python": 0,
+      "node": 0,
+      "web": 0,
+      "equal": true
+    },
+    {
+      "name": "swarm-ack-unknown",
+      "expected": 0,
+      "python": 0,
+      "node": 0,
+      "web": 0,
+      "equal": true
+    },
+    {
+      "name": "swarm-admitted",
+      "expected": 0,
+      "python": 0,
+      "node": 0,
+      "web": 0,
+      "equal": true
+    },
+    {
+      "name": "swarm-bad-admission",
+      "expected": 1,
+      "python": 1,
+      "node": 1,
+      "web": 1,
+      "equal": true
+    },
+    {
+      "name": "swarm-refused",
+      "expected": 0,
+      "python": 0,
+      "node": 0,
+      "web": 0,
+      "equal": true
+    },
+    {
+      "name": "swarm-terminal-missing",
+      "expected": 1,
+      "python": 1,
+      "node": 1,
+      "web": 1,
+      "equal": true
+    },
+    {
+      "name": "historical-v1",
+      "expected": 0,
+      "python": 0,
+      "node": 0,
+      "web": 0,
+      "equal": true
+    }
+  ]
+}
