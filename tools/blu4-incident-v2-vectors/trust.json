@@ -1,0 +1,14 @@
+{
+ "keys": [
+  {
+   "id": "fixture-receiver",
+   "key_fingerprint": "sha256:b17084f4326e4842490b69ab1e8ffa3ce681f872679141f1e3f29cfa8e0868ca",
+   "plane": null,
+   "public_keys": {
+    "Ed25519": "MCowBQYDK2VwAyEAA6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg"
+   },
+   "role": "receiver"
+  }
+ ],
+ "schema": "blu4.trust/v1"
+}

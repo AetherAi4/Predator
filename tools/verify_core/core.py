@@ -1021,6 +1021,9 @@ def cmd_blu4_why(opts, cwd):
 
 INCIDENT_BUNDLE = "blu4.incident-bundle/v1"
 INCIDENT_SEAL = "blu4.incident-seal/v1"
+INCIDENT_BUNDLE_V2 = "blu4.incident-bundle/v2"
+INCIDENT_SEAL_V2 = "blu4.incident-seal/v2"
+BUDGET_BREACH = "blu4.response-budget-breach/v1"
 INCIDENT_SEAL_FIELDS = ["schema", "signer", "signer_key_fingerprint", "bundle_id", "host_id", "opened_ms",
                         "closed_ms", "items", "at_ms"]
 STANDING = "predator.defense.blu4-standing-capability.v1"
@@ -1035,8 +1038,8 @@ TRANSPORT_KINDS = ["replay", "stale", "reorder", "gap", "break", "foreign", "inv
 STEP = "blu4.response-step/v1"
 STEP_FIELDS = ["kind", "receiver_id", "host", "rule_id", "step", "phase", "effect_id", "source_ref",
                "profile_digest", "capability", "standing", "evidence", "not_after_ms", "reason", "at_ms", "prev", "seq"]
-STEPS = ["slow", "tarpit", "jump", "safe-mode"]
-STEP_EFFECT = {"slow": "slow-source", "tarpit": "tarpit-source", "jump": "jump", "safe-mode": "safe-mode"}
+STEPS = ["slow", "tarpit", "swarm", "jump", "safe-mode"]
+STEP_EFFECT = {"slow": "slow-source", "tarpit": "tarpit-source", "swarm": "swarm-admission", "jump": "jump", "safe-mode": "safe-mode"}
 PHASES = ["apply", "confirm", "undo", "would-hold"]
 PROBE = "blu4.serving-probe/v1"
 PROBE_FIELDS = ["kind", "probe_id", "host", "profile_digest", "measured_ms", "health_status", "denied_status",
@@ -1081,11 +1084,11 @@ def _trusted(trust, signer, role, fingerprint=None):
     return key
 
 
-def _check_seal(seal, trust):
+def _check_seal(seal, trust, schema):
     if not _same_members(seal, ["signatures", "statement"]) or not is_object(seal["statement"]):
         refuse("seal is not an envelope")
     s = seal["statement"]
-    if not _same_members(s, INCIDENT_SEAL_FIELDS) or s["schema"] != INCIDENT_SEAL:
+    if not _same_members(s, INCIDENT_SEAL_FIELDS) or s["schema"] != schema:
         refuse("seal has unexpected or missing members")
     if not (_is_id(s["signer"]) and _is_id(s["bundle_id"]) and _is_id(s["host_id"]) and _is_time(s["opened_ms"])
             and _is_time(s["closed_ms"]) and _is_time(s["at_ms"]) and s["opened_ms"] <= s["closed_ms"]
@@ -1095,7 +1098,7 @@ def _check_seal(seal, trust):
     if not _same_members(seal["signatures"], [ED]):
         refuse("signatures must be exactly Ed25519")
     key = _trusted(trust, s["signer"], "receiver", s["signer_key_fingerprint"])
-    _ed_check(key, (INCIDENT_SEAL + "\x00").encode("ascii") + canonical_json(s).encode("ascii"),
+    _ed_check(key, (schema + "\x00").encode("ascii") + canonical_json(s).encode("ascii"),
               seal["signatures"][ED])
     return s
 
@@ -1111,13 +1114,13 @@ def _incident_kind(item):
     return None
 
 
-def _check_standing(item, trust):
+def _check_standing(item, trust, extended):
     s = item["statement"]
     if not _same_members(s, STANDING_FIELDS):
         refuse("unexpected or missing statement members")
     rules, targets = s["rules"], s["targets"]
     if not (_is_id(s["issuer"]) and _is_id(s["audience"]) and _is_id(s["standing_id"])
-            and _is_id(s["revocation_id"]) and s["effect"] in STEP_EFFECT.values() and is_digest(s["capability"])
+            and _is_id(s["revocation_id"]) and s["effect"] in STEP_EFFECT.values() and (extended or s["effect"] != "swarm-admission") and is_digest(s["capability"])
             and isinstance(rules, list) and 1 <= len(rules) <= 32
             and all(_same_members(r, ["rule_id", "rule_digest"]) and _is_id(r["rule_id"]) and is_digest(r["rule_digest"])
                     for r in rules)
@@ -1154,12 +1157,81 @@ def _check_transport(item, trust):
     _ed_check(key, (TRANSPORT + "\x00").encode("ascii") + canonical_json(s).encode("ascii"), item["signatures"][ED])
 
 
-def _check_step(item, trust):
+def _check_budget_breach(item, trust, seal):
     b = item["body"]
-    if not _same_members(b, STEP_FIELDS):
+    fields = ["kind", "receiver_id", "seq", "prev", "budget", "budget_digest", "limit", "attempt",
+              "counts", "in_force", "at_ms"]
+    if (not _same_members(b, fields) or seal is None or b["receiver_id"] != seal["signer"]
+            or not _is_generation(b["seq"]) or not _is_digest_or_null(b["prev"])
+            or (b["seq"] == 1) != (b["prev"] is None) or not _is_time(b["at_ms"])
+            or not seal["opened_ms"] <= b["at_ms"] <= seal["closed_ms"]
+            or not isinstance(b["in_force"], list) or not all(_is_id(i) for i in b["in_force"])
+            or b["in_force"] != sorted(set(b["in_force"]))):
+        refuse("response budget breach has an invalid member")
+    p, a, c = b["budget"], b["attempt"], b["counts"]
+    policy = ["max_source_share_ppm", "max_hosts_in_safe_mode", "max_effects_per_hour", "source_window_ms"]
+    if (not _same_members(p, policy) or not all(_is_generation(p[k]) for k in policy)
+            or p["max_source_share_ppm"] > 1000000 or not 60000 <= p["source_window_ms"] <= 86400000
+            or b["budget_digest"] != "sha256:" + sha256hex(canonical_json(p).encode("ascii"))
+            or not _same_members(a, ["step", "host", "effect_id", "source_ref"])
+            or a["host"] != seal["host_id"] or a["step"] not in STEPS or not _is_id(a["effect_id"])):
+        refuse("response budget policy or attempted effect is invalid")
+    source = a["step"] in ("slow", "tarpit")
+    count_fields = ["effects_started_last_hour_after"]
+    if source:
+        count_fields.extend(["recent_sources", "sources_under_effect_after", "sources_allowed"])
+    if a["step"] in ("swarm", "safe-mode"):
+        count_fields.append("hosts_host_wide_after")
+    if a["step"] == "safe-mode":
+        count_fields.append("hosts_in_safe_mode_after")
+    ref = a["source_ref"]
+    valid_ref = isinstance(ref, str) and SOURCE_REF.fullmatch(ref) if source else ref is None
+    if not valid_ref or not _same_members(c, count_fields) or not all(_is_time(c[k]) for k in count_fields):
+        refuse("response budget count or source reference is invalid")
+    allowed = c["recent_sources"] * p["max_source_share_ppm"] // 1000000 if source else 0
+    if source and c["sources_allowed"] != allowed:
+        refuse("response budget source allowance is inconsistent")
+    first = None
+    if c["effects_started_last_hour_after"] > p["max_effects_per_hour"]:
+        first = "effects_per_hour"
+    elif source and c["sources_under_effect_after"] > allowed:
+        first = "source_share"
+    elif c.get("hosts_in_safe_mode_after", 0) > p["max_hosts_in_safe_mode"]:
+        first = "hosts_in_safe_mode"
+    elif c.get("hosts_host_wide_after", 0) > p["max_hosts_in_safe_mode"]:
+        first = "hosts_host_wide"
+    if first is None or b["limit"] != first:
+        refuse("counts do not break the response budget limit it names")
+    _check_receiver_body_signature(item, trust)
+
+
+def _check_swarm(b):
+    if b["source_ref"] is not None:
+        refuse("swarm is host-wide")
+    if b["phase"] == "apply":
+        fields = ["known_set_digest", "known_clients", "firing_sources", "per_source_capacity"]
+    elif b["phase"] == "confirm":
+        fields = ["known_set_digest", "unknown_sources", "unknown_requests", "unknown_served"]
+    else:
+        return
+    a = b["admission"]
+    if (not _same_members(a, fields) or not is_digest(a["known_set_digest"])
+            or not all(_is_time(a[k]) for k in fields[1:])
+            or (b["phase"] == "apply" and (a["known_clients"] == 0 or a["firing_sources"] <= a["per_source_capacity"]))
+            or (b["phase"] == "confirm" and a["unknown_served"] > a["unknown_requests"])):
+        refuse("swarm admission facts are invalid")
+
+
+def _check_step(item, trust, extended):
+    b = item["body"]
+    swarm = b.get("step") == "swarm"
+    fields = STEP_FIELDS + ["admission"] if swarm and b.get("phase") in ("apply", "confirm") else STEP_FIELDS
+    if not _same_members(b, fields) or (swarm and not extended):
         refuse("unexpected or missing body members")
+    if swarm:
+        _check_swarm(b)
     if not (_is_id(b["receiver_id"]) and _is_id(b["host"]) and _is_id(b["rule_id"]) and b["step"] in STEPS
-            and b["phase"] in PHASES and (b["effect_id"] is None or _is_id(b["effect_id"]))
+            and (b["phase"] in PHASES or swarm and b["phase"] == "adapter") and (b["effect_id"] is None or _is_id(b["effect_id"]))
             and (b["source_ref"] is None or (isinstance(b["source_ref"], str) and SOURCE_REF.fullmatch(b["source_ref"])))
             and _is_digest_or_null(b["profile_digest"]) and is_digest(b["capability"])
             and _is_digest_or_null(b["standing"]) and isinstance(b["evidence"], list)
@@ -1167,6 +1239,14 @@ def _check_step(item, trust):
             and _int_or_null(b["not_after_ms"]) and _is_id(b["reason"]) and _is_time(b["at_ms"])
             and _is_digest_or_null(b["prev"]) and _is_generation(b["seq"])):
         refuse("response step has an invalid member")
+    if b["phase"] == "adapter" and (b["effect_id"] is None or b["reason"] not in (
+            "ADAPTER_ACKNOWLEDGED", "ADAPTER_REFUSED", "OUTCOME_UNKNOWN")):
+        refuse("swarm adapter record has an invalid member")
+    _check_receiver_body_signature(item, trust)
+
+
+def _check_receiver_body_signature(item, trust):
+    b = item["body"]
     if not isinstance(item["signature"], str) or B64STD.fullmatch(item["signature"]) is None:
         refuse("invalid base64 or length for Ed25519 signature")
     key = _trusted(trust, b["receiver_id"], "receiver")
@@ -1247,8 +1327,19 @@ def _incident_text(e, by_digest, present):
         return ("safe-mode undo" if s["action"] == "rotate_route" else "recovery", s["at_ms"], "receiver "
                 + s["signer"] + " switched " + s["target"]["host_id"] + " back from " + s["from_state"] + " to "
                 + s["to_state"] + " (" + s["trigger"] + ")")
+    if kind == BUDGET_BREACH:
+        a = s["attempt"]
+        return ("budget breach", s["at_ms"], "blocked " + a["step"] + " before dispatch (effect " + a["effect_id"]
+                + ", " + s["limit"] + "); owner ceiling kept")
     if kind == STEP:
         b = s
+        if b["step"] == "swarm" and b["phase"] == "apply" and b["reason"] == "OUTCOME_UNKNOWN":
+            return ("swarm apply", b["at_ms"], "adapter acknowledgement missing for effect " + b["effect_id"])
+        if b["step"] == "swarm" and b["reason"] == "DISPATCH_PENDING":
+            return ("swarm proposal", b["at_ms"], "budget admitted effect " + b["effect_id"]
+                    + "; adapter outcome pending")
+        if b["phase"] == "adapter":
+            return ("swarm adapter", b["at_ms"], b["effect_id"] + " " + b["reason"])
         label = b["step"] + " " + b["phase"]
         if b["phase"] == "apply":
             text = ("receiver applied " + b["step"] + " to " + _who(b) + " until " + why_time(b["not_after_ms"])
@@ -1290,16 +1381,18 @@ def _incident_text(e, by_digest, present):
 
 def incident_lines(bundle, trust, name):
     """Verify one bundle and explain it. Returns (ok, lines)."""
-    if (not _same_members(bundle, ["schema", "items", "seal"]) or bundle["schema"] != INCIDENT_BUNDLE
+    if (not _same_members(bundle, ["schema", "items", "seal"]) or bundle["schema"] not in (INCIDENT_BUNDLE, INCIDENT_BUNDLE_V2)
             or not isinstance(bundle["items"], list) or len(bundle["items"]) > INCIDENT_MAX_ITEMS):
         refuse("not a " + INCIDENT_BUNDLE + " (expected exactly schema, items and seal)")
     out = []
+    extended = bundle["schema"] == INCIDENT_BUNDLE_V2
+    seal_schema = INCIDENT_SEAL_V2 if extended else INCIDENT_SEAL
     seal = None
     try:
-        seal = _check_seal(bundle["seal"], trust)
+        seal = _check_seal(bundle["seal"], trust, seal_schema)
         out.append("Bundle " + name + " | " + seal["bundle_id"] + " | host " + seal["host_id"] + " | opened "
                    + why_time(seal["opened_ms"]) + " | closed " + why_time(seal["closed_ms"]))
-        out.append("Seal PASS | " + INCIDENT_SEAL + " | ed25519 | receiver " + seal["signer"] + " | sealed "
+        out.append("Seal PASS | " + seal_schema + " | ed25519 | receiver " + seal["signer"] + " | sealed "
                    + why_time(seal["at_ms"]) + " | sha256:" + sha256hex(canonical_json(bundle["seal"]).encode("ascii")))
     except Refusal as error:
         out.append("Bundle " + name)
@@ -1335,13 +1428,13 @@ def incident_lines(bundle, trust, name):
                 e["data"] = r["statement"]
                 e["signer"] = r["signer"]
             elif k == STANDING:
-                _check_standing(item, trust)
+                _check_standing(item, trust, extended)
                 e["data"] = item["statement"]
             elif k == TRANSPORT:
                 _check_transport(item, trust)
                 e["data"] = item["statement"]
             elif k == STEP:
-                _check_step(item, trust)
+                _check_step(item, trust, extended)
                 b = item["body"]
                 broken = prev_step is not None and (
                     b["seq"] != prev_step["seq"] + 1
@@ -1350,6 +1443,9 @@ def incident_lines(bundle, trust, name):
                 if broken:
                     refuse("response-step chain is broken here (a record before it is missing or moved)")
                 e["data"] = b
+            elif k == BUDGET_BREACH and extended:
+                _check_budget_breach(item, trust, seal)
+                e["data"] = item["body"]
             elif k == PROBE:
                 _check_probe(item)
                 if seal is None:
@@ -1447,7 +1543,8 @@ def incident_lines(bundle, trust, name):
                 force.append("backend " + s["frozen"]["backend"] + " frozen as " + s["frozen"]["tree_digest"]
                              + " until " + why_time(s["freeze_expires_at_ms"]))
             elif e["kind"] == STEP and s["phase"] == "apply" and s["not_after_ms"] is not None and not any(
-                    x["kind"] == STEP and x["data"]["phase"] == "undo" and x["data"]["effect_id"] == s["effect_id"]
+                    x["kind"] == STEP and (x["data"]["phase"] == "undo" or
+                            extended and x["data"]["phase"] == "adapter" and x["data"]["reason"] == "ADAPTER_REFUSED") and x["data"]["effect_id"] == s["effect_id"]
                     for x in ok_entries):
                 force.append(s["step"] + " on " + _who(s) + " (effect " + s["effect_id"] + ") has no undo here; "
                              + "its not-after is " + why_time(s["not_after_ms"]))
@@ -1456,11 +1553,23 @@ def incident_lines(bundle, trust, name):
                 force.append(s["target"]["host_id"] + " is in " + s["to_state"] + " (action " + e["digest"]
                              + ") with no recovery here")
         out += ["  " + f for f in force] if force else ["  nothing"]
+    complete = True
+    if extended:
+        for e in entries:
+            b = e["data"]
+            if (e["ok"] and e["kind"] == STEP and b["step"] == "swarm" and b["phase"] == "apply"
+                    and b["not_after_ms"] is not None and not any(
+                        x["ok"] and x["kind"] == STEP and x["data"]["step"] == "swarm"
+                        and (x["data"]["phase"] == "undo" or
+                             x["data"]["phase"] == "adapter" and x["data"]["reason"] == "ADAPTER_REFUSED")
+                        and x["data"]["effect_id"] == b["effect_id"] and x["index"] > e["index"] for x in entries)):
+                out.append("INCOMPLETE | swarm " + b["effect_id"] + " has no verified terminal record")
+                complete = False
     verified = sum(1 for e in entries if e["ok"])
     out.append("")
     out.append("Lines " + str(len(entries) + len(missing)) + " | verified " + str(verified) + " | unverified "
                + str(len(entries) - verified) + " | missing " + str(len(missing)))
-    ok = seal is not None and verified == len(entries) and not missing and len(entries) == len(listed)
+    ok = complete and seal is not None and verified == len(entries) and not missing and len(entries) == len(listed)
     out.append(INCIDENT_PASS if ok else "Verdict FAIL")
     return ok, out
 

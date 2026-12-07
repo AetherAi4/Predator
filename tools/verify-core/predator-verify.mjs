@@ -939,6 +939,9 @@ function cmdBlu4Why(opts, cwd) {
 
 const INCIDENT_BUNDLE = 'blu4.incident-bundle/v1';
 const INCIDENT_SEAL = 'blu4.incident-seal/v1';
+const INCIDENT_BUNDLE_V2 = 'blu4.incident-bundle/v2';
+const INCIDENT_SEAL_V2 = 'blu4.incident-seal/v2';
+const BUDGET_BREACH = 'blu4.response-budget-breach/v1';
 const INCIDENT_SEAL_FIELDS = ['schema', 'signer', 'signer_key_fingerprint', 'bundle_id', 'host_id', 'opened_ms',
   'closed_ms', 'items', 'at_ms'];
 const STANDING = 'predator.defense.blu4-standing-capability.v1';
@@ -953,8 +956,9 @@ const TRANSPORT_KINDS = ['replay', 'stale', 'reorder', 'gap', 'break', 'foreign'
 const STEP = 'blu4.response-step/v1';
 const STEP_FIELDS = ['kind', 'receiver_id', 'host', 'rule_id', 'step', 'phase', 'effect_id', 'source_ref',
   'profile_digest', 'capability', 'standing', 'evidence', 'not_after_ms', 'reason', 'at_ms', 'prev', 'seq'];
-const STEPS = ['slow', 'tarpit', 'jump', 'safe-mode'];
-const STEP_EFFECT = { slow: 'slow-source', tarpit: 'tarpit-source', jump: 'jump', 'safe-mode': 'safe-mode' };
+const STEPS = ['slow', 'tarpit', 'swarm', 'jump', 'safe-mode'];
+const STEP_EFFECT = { slow: 'slow-source', tarpit: 'tarpit-source', swarm: 'swarm-admission',
+  jump: 'jump', 'safe-mode': 'safe-mode' };
 const PHASES = ['apply', 'confirm', 'undo', 'would-hold'];
 const PROBE = 'blu4.serving-probe/v1';
 const PROBE_FIELDS = ['kind', 'probe_id', 'host', 'profile_digest', 'measured_ms', 'health_status', 'denied_status',
@@ -997,10 +1001,10 @@ function trusted(trust, signer, role, fingerprint) {
 const schemaMessage = (schema, s) => Buffer.concat([Buffer.from(schema + '\0', 'ascii'),
   Buffer.from(canonicalJson(s), 'ascii')]);
 
-function checkSeal(seal, trust) {
+function checkSeal(seal, trust, schema) {
   if (!sameMembers(seal, ['signatures', 'statement']) || !isObject(seal.statement)) refuse('seal is not an envelope');
   const s = seal.statement;
-  if (!sameMembers(s, INCIDENT_SEAL_FIELDS) || s.schema !== INCIDENT_SEAL) refuse('seal has unexpected or missing members');
+  if (!sameMembers(s, INCIDENT_SEAL_FIELDS) || s.schema !== schema) refuse('seal has unexpected or missing members');
   if (!(isId(s.signer) && isId(s.bundle_id) && isId(s.host_id) && isTime(s.opened_ms) && isTime(s.closed_ms) &&
       isTime(s.at_ms) && s.opened_ms <= s.closed_ms && Array.isArray(s.items) &&
       s.items.length <= INCIDENT_MAX_ITEMS && s.items.every(isDigest))) {
@@ -1008,7 +1012,7 @@ function checkSeal(seal, trust) {
   }
   if (!sameMembers(seal.signatures, [ED])) refuse('signatures must be exactly Ed25519');
   const key = trusted(trust, s.signer, 'receiver', s.signer_key_fingerprint);
-  edCheck(key, schemaMessage(INCIDENT_SEAL, s), seal.signatures[ED]);
+  edCheck(key, schemaMessage(schema, s), seal.signatures[ED]);
   return s;
 }
 
@@ -1022,12 +1026,12 @@ function incidentKind(item) {
   return null;
 }
 
-function checkStanding(item, trust) {
+function checkStanding(item, trust, extended) {
   const s = item.statement;
   if (!sameMembers(s, STANDING_FIELDS)) refuse('unexpected or missing statement members');
   const { rules, targets } = s;
   if (!(isId(s.issuer) && isId(s.audience) && isId(s.standing_id) && isId(s.revocation_id) &&
-      Object.values(STEP_EFFECT).includes(s.effect) && isDigest(s.capability) &&
+      Object.values(STEP_EFFECT).includes(s.effect) && (extended || s.effect !== 'swarm-admission') && isDigest(s.capability) &&
       Array.isArray(rules) && rules.length >= 1 && rules.length <= 32 &&
       rules.every(r => sameMembers(r, ['rule_id', 'rule_digest']) && isId(r.rule_id) && isDigest(r.rule_digest)) &&
       Array.isArray(targets) && targets.length >= 1 && targets.length <= 32 && targets.every(isId) &&
@@ -1061,11 +1065,69 @@ function checkTransport(item, trust) {
   edCheck(key, schemaMessage(TRANSPORT, s), item.signatures[ED]);
 }
 
-function checkStep(item, trust) {
+function checkBudgetBody(b, seal) {
+  const fields = ['kind', 'receiver_id', 'seq', 'prev', 'budget', 'budget_digest', 'limit', 'attempt',
+    'counts', 'in_force', 'at_ms'];
+  if (!sameMembers(b, fields) || !seal || b.receiver_id !== seal.signer ||
+      !isGeneration(b.seq) || !isDigestOrNull(b.prev) || (b.seq === 1) !== (b.prev === null) ||
+      !isTime(b.at_ms) || b.at_ms < seal.opened_ms || b.at_ms > seal.closed_ms ||
+      !Array.isArray(b.in_force) || !b.in_force.every(isId) ||
+      b.in_force.some((id, i) => i > 0 && b.in_force[i - 1] >= id)) {
+    refuse('response budget breach has an invalid member');
+  }
+  const p = b.budget;
+  const a = b.attempt;
+  const c = b.counts;
+  const policy = ['max_source_share_ppm', 'max_hosts_in_safe_mode', 'max_effects_per_hour', 'source_window_ms'];
+  if (!sameMembers(p, policy) || !policy.every(k => isGeneration(p[k])) ||
+      p.max_source_share_ppm > 1000000 || p.source_window_ms < 60000 || p.source_window_ms > 86400000 ||
+      b.budget_digest !== itemDigest(p) ||
+      !sameMembers(a, ['step', 'host', 'effect_id', 'source_ref']) || a.host !== seal.host_id ||
+      !STEPS.includes(a.step) || !isId(a.effect_id)) {
+    refuse('response budget policy or attempted effect is invalid');
+  }
+  const source = ['slow', 'tarpit'].includes(a.step);
+  const wide = ['swarm', 'safe-mode'].includes(a.step);
+  const countFields = ['effects_started_last_hour_after'];
+  if (source) countFields.push('recent_sources', 'sources_under_effect_after', 'sources_allowed');
+  if (wide) countFields.push('hosts_host_wide_after');
+  if (a.step === 'safe-mode') countFields.push('hosts_in_safe_mode_after');
+  if ((source ? typeof a.source_ref !== 'string' || !SOURCE_REF.test(a.source_ref) : a.source_ref !== null) ||
+      !sameMembers(c, countFields) || !countFields.every(k => isTime(c[k]))) {
+    refuse('response budget count or source reference is invalid');
+  }
+  const allowed = source ? Number(BigInt(c.recent_sources) * BigInt(p.max_source_share_ppm) / 1000000n) : 0;
+  if (source && c.sources_allowed !== allowed) refuse('response budget source allowance is inconsistent');
+  const first = c.effects_started_last_hour_after > p.max_effects_per_hour ? 'effects_per_hour'
+    : source && c.sources_under_effect_after > allowed ? 'source_share'
+    : c.hosts_in_safe_mode_after > p.max_hosts_in_safe_mode ? 'hosts_in_safe_mode'
+    : c.hosts_host_wide_after > p.max_hosts_in_safe_mode ? 'hosts_host_wide' : null;
+  if (first === null || b.limit !== first) refuse('counts do not break the response budget limit it names');
+}
+
+function checkSwarm(b) {
+  const fields = b.phase === 'apply' ? ['known_set_digest', 'known_clients', 'firing_sources', 'per_source_capacity']
+    : b.phase === 'confirm' ? ['known_set_digest', 'unknown_sources', 'unknown_requests', 'unknown_served'] : null;
+  if (b.source_ref !== null) refuse('swarm is host-wide');
+  if (fields === null) return;
+  const a = b.admission;
+  if (!sameMembers(a, fields) || !isDigest(a.known_set_digest) || !fields.slice(1).every(k => isTime(a[k])) ||
+      (b.phase === 'apply' && (a.known_clients === 0 || a.firing_sources <= a.per_source_capacity)) ||
+      (b.phase === 'confirm' && a.unknown_served > a.unknown_requests)) {
+    refuse('swarm admission facts are invalid');
+  }
+}
+
+function checkStep(item, trust, extended) {
   const b = item.body;
-  if (!sameMembers(b, STEP_FIELDS)) refuse('unexpected or missing body members');
+  const swarm = b.step === 'swarm';
+  const fields = swarm && ['apply', 'confirm'].includes(b.phase) ? [...STEP_FIELDS, 'admission'] : STEP_FIELDS;
+  if (!sameMembers(b, fields) || (swarm && !extended)) refuse('unexpected or missing body members');
+  if (swarm) checkSwarm(b);
+  if (b.phase === 'adapter' && (b.effect_id === null || !['ADAPTER_ACKNOWLEDGED', 'ADAPTER_REFUSED',
+    'OUTCOME_UNKNOWN'].includes(b.reason))) refuse('swarm adapter record has an invalid member');
   if (!(isId(b.receiver_id) && isId(b.host) && isId(b.rule_id) && STEPS.includes(b.step) &&
-      PHASES.includes(b.phase) && (b.effect_id === null || isId(b.effect_id)) &&
+      (PHASES.includes(b.phase) || swarm && b.phase === 'adapter') && (b.effect_id === null || isId(b.effect_id)) &&
       (b.source_ref === null || (typeof b.source_ref === 'string' && SOURCE_REF.test(b.source_ref))) &&
       isDigestOrNull(b.profile_digest) && isDigest(b.capability) && isDigestOrNull(b.standing) &&
       Array.isArray(b.evidence) && b.evidence.length <= 16 && b.evidence.every(isDigest) &&
@@ -1153,8 +1215,20 @@ function incidentText(e, byDigest, present) {
     return [s.action === 'rotate_route' ? 'safe-mode undo' : 'recovery', s.at_ms, 'receiver ' + s.signer +
       ' switched ' + s.target.host_id + ' back from ' + s.from_state + ' to ' + s.to_state + ' (' + s.trigger + ')'];
   }
+  if (kind === BUDGET_BREACH) {
+    const a = s.attempt;
+    return ['budget breach', s.at_ms, 'blocked ' + a.step + ' before dispatch (effect ' + a.effect_id +
+      ', ' + s.limit + '); owner ceiling kept'];
+  }
   if (kind === STEP) {
     const b = s;
+    if (b.step === 'swarm' && b.phase === 'apply' && b.reason === 'OUTCOME_UNKNOWN') {
+      return ['swarm apply', b.at_ms, 'adapter acknowledgement missing for effect ' + b.effect_id];
+    }
+    if (b.step === 'swarm' && b.reason === 'DISPATCH_PENDING') {
+      return ['swarm proposal', b.at_ms, 'budget admitted effect ' + b.effect_id + '; adapter outcome pending'];
+    }
+    if (b.phase === 'adapter') return ['swarm adapter', b.at_ms, b.effect_id + ' ' + b.reason];
     let text;
     if (b.phase === 'apply') {
       text = b.not_after_ms !== null
@@ -1194,17 +1268,19 @@ function incidentText(e, byDigest, present) {
 }
 
 export function incidentLines(bundle, trust, name) {
-  if (!sameMembers(bundle, ['schema', 'items', 'seal']) || bundle.schema !== INCIDENT_BUNDLE ||
+  if (!sameMembers(bundle, ['schema', 'items', 'seal']) || ![INCIDENT_BUNDLE, INCIDENT_BUNDLE_V2].includes(bundle.schema) ||
       !Array.isArray(bundle.items) || bundle.items.length > INCIDENT_MAX_ITEMS) {
     refuse('not a ' + INCIDENT_BUNDLE + ' (expected exactly schema, items and seal)');
   }
   const out = [];
+  const extended = bundle.schema === INCIDENT_BUNDLE_V2;
+  const sealSchema = extended ? INCIDENT_SEAL_V2 : INCIDENT_SEAL;
   let seal = null;
   try {
-    seal = checkSeal(bundle.seal, trust);
+    seal = checkSeal(bundle.seal, trust, sealSchema);
     out.push('Bundle ' + name + ' | ' + seal.bundle_id + ' | host ' + seal.host_id + ' | opened ' +
       whyTime(seal.opened_ms) + ' | closed ' + whyTime(seal.closed_ms));
-    out.push('Seal PASS | ' + INCIDENT_SEAL + ' | ed25519 | receiver ' + seal.signer + ' | sealed ' +
+    out.push('Seal PASS | ' + sealSchema + ' | ed25519 | receiver ' + seal.signer + ' | sealed ' +
       whyTime(seal.at_ms) + ' | ' + itemDigest(bundle.seal));
   } catch (error) {
     if (!(error instanceof Refusal)) throw error;
@@ -1238,17 +1314,27 @@ export function incidentLines(bundle, trust, name) {
         seen.set(r.digest, r);
         e.data = r.statement;
       } else if (k === STANDING) {
-        checkStanding(item, trust);
+        checkStanding(item, trust, extended);
         e.data = item.statement;
       } else if (k === TRANSPORT) {
         checkTransport(item, trust);
         e.data = item.statement;
       } else if (k === STEP) {
-        checkStep(item, trust);
+        checkStep(item, trust, extended);
         const b = item.body;
         const broken = prevStep !== null && (b.seq !== prevStep.seq + 1 || b.prev !== itemDigest(prevStep));
         prevStep = b;
         if (broken) refuse('response-step chain is broken here (a record before it is missing or moved)');
+        e.data = b;
+      } else if (k === BUDGET_BREACH && extended) {
+        const b = item.body;
+        checkBudgetBody(b, seal);
+        if (typeof item.signature !== 'string' || !B64STD.test(item.signature)) {
+          refuse('invalid base64 or length for Ed25519 signature');
+        }
+        const key = trusted(trust, b.receiver_id, 'receiver');
+        const sig = Buffer.from(item.signature, 'base64');
+        if (!scalarBelowOrder(sig.subarray(32)) || !cryptoVerify(null, Buffer.from(canonicalJson(b), 'ascii'), key.ed, sig)) refuse('Ed25519 signature does not verify');
         e.data = b;
       } else if (k === PROBE) {
         checkProbe(item);
@@ -1351,7 +1437,9 @@ export function incidentLines(bundle, trust, name) {
         force.push('backend ' + s.frozen.backend + ' frozen as ' + s.frozen.tree_digest + ' until ' +
           whyTime(s.freeze_expires_at_ms));
       } else if (e.kind === STEP && s.phase === 'apply' && s.not_after_ms !== null &&
-          !okEntries.some(x => x.kind === STEP && x.data.phase === 'undo' && x.data.effect_id === s.effect_id)) {
+          !okEntries.some(x => x.kind === STEP && (x.data.phase === 'undo' ||
+            extended && x.data.phase === 'adapter' && x.data.reason === 'ADAPTER_REFUSED') &&
+            x.data.effect_id === s.effect_id)) {
         force.push(s.step + ' on ' + who(s) + ' (effect ' + s.effect_id + ') has no undo here; its not-after is ' +
           whyTime(s.not_after_ms));
       } else if (e.kind === ACT && !okEntries.some(x => x.kind === REC && x.data.parent === e.digest)) {
@@ -1361,11 +1449,21 @@ export function incidentLines(bundle, trust, name) {
     if (force.length) out.push(...force.map(f => '  ' + f));
     else out.push('  nothing');
   }
+  let complete = true;
+  if (extended) {
+    const incomplete = entries.filter(e => e.ok && e.kind === STEP && e.data.step === 'swarm' &&
+      e.data.phase === 'apply' && e.data.not_after_ms !== null && !entries.some(x => x.ok && x.kind === STEP &&
+        x.data.step === 'swarm' && (x.data.phase === 'undo' ||
+          x.data.phase === 'adapter' && x.data.reason === 'ADAPTER_REFUSED') && x.data.effect_id === e.data.effect_id &&
+        x.index > e.index));
+    for (const e of incomplete) out.push('INCOMPLETE | swarm ' + e.data.effect_id + ' has no verified terminal record');
+    complete = incomplete.length === 0;
+  }
   const verified = entries.filter(e => e.ok).length;
   out.push('');
   out.push('Lines ' + (entries.length + missing.length) + ' | verified ' + verified + ' | unverified ' +
     (entries.length - verified) + ' | missing ' + missing.length);
-  const ok = seal !== null && verified === entries.length && missing.length === 0 && entries.length === listed.length;
+  const ok = complete && seal !== null && verified === entries.length && missing.length === 0 && entries.length === listed.length;
   out.push(ok ? INCIDENT_PASS : 'Verdict FAIL');
   return { ok, out };
 }
