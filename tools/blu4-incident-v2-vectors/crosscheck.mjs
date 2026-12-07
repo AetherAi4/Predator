@@ -31,10 +31,13 @@ function runProcess(command, args) {
   if (child.stderr) process.stderr.write(child.stderr);
   return { code: child.status, out: child.stdout.trimEnd().split(/\r?\n/) };
 }
+// --python NAME picks the interpreter, as in the other cross-checks. PREDATOR_VERIFY_PYTHON still works.
+const flag = process.argv.indexOf('--python');
+const python = flag > -1 ? process.argv[flag + 1] : (process.env.PREDATOR_VERIFY_PYTHON ?? 'python');
 const matrix = [];
 for (const row of cases) {
   const args = ['blu4-incident', row.bundle, '--trust', row.trust];
-  const py = runProcess(process.env.PREDATOR_VERIFY_PYTHON ?? 'python', ['-c',
+  const py = runProcess(python, ['-c',
     'import sys; sys.path.insert(0,"packages/predator-verify-py"); from predator_verify.verify_core.cli import main; sys.exit(main(sys.argv[1:]))', ...args]);
   const cli = runProcess(process.execPath, ['packages/predator-verify.mjs', ...args]);
   const web = await run(args, { fs: memoryFs({
@@ -62,7 +65,19 @@ const manifest = {
   digests: Object.fromEntries([...hashes.entries()].sort(([left], [right]) => left.localeCompare(right))),
   matrix,
 };
+const text = JSON.stringify(manifest, null, 2) + '\n';
 if (!process.exitCode && process.argv.includes('--write-manifest')) {
-  writeFileSync(join(here, 'manifest.json'), JSON.stringify(manifest, null, 2) + '\n');
+  writeFileSync(join(here, 'manifest.json'), text);
 }
-console.log(JSON.stringify(manifest, null, 2));
+if (process.argv.includes('--check')) {
+  // The manifest pins every vector, its trust file, the format note and the expected exit codes.
+  // Without this the pin was written but never compared.
+  if (readFileSync(join(here, 'manifest.json'), 'utf8') !== text) {
+    process.exitCode = 1;
+    console.error('manifest.json does not match the vectors, the format note or the results');
+  }
+  console.log(process.exitCode ? 'incident v2 cross-check FAIL'
+    : `all ${matrix.length} cases identical in the Python shell, the Node shell and the web core; manifest current`);
+} else {
+  console.log(text.trimEnd());
+}

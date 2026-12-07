@@ -98,6 +98,12 @@ jobs:
         run: |
           python -m pip install --quiet "cryptography>=50"
           node tools/blu4-incident-vectors/crosscheck.mjs --python python
+      - name: BLU4 incident bundle v2 vectors match their manifest, and both shells and the web core agree
+        # Swarm steps and budget breaches carry hybrid owner objects, so only the Node 24 leg runs it.
+        if: matrix.pair.node == '24'
+        run: |
+          python -m pip install --quiet "cryptography>=50"
+          node tools/blu4-incident-v2-vectors/crosscheck.mjs --check --python python
       - name: ATL4S catalog vectors match their manifest and both shells agree
         # On Node 22 the script checks Python against cases.json and compares the shells with
         # ML-DSA-65 unavailable in both; on Node 24 it compares them with ML-DSA-65 available.
