@@ -46,3 +46,18 @@ can see whether per-source steps triggered the breaker before swarm was proposed
 The synthetic vectors in `tools/blu4-incident-v2-vectors` use separate public trust files
 for swarm and budget. Verify with `predator-verify blu4-incident FILE --trust TRUST` or drop
 the bundle and corresponding trust file into the offline page.
+
+## Status
+
+Every claim carries one label: **measured**, **built-not-run** or **design**.
+
+| Piece | Label |
+| --- | --- |
+| The three verifiers (Python shell, Node shell, offline page) on the 15 pinned cases | **measured**: byte-identical output and matching exit codes, in a development container; the page was also run in Chrome |
+| The five `replay-*` bundles | **measured** as files: written by an installed receiver replaying synthetic sensors offline with a counting adapter fixture. No live adapter was called |
+| The other vectors | Synthetic, signed with keys made for the vectors |
+| A v2 bundle from a receiver on a real host | **built-not-run** |
+| Hosted CI | Did not run |
+
+A bundle that verifies shows its records are intact and signed by the keys in the trust file. It does not show
+that an adapter changed anything upstream: an `OUTCOME_UNKNOWN` stays unknown.
