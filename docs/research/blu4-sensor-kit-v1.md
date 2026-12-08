@@ -32,6 +32,24 @@ Half an interval is the cadence because it is what lets a map call a sensor blin
 live sensor, a little late, still has half an interval to spare. **design**, implemented and **measured** in
 AETHER-PREDATOR-M tests
 
+### Two more senders of the same record
+
+Added 7 December 2026. Neither is a new record type, and neither changes a byte of the contract.
+
+- **The web pack's edge sensor** signs the heartbeat every cycle, whether or not a request arrived. Its checks: the
+  access log is there, it can be read, the sensor's read position is keeping up with the file, and the web server's
+  master process is running. A site with no traffic is then live, and a sensor that cannot do its job says which
+  check failed. Before this, an edge sensor with nothing to report said nothing, and a quiet site looked the same as
+  a dead sensor.
+- **A sensor whose spool is full.** A host keeps what it has signed until its receiver confirms holding it, up to a
+  fixed size. A sensor that reaches that size signs one heartbeat, `firing`, with `observation_id` `spool-stopped`,
+  and spools nothing more until the receiver has confirmed enough. When it spools again it signs one heartbeat,
+  `quiet`, `spool-resumed`. Its private facts are `blu4.spool-health-facts/v1`: sensor, asset, the bytes held, the
+  size limit, how many observations were not spooled, and one check, `spool_room`. It keeps its chain going while
+  stopped, so what it did not spool reaches the receiver as a gap in the chain, and the map shows that span blind.
+  Nothing is dropped without a record of it. A sensor that signs its own chain in another program (the AntiFlock
+  route agent) gets no such record from the host; its plane goes blind.
+
 ## A new plane
 
 The contract names four planes: `edge`, `host`, `route`, `app`. The kit refuses any other. If a new environment
@@ -55,6 +73,15 @@ Each asset has one cell per plane:
 | `uncovered` | no sensor of that plane has ever reported about the asset in these inputs |
 
 Any verified observation counts as a report, heartbeat or not. There is no `quiet` cell: a dead sensor is `blind`.
+
+A `live` cell carries one more member, `quiet` (added 7 December 2026). It is true when the only reports in the last
+interval were heartbeats: the sensor checked itself, can do its job, and nothing happened. The cell's state is still
+`live` and it counts as live. A cell that is not `live` is never `quiet`. Each sensor's `last_health` also carries the
+heartbeat's `facts_digest`, so a host that holds the facts can show which check failed, and only when its facts file
+is the one that digest names.
+
+The Markdown page says the same in words under the table, one line per group: live, live and quiet, not live
+because the sensor says it cannot do its job, blind, and uncovered.
 
 The map also lists refused observations by reason, enrolled sensors that never reported, and how many verified
 observations name a host that is not on the asset list.
@@ -84,6 +111,9 @@ Runs that are void, unsigned, or whose timeline does not match are listed and sk
 | Kit output accepted by both `predator-verify blu4` shells | **measured** in a development container (12 objects from two kit sensors) |
 | A killed sensor shown blind within one interval | **measured** in a development container: 15 kills, at most 595 ms at a 600 ms interval and 1,993 ms at 2,000 ms |
 | AntiFlock L0 agent heartbeat | **measured** in a development container: its spool verifies in both `predator-verify blu4` shells and the map reads it (`degraded`, then `blind`); the agent loop wiring compiles and passes `go vet`, but has not run on an enrolled host |
+| Edge heartbeat on a site with no traffic; log rotation followed; web server stopped | **measured** in a development container against a real NGINX; **built-not-run** on a real host |
+| Spool stop and resume heartbeats, and the gap between them shown blind | **measured** in AETHER-PREDATOR-M tests, in a development container; **built-not-run** on a real host |
+| The `quiet` member and the page's words | **measured** in AETHER-PREDATOR-M tests |
 | A map of a real enrolled host or a range run on a guest | **design**: no guest run exists yet |
 
 AI assistance: Claude (Anthropic) drafted this page from the Lane 51 brief and the contract v1 page.
