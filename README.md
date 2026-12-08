@@ -770,7 +770,7 @@ Sensors send their observations to the receiver over mutual TLS. The receiver ac
 - **What mattered in a decision.** A replay comparison answers one question about one decision: would the rule have reached the same result without this report? It reproduces the recorded decision first, and says "Replay unavailable" if it cannot.
 - **One sealed file per incident.** When a response ends, the receiver puts every record of it in one bundle: what was seen, each step's apply, confirm and undo, and the permissions it acted under. The verifier prints it as a timeline and lists what was still in force at the close. A bundle holds names, digests, counts and times. It never holds an address or a key.
 
-[Why view and operator answers](docs/research/blu4-why-v1.md) · [Replay recording format](docs/research/blu4-replay-recording-v1.md) · [Replay comparison](docs/research/blu4-replay-comparison-v1.md) · [Incident bundle](docs/research/blu4-incident-bundle-v1.md)
+[Why view and operator answers](docs/research/blu4-why-v1.md) · [Replay recording format](docs/research/blu4-replay-recording-v1.md) · [Replay comparison](docs/research/blu4-replay-comparison-v1.md) · [Incident bundle](docs/research/blu4-incident-bundle-v1.md) · [Decision outcomes](docs/research/blu4-decision-outcome-v1.md)
 
 <a id="blu4-console"></a>
 
