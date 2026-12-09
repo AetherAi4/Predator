@@ -1,0 +1,40 @@
+{
+ "bundle-web-01": {
+  "expect": 0,
+  "files": "bundles/web-01.json"
+ },
+ "bundle-web-01-altered-binding": {
+  "expect": 1,
+  "files": "bundles/web-01-altered-binding.json",
+  "why": "a rule binding's rule digest changed after sealing"
+ },
+ "group-answer-before-decision": {
+  "expect": 1,
+  "files": "chain.txt without the two answers, then refusals/group-answer-before-decision.json",
+  "why": "dated before the last decision it names"
+ },
+ "group-answer-by-receiver": {
+  "expect": 1,
+  "files": "chain.txt without the two answers, then refusals/group-answer-by-receiver.json",
+  "why": "signed by the receiver, which may not answer"
+ },
+ "group-answer-other-version": {
+  "expect": 1,
+  "files": "chain.txt without the two answers, then refusals/group-answer-other-version.json",
+  "why": "names a rule version the group was not shown with, so the group does not recompute"
+ },
+ "group-answer-stranger": {
+  "expect": 1,
+  "files": "chain.txt without the two answers, then refusals/group-answer-stranger.json",
+  "why": "names a web-02 decision in web-01's group: it was not shown there"
+ },
+ "group-answer-unsorted": {
+  "expect": 1,
+  "files": "chain.txt without the two answers, then refusals/group-answer-unsorted.json",
+  "why": "decisions not in ascending order"
+ },
+ "valid": {
+  "expect": 0,
+  "files": "chain.txt"
+ }
+}

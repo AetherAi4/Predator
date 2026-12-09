@@ -1,0 +1,74 @@
+Trusted BLU4 file tools/blu4-answer-queue-vectors/trust.json (5 keys)
+tools/blu4-answer-queue-vectors/chain/01-observation-edge-web-01-firing.json PASS | blu4.observation/v1 | ed25519 | sensor fixture-queue-edge-01 | sha256:dc38cf952e5ea89336c59a5db924ca9c381278b5f7b49177a3fbebd7d8873807
+tools/blu4-answer-queue-vectors/chain/02-observation-host-web-01-firing.json PASS | blu4.observation/v1 | ed25519 | sensor fixture-queue-host-01 | sha256:89667d3d0ed61e6c60377cd04e4221fe42452efdd99dfd1e298b46a2680c5a30
+tools/blu4-answer-queue-vectors/chain/03-would-hold-web-01.json PASS | blu4.would-hold/v1 | ed25519 | receiver fixture-queue-rx-01 | sha256:91d3ed7a14f722b4e5bd612c1e43a58ee29549b7dea6b413d8f4302fec21c66c
+tools/blu4-answer-queue-vectors/chain/04-observation-edge-web-01-firing.json PASS | blu4.observation/v1 | ed25519 | sensor fixture-queue-edge-01 | sha256:5882c722296d976dfe9e4d0f7845319de64988aad23ee92a13ee87ec10ed0e7f
+tools/blu4-answer-queue-vectors/chain/05-observation-host-web-01-firing.json PASS | blu4.observation/v1 | ed25519 | sensor fixture-queue-host-01 | sha256:7877674c8102fd66bd5300efdb1636a83dcf68f60ee5fa9d222df406105795cb
+tools/blu4-answer-queue-vectors/chain/06-would-hold-web-01.json PASS | blu4.would-hold/v1 | ed25519 | receiver fixture-queue-rx-01 | sha256:604ed13d5633c8eaae47c65a7f498fa31baa93acca92350c8870206888fd6c82
+tools/blu4-answer-queue-vectors/chain/07-observation-edge-web-01-firing.json PASS | blu4.observation/v1 | ed25519 | sensor fixture-queue-edge-01 | sha256:91ff94989c9e0514be54aa331c80a6be80a427731f56c5e0b95a13448784b829
+tools/blu4-answer-queue-vectors/chain/08-observation-host-web-01-firing.json PASS | blu4.observation/v1 | ed25519 | sensor fixture-queue-host-01 | sha256:47cd82f385949aebb15cc2caa4da96f708e3d0979997403c552fd892f5e710fc
+tools/blu4-answer-queue-vectors/chain/09-would-hold-web-01.json PASS | blu4.would-hold/v1 | ed25519 | receiver fixture-queue-rx-01 | sha256:7299b498d8460b7359fabd47c719eb264aa609b117d85b67836c6101a6889617
+tools/blu4-answer-queue-vectors/chain/10-observation-edge-web-02-firing.json PASS | blu4.observation/v1 | ed25519 | sensor fixture-queue-edge-01 | sha256:659a9e9c0d0b605a0fb558bd230c3670dacbeb3e96b01625e904215bed1b3194
+tools/blu4-answer-queue-vectors/chain/11-observation-host-web-02-firing.json PASS | blu4.observation/v1 | ed25519 | sensor fixture-queue-host-01 | sha256:491fb25a42e1d41e88538238fdbf8b41cea2da293130e68dfe6a75c3d977794c
+tools/blu4-answer-queue-vectors/chain/12-would-hold-web-02.json PASS | blu4.would-hold/v1 | ed25519 | receiver fixture-queue-rx-01 | sha256:1ec4c684acb52a53ee65aa3ef49bf574eb41edf9a4c8e83eef0fd10fd3d0f3c4
+tools/blu4-answer-queue-vectors/chain/13-observation-edge-web-01-quiet.json PASS | blu4.observation/v1 | ed25519 | sensor fixture-queue-edge-01 | sha256:3644e61bd20f0c4f92866acbecde42f29c8a18ed2fb0c45b878475778324c5bd
+tools/blu4-answer-queue-vectors/chain/14-observation-host-web-01-quiet.json PASS | blu4.observation/v1 | ed25519 | sensor fixture-queue-host-01 | sha256:9d68c556e31bef4321c1b26d44ca938a0c9443f1c3a379f49fd9e223500cb43d
+tools/blu4-answer-queue-vectors/chain/15-observation-edge-web-02-quiet.json PASS | blu4.observation/v1 | ed25519 | sensor fixture-queue-edge-01 | sha256:21fca040b6c4d6ccb592d1514e22a9603a082f2f69ccc33eb19a31ec8d96d069
+tools/blu4-answer-queue-vectors/chain/16-observation-host-web-02-quiet.json PASS | blu4.observation/v1 | ed25519 | sensor fixture-queue-host-01 | sha256:54c2abfc6138d1a0427af2ab91f9749a15dd5103accae9c51543e09b9069d803
+tools/blu4-answer-queue-vectors/chain/17-group-answer-web01-agree.json PASS | blu4.group-answer/v1 | ed25519 | operator fixture-queue-operator-01 | sha256:69b75fba117123ea49c42d9147fa35daa5dbf360b136cdb92cf1ea346ca39a09
+tools/blu4-answer-queue-vectors/chain/18-group-answer-web02-disagree.json PASS | blu4.group-answer/v1 | ed25519 | operator fixture-queue-operator-02 | sha256:6c53ffecb78d0cbc55bd2a6bce38993daf93ff32947d956a447b5c999e0d1f6f
+
+Decision 1 of 4 | would-hold | sha256:91d3ed7a14f722b4e5bd612c1e43a58ee29549b7dea6b413d8f4302fec21c66c
+  Receiver fixture-queue-rx-01 would have held host web-01 for rule edge.tempo (incident inc-web-01) at 2026-12-04T00:00:00.000Z.
+  Evidence: 2 observations from 2 planes (edge, host)
+    edge | fixture-queue-edge-01 | firing | 2026-12-03T23:59:58.000Z | 2.000 s before | sha256:dc38cf952e5ea89336c59a5db924ca9c381278b5f7b49177a3fbebd7d8873807
+    host | fixture-queue-host-01 | firing | 2026-12-03T23:59:59.000Z | 1.000 s before | sha256:89667d3d0ed61e6c60377cd04e4221fe42452efdd99dfd1e298b46a2680c5a30 | trigger
+  Not cited, same host and rule, up to the decision: none
+  Withdrawn later by the same sensor: 2
+    edge | fixture-queue-edge-01 | quiet | 2026-12-04T00:04:00.000Z | 240.000 s after | sha256:3644e61bd20f0c4f92866acbecde42f29c8a18ed2fb0c45b878475778324c5bd | withdrew after the decision
+    host | fixture-queue-host-01 | quiet | 2026-12-04T00:04:01.000Z | 241.000 s after | sha256:9d68c556e31bef4321c1b26d44ca938a0c9443f1c3a379f49fd9e223500cb43d | withdrew after the decision
+  Operator answers: 1
+    agree | fixture-queue-operator-01 | 2026-12-04T00:14:00.000Z | 840.000 s after | sha256:69b75fba117123ea49c42d9147fa35daa5dbf360b136cdb92cf1ea346ca39a09 | standing | group of 3
+  Operator verdict: agree
+
+Decision 2 of 4 | would-hold | sha256:604ed13d5633c8eaae47c65a7f498fa31baa93acca92350c8870206888fd6c82
+  Receiver fixture-queue-rx-01 would have held host web-01 for rule edge.tempo (incident inc-web-01) at 2026-12-04T00:01:00.000Z.
+  Evidence: 2 observations from 2 planes (edge, host)
+    edge | fixture-queue-edge-01 | firing | 2026-12-04T00:00:58.000Z | 2.000 s before | sha256:5882c722296d976dfe9e4d0f7845319de64988aad23ee92a13ee87ec10ed0e7f
+    host | fixture-queue-host-01 | firing | 2026-12-04T00:00:59.000Z | 1.000 s before | sha256:7877674c8102fd66bd5300efdb1636a83dcf68f60ee5fa9d222df406105795cb | trigger
+  Not cited, same host and rule, up to the decision: none
+  Withdrawn later by the same sensor: 2
+    edge | fixture-queue-edge-01 | quiet | 2026-12-04T00:04:00.000Z | 180.000 s after | sha256:3644e61bd20f0c4f92866acbecde42f29c8a18ed2fb0c45b878475778324c5bd | withdrew after the decision
+    host | fixture-queue-host-01 | quiet | 2026-12-04T00:04:01.000Z | 181.000 s after | sha256:9d68c556e31bef4321c1b26d44ca938a0c9443f1c3a379f49fd9e223500cb43d | withdrew after the decision
+  Operator answers: 1
+    agree | fixture-queue-operator-01 | 2026-12-04T00:14:00.000Z | 780.000 s after | sha256:69b75fba117123ea49c42d9147fa35daa5dbf360b136cdb92cf1ea346ca39a09 | standing | group of 3
+  Operator verdict: agree
+
+Decision 3 of 4 | would-hold | sha256:7299b498d8460b7359fabd47c719eb264aa609b117d85b67836c6101a6889617
+  Receiver fixture-queue-rx-01 would have held host web-01 for rule edge.tempo (incident inc-web-01) at 2026-12-04T00:02:00.000Z.
+  Evidence: 2 observations from 2 planes (edge, host)
+    edge | fixture-queue-edge-01 | firing | 2026-12-04T00:01:58.000Z | 2.000 s before | sha256:91ff94989c9e0514be54aa331c80a6be80a427731f56c5e0b95a13448784b829
+    host | fixture-queue-host-01 | firing | 2026-12-04T00:01:59.000Z | 1.000 s before | sha256:47cd82f385949aebb15cc2caa4da96f708e3d0979997403c552fd892f5e710fc | trigger
+  Not cited, same host and rule, up to the decision: none
+  Withdrawn later by the same sensor: 2
+    edge | fixture-queue-edge-01 | quiet | 2026-12-04T00:04:00.000Z | 120.000 s after | sha256:3644e61bd20f0c4f92866acbecde42f29c8a18ed2fb0c45b878475778324c5bd | withdrew after the decision
+    host | fixture-queue-host-01 | quiet | 2026-12-04T00:04:01.000Z | 121.000 s after | sha256:9d68c556e31bef4321c1b26d44ca938a0c9443f1c3a379f49fd9e223500cb43d | withdrew after the decision
+  Operator answers: 1
+    agree | fixture-queue-operator-01 | 2026-12-04T00:14:00.000Z | 720.000 s after | sha256:69b75fba117123ea49c42d9147fa35daa5dbf360b136cdb92cf1ea346ca39a09 | standing | group of 3
+  Operator verdict: agree
+
+Decision 4 of 4 | would-hold | sha256:1ec4c684acb52a53ee65aa3ef49bf574eb41edf9a4c8e83eef0fd10fd3d0f3c4
+  Receiver fixture-queue-rx-01 would have held host web-02 for rule edge.tempo (incident inc-web-02) at 2026-12-04T00:00:30.000Z.
+  Evidence: 2 observations from 2 planes (edge, host)
+    edge | fixture-queue-edge-01 | firing | 2026-12-04T00:00:28.000Z | 2.000 s before | sha256:659a9e9c0d0b605a0fb558bd230c3670dacbeb3e96b01625e904215bed1b3194
+    host | fixture-queue-host-01 | firing | 2026-12-04T00:00:29.000Z | 1.000 s before | sha256:491fb25a42e1d41e88538238fdbf8b41cea2da293130e68dfe6a75c3d977794c | trigger
+  Not cited, same host and rule, up to the decision: none
+  Withdrawn later by the same sensor: 2
+    edge | fixture-queue-edge-01 | quiet | 2026-12-04T00:04:00.000Z | 210.000 s after | sha256:21fca040b6c4d6ccb592d1514e22a9603a082f2f69ccc33eb19a31ec8d96d069 | withdrew after the decision
+    host | fixture-queue-host-01 | quiet | 2026-12-04T00:04:01.000Z | 211.000 s after | sha256:54c2abfc6138d1a0427af2ab91f9749a15dd5103accae9c51543e09b9069d803 | withdrew after the decision
+  Operator answers: 1
+    disagree | fixture-queue-operator-02 | 2026-12-04T00:14:00.000Z | 810.000 s after | sha256:6c53ffecb78d0cbc55bd2a6bce38993daf93ff32947d956a447b5c999e0d1f6f | standing | group of 1
+  Operator verdict: disagree
+
+Decisions 4 | with an operator answer 4 | agree 3 | disagree 1 | split 0
+Verdict PASS (why view rebuilt from verified objects only; it explains the records, not whether the traffic was an attack)

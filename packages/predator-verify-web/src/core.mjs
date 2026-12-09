@@ -458,6 +458,12 @@ const LRES = 'blu4.ladder-resume/v1';
 const SET_BY = ['owner', 'breaker', 'operator'];
 const MAX_IN_FORCE = 256;
 const SENSOR_STOP_RULE = 'blu4.sensor-stop';
+// Operator answers (docs/research/blu4-why-v1.md) and group answers (docs/research/blu4-answer-queue-v1.md).
+// The page checks them as the other shells do; it has no why view.
+const ANS = 'blu4.answer/v1';
+const GANS = 'blu4.group-answer/v1';
+const ANSWER_GROUP = 'blu4.answer-group/v1';
+const GROUP_MAX = 256;
 const BLU4_LIMIT = 32768;
 const BLU4_ID = /^[A-Za-z0-9][A-Za-z0-9._:/@-]{0,127}$/;
 const BLU4_PAIR_DOMAIN = utf8('blu4.key-pair/v1\0');
@@ -485,12 +491,17 @@ const BLU4_FIELDS = {
     'evidence', 'effect_id', 'from_state', 'to_state', 'at_ms'],
   [LSTOP]: [...COMMON, 'stop', 'set_by', 'by', 'by_key_fingerprint', 'limit', 'breach', 'in_force', 'at_ms'],
   [LRES]: [...COMMON, 'owner_resume', 'issuer', 'issuer_key_fingerprint', 'lifts', 'in_force', 'at_ms'],
+  [ANS]: [...COMMON, 'incident_id', 'host_id', 'rule_id', 'answer', 'at_ms'],
+  [GANS]: ['schema', 'signer', 'signer_key_fingerprint', 'generation', 'group', 'rule_id', 'rule_digest', 'decisions',
+    'answer', 'at_ms'],
 };
 export const BLU4_SCHEMAS = Object.keys(BLU4_FIELDS);
 const BLU4_ROLE = { [OBS]: 'sensor', [HOLD]: 'receiver', [WOULD]: 'receiver', [CAP]: 'owner',
-  [ACT]: 'receiver', [REC]: 'receiver', [LSTOP]: 'receiver', [LRES]: 'receiver' };
+  [ACT]: 'receiver', [REC]: 'receiver', [ANS]: 'operator', [GANS]: 'operator', [LSTOP]: 'receiver',
+  [LRES]: 'receiver' };
 const BLU4_PARENTS = { [OBS]: [OBS], [HOLD]: [OBS], [WOULD]: [OBS], [CAP]: [CAP], [ACT]: [HOLD, REC],
-  [REC]: [ACT], [LSTOP]: [LSTOP, LRES], [LRES]: [LSTOP] };
+  [REC]: [ACT], [ANS]: [HOLD, WOULD], [LSTOP]: [LSTOP, LRES], [LRES]: [LSTOP] };
+const CONTRACT_KINDS = [OBS, HOLD, WOULD, CAP, ACT, REC];
 const BLU4_PASS = 'Verdict PASS (BLU4: signatures, parents, generations and capability scope verify under the trusted keys)';
 
 const isId = v => typeof v === 'string' && BLU4_ID.test(v);
@@ -545,7 +556,7 @@ export async function loadBlu4Trust(path, cwd, fs) {
   const byId = new Map();
   for (const entry of doc.keys) {
     if (!sameMembers(entry, ['id', 'role', 'plane', 'public_keys', 'key_fingerprint']) || !isId(entry.id) ||
-        !['owner', 'receiver', 'sensor'].includes(entry.role) ||
+        !['owner', 'receiver', 'sensor', 'operator'].includes(entry.role) ||
         (entry.role === 'sensor' ? !BLU4_PLANES.includes(entry.plane) : entry.plane !== null)) {
       refuse('invalid trust key entry');
     }
@@ -573,9 +584,22 @@ function checkBlu4Statement(s) {
   const signerKey = s.schema === CAP ? 'issuer' : 'signer';
   if (!isId(s[signerKey])) bad(signerKey);
   if (!isDigest(s[signerKey + '_key_fingerprint'])) bad(signerKey + '_key_fingerprint');
-  if (!isDigestOrNull(s.parent)) bad('parent');
+  if (s.schema !== GANS && !isDigestOrNull(s.parent)) bad('parent');
   if (!isGeneration(s.generation)) bad('generation');
-  if (s.schema === OBS) {
+  if (s.schema === GANS) {
+    if (!isId(s.rule_id)) bad('rule_id');
+    if (!isDigest(s.group)) bad('group');
+    if (!isDigestOrNull(s.rule_digest)) bad('rule_digest');
+    const d = s.decisions;
+    if (!Array.isArray(d) || d.length < 1 || d.length > GROUP_MAX || !d.every(isDigest) ||
+        !d.every((x, i) => i === 0 || d[i - 1] < x)) bad('decisions');
+    if (!['agree', 'disagree'].includes(s.answer)) bad('answer');
+    if (!isTime(s.at_ms)) bad('at_ms');
+  } else if (s.schema === ANS) {
+    for (const m of ['incident_id', 'host_id', 'rule_id']) if (!isId(s[m])) bad(m);
+    if (!['agree', 'disagree'].includes(s.answer)) bad('answer');
+    if (!isTime(s.at_ms)) bad('at_ms');
+  } else if (s.schema === OBS) {
     for (const m of ['observation_id', 'host_id', 'rule_id']) if (!isId(s[m])) bad(m);
     if (!BLU4_PLANES.includes(s.plane)) bad('plane');
     if (!['firing', 'quiet', 'healthy'].includes(s.state)) bad('state');
@@ -705,11 +729,39 @@ function capabilityAt(cap, at, label) {
   if (at >= cap.expires_at_ms) refuse('capability expired before the ' + label + ' time');
 }
 
+// The group a decision is shown in: its rule, rule version and the facts its cited observations carry.
+export async function answerGroupKey(ruleId, ruleDigest, observations) {
+  const facts = observations.map(o => ({ plane: o.plane, state: o.state, facts_digest: o.facts_digest }))
+    .sort((a, b) => (a.plane < b.plane ? -1 : a.plane > b.plane ? 1 : a.state < b.state ? -1 : a.state > b.state ? 1
+      : a.facts_digest < b.facts_digest ? -1 : a.facts_digest > b.facts_digest ? 1 : 0));
+  const group = { schema: ANSWER_GROUP, rule_id: ruleId, rule_digest: ruleDigest, facts };
+  return 'sha256:' + await sha256hex(utf8(canonicalJson(group)));
+}
+
+// Every decision a group answer names is an earlier hold or would-hold in its group. The group is
+// recomputed from each decision, so an answer naming a decision it was not shown is refused.
+async function checkGroupAnswerLinks(s, seen) {
+  for (const d of s.decisions) {
+    const decision = seen.get(d);
+    if (!decision || (decision.schema !== HOLD && decision.schema !== WOULD)) {
+      refuse('group answer names a decision that is not an earlier hold or would-hold in this run');
+    }
+    const p = decision.statement;
+    if (p.rule_id !== s.rule_id) refuse('group answer names a decision for another rule');
+    if (s.generation <= p.generation) refuse('generation does not rise above a decision it answers');
+    if (s.at_ms < p.at_ms) refuse('group answer is dated before a decision it answers');
+    const cited = p.evidence.map(e => seen.get(e).statement);
+    if (await answerGroupKey(s.rule_id, s.rule_digest, cited) !== s.group) {
+      refuse('group answer names a decision it was not shown (its rule or cited facts differ from the group)');
+    }
+  }
+}
+
 function checkBlu4Links(r, seen) {
   const s = r.statement;
   if (seen.has(r.digest)) refuse('object appears twice in this run');
   if (s.parent === null) {
-    if (s.schema === HOLD || s.schema === WOULD || s.schema === REC || s.schema === LRES ||
+    if (s.schema === HOLD || s.schema === WOULD || s.schema === REC || s.schema === LRES || s.schema === ANS ||
         (s.schema === ACT && s.trigger !== 'operator')) {
       refuse('a root is not allowed for ' + s.schema);
     }
@@ -725,6 +777,12 @@ function checkBlu4Links(r, seen) {
     if (s.schema === ACT || s.schema === REC) {
       if (parent.signer !== r.signer) refuse('parent has a different signer');
       if (p.incident_id !== s.incident_id) refuse('parent has a different incident_id');
+    }
+    if (s.schema === ANS) {
+      if (p.incident_id !== s.incident_id || p.host_id !== s.host_id || p.rule_id !== s.rule_id) {
+        refuse('answer names another incident, host or rule than its decision');
+      }
+      if (s.at_ms < p.at_ms) refuse('answer is dated before its decision');
     }
   }
   if (s.schema === HOLD || s.schema === WOULD) {
@@ -795,7 +853,12 @@ async function cmdBlu4(opts, cwd, fs) {
       const bytes = fs.read(resolvePath(cwd, name));
       if (bytes === null) refuse('cannot read file');
       const r = await verifyBlu4Bytes(bytes, trust);
-      checkBlu4Links(r, seen);
+      if (r.schema === GANS) {
+        if (seen.has(r.digest)) refuse('object appears twice in this run');
+        await checkGroupAnswerLinks(r.statement, seen);
+      } else {
+        checkBlu4Links(r, seen);
+      }
       seen.set(r.digest, r);
       order.push(r);
       const note = r.schema === OBS && r.statement.rule_id === SENSOR_STOP_RULE ? ' | sensor stopped cleanly' : '';
@@ -808,7 +871,7 @@ async function cmdBlu4(opts, cwd, fs) {
       return { code: 1, out };
     }
   }
-  const parents = new Set(order.map(r => r.statement.parent));
+  const parents = new Set(order.map(r => r.statement.parent ?? null));
   out.push('Heads ' + order.filter(r => !parents.has(r.digest)).map(r => r.digest).join(' '));
   out.push(BLU4_PASS);
   return { code: 0, out };
@@ -979,6 +1042,10 @@ const PROBE = 'blu4.serving-probe/v1';
 const PROBE_FIELDS = ['kind', 'probe_id', 'host', 'profile_digest', 'measured_ms', 'health_status', 'denied_status',
   'denied_body_sha256'];
 const JUMP = 'scrambler.jump-result/v1';
+// Lane 115 (docs/research/blu4-answer-queue-v1.md): the rule digest beside the rule name. v2 bundles only.
+const RULE_BINDING = 'blu4.rule-binding/v1';
+const RULE_BINDING_FIELDS = ['kind', 'receiver_id', 'host', 'decision', 'rule_id', 'rule_digest', 'source', 'standing',
+  'at_ms'];
 const INCIDENT_LIMIT = 8388608;
 const INCIDENT_MAX_ITEMS = 4096;
 const SOURCE_REF = /^ref:[0-9a-f]{32}$/;
@@ -1217,6 +1284,24 @@ const costClass = (name, now, before) => name + ' ' + now.requests_served + ' se
   ' failed, p50 ' + now.latency_p50_ms + ' ms (was ' + before.latency_p50_ms + '), p95 ' + now.latency_p95_ms +
   ' ms (was ' + before.latency_p95_ms + ')';
 
+async function checkRuleBinding(item, trust, seal) {
+  const b = item.body;
+  if (!sameMembers(b, RULE_BINDING_FIELDS) || seal === null || b.receiver_id !== seal.signer ||
+      b.host !== seal.host_id || !isDigest(b.decision) || !isId(b.rule_id) || !isDigest(b.rule_digest) ||
+      !['decision-binding', 'standing-capability'].includes(b.source) ||
+      (b.source === 'decision-binding' ? b.standing !== null : !isDigest(b.standing)) || !isTime(b.at_ms)) {
+    refuse('rule binding has an invalid member');
+  }
+  if (typeof item.signature !== 'string' || !B64STD.test(item.signature)) {
+    refuse('invalid base64 or length for Ed25519 signature');
+  }
+  const key = trusted(trust, b.receiver_id, 'receiver');
+  const sig = b64decode(item.signature, B64);
+  if (!scalarBelowOrder(sig.subarray(32)) || !await ed25519Verify(key.ed, utf8(canonicalJson(b)), sig)) {
+    refuse('Ed25519 signature does not verify');
+  }
+}
+
 function checkProbe(item) {
   const b = item.body;
   if (!(sameMembers(b, PROBE_FIELDS) && isId(b.probe_id) && isId(b.host) && isDigest(b.profile_digest) &&
@@ -1332,6 +1417,10 @@ function incidentText(e, byDigest, present) {
     }
     return [b.step + ' ' + b.phase, b.at_ms, text + ' (' + b.reason + ')'];
   }
+  if (kind === RULE_BINDING) {
+    return ['rule version', s.at_ms, 'rule ' + s.rule_id + ' was version ' + s.rule_digest + ' for decision ' +
+      s.decision + ' (from the ' + s.source.replaceAll('-', ' ') + ')'];
+  }
   if (kind === PROBE) {
     const serving = s.health_status >= 200 && s.health_status < 400 && s.denied_status === 503;
     return ['safe-mode confirm', s.measured_ms, 'probe ' + s.probe_id + ' saw ' + s.host +
@@ -1437,7 +1526,7 @@ export async function incidentLines(bundle, trust, name) {
       if (!isAsciiTree(item)) refuse('record text must be ASCII');
       if (counts.get(digest) > 1) refuse('appears twice in this bundle');
       const k = e.kind;
-      if (hasOwn(BLU4_FIELDS, k) && k !== LSTOP && k !== LRES) {
+      if (CONTRACT_KINDS.includes(k)) {
         const r = await verifyBlu4Bytes(utf8(canonicalJson(item)), trust);
         // An observation whose parent is not in this bundle carries on its sensor's chain from
         // before the episode; one whose parent is in the bundle must link to it as usual.
@@ -1476,7 +1565,10 @@ export async function incidentLines(bundle, trust, name) {
       const sig = b64decode(item.signature, B64);
       if (!scalarBelowOrder(sig.subarray(32)) || !await ed25519Verify(key.ed, utf8(canonicalJson(b)), sig)) refuse('Ed25519 signature does not verify');
       e.data = b;
-    } else if (k === PROBE) {
+    } else if (k === RULE_BINDING && extended) {
+        await checkRuleBinding(item, trust, seal);
+        e.data = item.body;
+      } else if (k === PROBE) {
         checkProbe(item);
         if (seal === null) refuse('sealed only, and the seal does not verify');
         e.data = item.body;
@@ -1508,6 +1600,7 @@ export async function incidentLines(bundle, trust, name) {
   const jumps = new Set(okOf(JUMP).map(e => e.citedAs));
   const observations = new Set(okOf(OBS).map(e => e.digest));
   const stopRecords = new Set(okOf(LSTOP).map(e => e.digest));
+  const verifiedByDigest = new Map(entries.filter(e => e.ok).map(e => [e.digest, e]));
   for (const e of entries) {
     if (!e.ok) continue;
     try {
@@ -1542,6 +1635,22 @@ export async function incidentLines(bundle, trust, name) {
         if ((seal !== null && c.host_id !== seal.host_id) || c.host_id !== a.data.host ||
             c.effect_id !== a.data.effect_id || c.step !== a.data.step || c.window_from_ms !== a.data.at_ms) {
           refuse('does not match the effect it cites');
+        }
+      }
+      if (e.kind === RULE_BINDING) {
+        const b = e.data;
+        const d = verifiedByDigest.get(b.decision);
+        if (!d || d.index > e.index || !(d.kind === HOLD || d.kind === WOULD ||
+            (d.kind === STEP && ['apply', 'would-hold'].includes(d.data.phase)))) {
+          refuse('names no earlier verified decision in this bundle');
+        }
+        const [host, rule] = d.kind === STEP ? [d.data.host, d.data.rule_id] : [d.data.host_id, d.data.rule_id];
+        if (host !== b.host || rule !== b.rule_id) refuse('names a decision for another host or rule');
+        if (b.source === 'standing-capability') {
+          const g = standing.get(b.standing);
+          if (!g || !g.rules.some(r => r.rule_id === b.rule_id && r.rule_digest === b.rule_digest)) {
+            refuse('cites a standing capability that does not list this rule version');
+          }
         }
       }
     } catch (error) {

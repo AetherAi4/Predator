@@ -1,0 +1,250 @@
+{
+ "items": [
+  {
+   "signatures": {
+    "Ed25519": "kDvPwzTC9cwR6Ml9rQ4BB6ikNd1dRLMFLBja7PtENsUr_1sWaDI2lsQda11GjGcCn13eaCm8ifWMUiwv4sQ8Aw"
+   },
+   "statement": {
+    "at_ms": 1796342398000,
+    "facts_digest": "sha256:a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+    "generation": 1,
+    "host_id": "web-01",
+    "observation_id": "obs-1",
+    "parent": null,
+    "plane": "edge",
+    "rule_id": "edge.tempo",
+    "schema": "blu4.observation/v1",
+    "signer": "fixture-queue-edge-01",
+    "signer_key_fingerprint": "sha256:fb159390f53e64daacb3f40b7ae95dbf63b0e2c263100f545c7f6c7a78e69de8",
+    "state": "firing"
+   }
+  },
+  {
+   "signatures": {
+    "Ed25519": "kJDUWK6nGL1h6YjT1t0nOK6eMQREhUF7n40R-6ejHmkv2GiEbMBXPo67K4aYTSpQqEl_H6A1k5zMBzBkK8BOCw"
+   },
+   "statement": {
+    "at_ms": 1796342399000,
+    "facts_digest": "sha256:a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2",
+    "generation": 2,
+    "host_id": "web-01",
+    "observation_id": "obs-2",
+    "parent": null,
+    "plane": "host",
+    "rule_id": "edge.tempo",
+    "schema": "blu4.observation/v1",
+    "signer": "fixture-queue-host-01",
+    "signer_key_fingerprint": "sha256:1ff24ba652c4422c58ca03968d6451857754082de5d60f674ba6b7458ab6d33c",
+    "state": "firing"
+   }
+  },
+  {
+   "signatures": {
+    "Ed25519": "mVn4Vt0uKQMFPpIqoOTZyl6fJOa9MS28xjvUpHPMHHqqEW0vd1IN4eJIujYGE0iBdOXW4zRx7FJjFkb1a9CLBA"
+   },
+   "statement": {
+    "at_ms": 1796342400000,
+    "evidence": [
+     "sha256:89667d3d0ed61e6c60377cd04e4221fe42452efdd99dfd1e298b46a2680c5a30",
+     "sha256:dc38cf952e5ea89336c59a5db924ca9c381278b5f7b49177a3fbebd7d8873807"
+    ],
+    "generation": 3,
+    "host_id": "web-01",
+    "incident_id": "inc-web-01",
+    "parent": "sha256:89667d3d0ed61e6c60377cd04e4221fe42452efdd99dfd1e298b46a2680c5a30",
+    "rule_id": "edge.tempo",
+    "schema": "blu4.would-hold/v1",
+    "signer": "fixture-queue-rx-01",
+    "signer_key_fingerprint": "sha256:b54c4952a57715667ea8518fb28fba59082014f1bf0ec7b9eb7ca63ccfac984e"
+   }
+  },
+  {
+   "body": {
+    "at_ms": 1796342400000,
+    "decision": "sha256:91d3ed7a14f722b4e5bd612c1e43a58ee29549b7dea6b413d8f4302fec21c66c",
+    "host": "web-01",
+    "kind": "blu4.rule-binding/v1",
+    "receiver_id": "fixture-queue-rx-01",
+    "rule_digest": "sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+    "rule_id": "edge.tempo",
+    "source": "decision-binding",
+    "standing": null
+   },
+   "signature": "zmCUE+NsLrW+TI+f1hXS+yzQtUdkv2r6j7D7j89gABI8oqoLL0buSMbWbek0FmoSnbyRqY1AruqFj7Wk5/dVAw=="
+  },
+  {
+   "signatures": {
+    "Ed25519": "1mZ1qBafWitHGajSoB1q5G5DbXvi82srtZisSgFWJcR6I5T7a1sM0YfxZw02IazHK4cwgmB3ZhngIDQMj0pLDg"
+   },
+   "statement": {
+    "at_ms": 1796342458000,
+    "facts_digest": "sha256:a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+    "generation": 4,
+    "host_id": "web-01",
+    "observation_id": "obs-4",
+    "parent": "sha256:dc38cf952e5ea89336c59a5db924ca9c381278b5f7b49177a3fbebd7d8873807",
+    "plane": "edge",
+    "rule_id": "edge.tempo",
+    "schema": "blu4.observation/v1",
+    "signer": "fixture-queue-edge-01",
+    "signer_key_fingerprint": "sha256:fb159390f53e64daacb3f40b7ae95dbf63b0e2c263100f545c7f6c7a78e69de8",
+    "state": "firing"
+   }
+  },
+  {
+   "signatures": {
+    "Ed25519": "mtSTMY-sUzkrvGiBAF3Imf8PqXJZLrZ33D0WvPYNxufQswxc8uNTt1gEHAUEaKAzohofT7Iem5NIDM7ny2sQDw"
+   },
+   "statement": {
+    "at_ms": 1796342459000,
+    "facts_digest": "sha256:a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2",
+    "generation": 5,
+    "host_id": "web-01",
+    "observation_id": "obs-5",
+    "parent": "sha256:89667d3d0ed61e6c60377cd04e4221fe42452efdd99dfd1e298b46a2680c5a30",
+    "plane": "host",
+    "rule_id": "edge.tempo",
+    "schema": "blu4.observation/v1",
+    "signer": "fixture-queue-host-01",
+    "signer_key_fingerprint": "sha256:1ff24ba652c4422c58ca03968d6451857754082de5d60f674ba6b7458ab6d33c",
+    "state": "firing"
+   }
+  },
+  {
+   "signatures": {
+    "Ed25519": "9ohDfMb2UHimgGHFPbJS4fVzhXhZHDJq0cPLYe-DWesKeEj_o-WCWxVBPaNSb63a09IdBZgeL0_RaKsQTsD5DQ"
+   },
+   "statement": {
+    "at_ms": 1796342460000,
+    "evidence": [
+     "sha256:5882c722296d976dfe9e4d0f7845319de64988aad23ee92a13ee87ec10ed0e7f",
+     "sha256:7877674c8102fd66bd5300efdb1636a83dcf68f60ee5fa9d222df406105795cb"
+    ],
+    "generation": 6,
+    "host_id": "web-01",
+    "incident_id": "inc-web-01",
+    "parent": "sha256:7877674c8102fd66bd5300efdb1636a83dcf68f60ee5fa9d222df406105795cb",
+    "rule_id": "edge.tempo",
+    "schema": "blu4.would-hold/v1",
+    "signer": "fixture-queue-rx-01",
+    "signer_key_fingerprint": "sha256:b54c4952a57715667ea8518fb28fba59082014f1bf0ec7b9eb7ca63ccfac984e"
+   }
+  },
+  {
+   "body": {
+    "at_ms": 1796342460000,
+    "decision": "sha256:604ed13d5633c8eaae47c65a7f498fa31baa93acca92350c8870206888fd6c82",
+    "host": "web-01",
+    "kind": "blu4.rule-binding/v1",
+    "receiver_id": "fixture-queue-rx-01",
+    "rule_digest": "sha256:89469f0c7b00a6f30991b66b4c14b94e7e190345d2e063a0d339e7e421364982",
+    "rule_id": "edge.tempo",
+    "source": "decision-binding",
+    "standing": null
+   },
+   "signature": "DE2PkrADsPd4QbCJlOBta43WhI5VECtvxQjI9YJxiy1eJTgVnCw6d6NlnjXv+V9QeDQphXXYR5u/+gvH2MwOAA=="
+  },
+  {
+   "signatures": {
+    "Ed25519": "xR_Y9Nt0N6xmNAEGWR5uMmH5hV5fMUXvB8U5uDfiCPH5C-6P5McvzW2HVuPYXGaoUr8AVpb4dHTSRTfIAHGIBg"
+   },
+   "statement": {
+    "at_ms": 1796342518000,
+    "facts_digest": "sha256:a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+    "generation": 7,
+    "host_id": "web-01",
+    "observation_id": "obs-7",
+    "parent": "sha256:5882c722296d976dfe9e4d0f7845319de64988aad23ee92a13ee87ec10ed0e7f",
+    "plane": "edge",
+    "rule_id": "edge.tempo",
+    "schema": "blu4.observation/v1",
+    "signer": "fixture-queue-edge-01",
+    "signer_key_fingerprint": "sha256:fb159390f53e64daacb3f40b7ae95dbf63b0e2c263100f545c7f6c7a78e69de8",
+    "state": "firing"
+   }
+  },
+  {
+   "signatures": {
+    "Ed25519": "aDOXGA5udWBPoNoU7qVBPxjxxx6U7rAWVc4_g_-ot4WEjKtrLqnDFlsFW9EbI3FYkw7SWfT3uieW9qJ3WzQeCA"
+   },
+   "statement": {
+    "at_ms": 1796342519000,
+    "facts_digest": "sha256:a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2",
+    "generation": 8,
+    "host_id": "web-01",
+    "observation_id": "obs-8",
+    "parent": "sha256:7877674c8102fd66bd5300efdb1636a83dcf68f60ee5fa9d222df406105795cb",
+    "plane": "host",
+    "rule_id": "edge.tempo",
+    "schema": "blu4.observation/v1",
+    "signer": "fixture-queue-host-01",
+    "signer_key_fingerprint": "sha256:1ff24ba652c4422c58ca03968d6451857754082de5d60f674ba6b7458ab6d33c",
+    "state": "firing"
+   }
+  },
+  {
+   "signatures": {
+    "Ed25519": "LOdibAeAozxabR5nheL60YHCxkwL7o2ca478RUYKx40sWw8cEYRQVQtuw4sDaZu3PYjiWiEVMT-lEDfA5j8mAw"
+   },
+   "statement": {
+    "at_ms": 1796342520000,
+    "evidence": [
+     "sha256:47cd82f385949aebb15cc2caa4da96f708e3d0979997403c552fd892f5e710fc",
+     "sha256:91ff94989c9e0514be54aa331c80a6be80a427731f56c5e0b95a13448784b829"
+    ],
+    "generation": 9,
+    "host_id": "web-01",
+    "incident_id": "inc-web-01",
+    "parent": "sha256:47cd82f385949aebb15cc2caa4da96f708e3d0979997403c552fd892f5e710fc",
+    "rule_id": "edge.tempo",
+    "schema": "blu4.would-hold/v1",
+    "signer": "fixture-queue-rx-01",
+    "signer_key_fingerprint": "sha256:b54c4952a57715667ea8518fb28fba59082014f1bf0ec7b9eb7ca63ccfac984e"
+   }
+  },
+  {
+   "body": {
+    "at_ms": 1796342520000,
+    "decision": "sha256:7299b498d8460b7359fabd47c719eb264aa609b117d85b67836c6101a6889617",
+    "host": "web-01",
+    "kind": "blu4.rule-binding/v1",
+    "receiver_id": "fixture-queue-rx-01",
+    "rule_digest": "sha256:89469f0c7b00a6f30991b66b4c14b94e7e190345d2e063a0d339e7e421364982",
+    "rule_id": "edge.tempo",
+    "source": "decision-binding",
+    "standing": null
+   },
+   "signature": "ruMp5oPuFKysLQvtQKmtW4UtGtOA9w9D0X0CgDLClRku7jXUJ7ESoT4vtDLEaWKxWm3ay4GOXWuNxHtYt1kOCA=="
+  }
+ ],
+ "schema": "blu4.incident-bundle/v2",
+ "seal": {
+  "signatures": {
+   "Ed25519": "1jirIXhp7yCInhAZypS4kv6XQPWmiY8psTebrCgqfH6tzdFNaM1l3RsgysRA1Y6543RwIJEtBRvR-JHSpVOAAw"
+  },
+  "statement": {
+   "at_ms": 1796346240000,
+   "bundle_id": "incident-b323c14eb71bb2f7a758bc8c",
+   "closed_ms": 1796342520000,
+   "host_id": "web-01",
+   "items": [
+    "sha256:dc38cf952e5ea89336c59a5db924ca9c381278b5f7b49177a3fbebd7d8873807",
+    "sha256:89667d3d0ed61e6c60377cd04e4221fe42452efdd99dfd1e298b46a2680c5a30",
+    "sha256:91d3ed7a14f722b4e5bd612c1e43a58ee29549b7dea6b413d8f4302fec21c66c",
+    "sha256:389219c6df95ac3b898d8624e7dbfba1bf572b8ef063a3a2573aafd789d3f502",
+    "sha256:5882c722296d976dfe9e4d0f7845319de64988aad23ee92a13ee87ec10ed0e7f",
+    "sha256:7877674c8102fd66bd5300efdb1636a83dcf68f60ee5fa9d222df406105795cb",
+    "sha256:604ed13d5633c8eaae47c65a7f498fa31baa93acca92350c8870206888fd6c82",
+    "sha256:f58f307d30d78c690614ed8ef94b57fe9571384fe0e4a3fe84ee0f89f8d495c8",
+    "sha256:91ff94989c9e0514be54aa331c80a6be80a427731f56c5e0b95a13448784b829",
+    "sha256:47cd82f385949aebb15cc2caa4da96f708e3d0979997403c552fd892f5e710fc",
+    "sha256:7299b498d8460b7359fabd47c719eb264aa609b117d85b67836c6101a6889617",
+    "sha256:8e3f2757a338e3609f4c0fc7dc34cb833a5c4c46c8251cdb10108f25a6287892"
+   ],
+   "opened_ms": 1796342400000,
+   "schema": "blu4.incident-seal/v2",
+   "signer": "fixture-queue-rx-01",
+   "signer_key_fingerprint": "sha256:b54c4952a57715667ea8518fb28fba59082014f1bf0ec7b9eb7ca63ccfac984e"
+  }
+ }
+}

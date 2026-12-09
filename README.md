@@ -625,7 +625,7 @@ BLU4 does the same seven things wherever it runs. Each one leaves records in a p
 | **Decide** | A rule climbs from observe to would-hold to hold on recorded evidence and the owner's two signatures. Acting with no person present needs a further standing permission from the owner, with a cap on how often and for how long. | [Promotion ladder](docs/research/blu4-promotion-ladder-v1.md) |
 | **Act** | The smallest step that fits: slow one source, hold it in a tarpit, move the service onto a backend rebuilt from a known-good image, or switch to safe mode. | [Graduated response](docs/research/blu4-graduated-response-v1.md) · [Evidence jump](docs/research/blu4-evidence-jump-v1.md) |
 | **Confirm and end** | A process other than the one that acted must see the effect in force, or it is undone. Every effect carries an expiry and ends by itself unless fresh evidence renews it. | [Graduated response](docs/research/blu4-graduated-response-v1.md) |
-| **Explain** | A why view for each decision, a signed answer from the operator, and one sealed bundle per incident with its timeline. | [Why view](docs/research/blu4-why-v1.md) · [Incident bundle](docs/research/blu4-incident-bundle-v1.md) |
+| **Explain** | A why view for each decision, a signed answer from the operator (one answer can cover a group of decisions shown together), and one sealed bundle per incident with its timeline. | [Why view](docs/research/blu4-why-v1.md) · [Answer queue](docs/research/blu4-answer-queue-v1.md) · [Incident bundle](docs/research/blu4-incident-bundle-v1.md) |
 | **Prove** | R4D attacks a guest that BLU4 watches, on steps written down beforehand, and the score reports detection and false holds side by side. | [Findings and gate](docs/research/r4d-findings-v1.md) · [Range scoreboard](docs/research/blu4-range-scoreboard-format.md) |
 
 #### Checking a BLU4 record yourself
@@ -666,6 +666,7 @@ A PASS means every signature verified under the keys you trusted, every record f
 | [Promotion ladder](tools/blu4-promotion-vectors/) | 15 | identical in both shells |
 | [Why view and operator answers](tools/blu4-why-vectors/) | 9 | identical in both shells |
 | [Incident bundle](tools/blu4-incident-vectors/): one valid incident and fifteen altered copies | 16 | identical in both shells and as expected |
+| [Group answers and rule bindings](tools/blu4-answer-queue-vectors/) (Lane 115, 9 December 2026) | 9 | identical in both shells and the web core, Node.js 22.23 |
 
 ~~~sh
 node tools/blu4-incident-vectors/crosscheck.mjs --python python3
