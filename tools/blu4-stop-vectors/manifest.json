@@ -1,0 +1,121 @@
+{
+  "schema": "blu4.stop-vectors/v1",
+  "producer": "AETHER-PREDATOR-M scripts/blu4_lane113_vectors.py",
+  "digests": {
+    "docs/research/blu4-stop-records-v1.md": "sha256:787517f2d2345b853e551d0cd9f9ccf1131510ed181f11cce2edcaba82de540c",
+    "tools/blu4-stop-vectors/bundles/altered-resume.json": "sha256:940dfa5e58f8be845fbbff93123966496b7afa0cee5caa8a2a8029bf5bc3c8c4",
+    "tools/blu4-stop-vectors/bundles/altered-stop.json": "sha256:0672e230600f853d424c59572f91751e161234172682b33890a254805306e2c0",
+    "tools/blu4-stop-vectors/bundles/removed-resume.json": "sha256:cb9f73ae153dc9842ccb9930f0207bc43e9dd50af6d533b05919906d36e0af1f",
+    "tools/blu4-stop-vectors/bundles/removed-stop-resealed.json": "sha256:e463a4f049bb6228933e53e17a961de5af27f282d65e6f5903e35aefcc04d42c",
+    "tools/blu4-stop-vectors/bundles/removed-stop.json": "sha256:7d3b9b6d19db6fabf80ba81ded0bcb4d7f209b7dd24c46f71cf0995268c74cc5",
+    "tools/blu4-stop-vectors/bundles/valid-resumed.json": "sha256:048e83d14588db149310dbaf69effb4ae457380cd398f6c7094dc75df8271047",
+    "tools/blu4-stop-vectors/bundles/valid-still-stopped.json": "sha256:8539093865f390aa93d19476de81f83db72437f4a94731e683f1697941e85a95",
+    "tools/blu4-stop-vectors/cases.json": "sha256:8f114f4c9da8b7eb563d108b259095a348b032f2e853aa53a69b9bb6eb23287f",
+    "tools/blu4-stop-vectors/ladder/stop-0000-altered.json": "sha256:143956c9def587b19e955d3c5dcdc44628d19e4d302ff6f1d61b9e0a25e86dc9",
+    "tools/blu4-stop-vectors/ladder/stop-0000.json": "sha256:23b14f7442c85edfcffb3d0b36643a59e0ecb8a85e98c0c593d48743c99072de",
+    "tools/blu4-stop-vectors/ladder/stop-0001.json": "sha256:7735c0857d76ad1e13059d6397ce9d19893be0a9efd48b904cb350af91b02b6b",
+    "tools/blu4-stop-vectors/route/route-0000.json": "sha256:24988af1a9e9571212abe77f241af86911b243fb0b3bf5ceae2f6a75046e181a",
+    "tools/blu4-stop-vectors/route/route-0001.json": "sha256:e34e3b280a78a4ed4f31cb33eccea16bbbb743bef746dc7a1c3ba8d70854fc5d",
+    "tools/blu4-stop-vectors/route/route-0002-altered.json": "sha256:ea1e877c572ee5bcf07f3ffcfb97c07f494648e7cacee57be509e7e8c4c63dbf",
+    "tools/blu4-stop-vectors/route/route-0002.json": "sha256:978edb6ce29b7499d4e59162d7864a7528e7f5baaf3ad268ab6b4cb652c77c75",
+    "tools/blu4-stop-vectors/trust.json": "sha256:f8a5006fa71909c96d740849c78c17fb48886dbfbc9de9a9b4571fba7f866fc4"
+  },
+  "matrix": [
+    {
+      "name": "bundles/valid-resumed.json",
+      "expected": 0,
+      "python": 0,
+      "node": 0,
+      "web": 0,
+      "equal": true
+    },
+    {
+      "name": "bundles/valid-still-stopped.json",
+      "expected": 0,
+      "python": 0,
+      "node": 0,
+      "web": 0,
+      "equal": true
+    },
+    {
+      "name": "altered-stop",
+      "expected": 1,
+      "python": 1,
+      "node": 1,
+      "web": 1,
+      "equal": true
+    },
+    {
+      "name": "altered-resume",
+      "expected": 1,
+      "python": 1,
+      "node": 1,
+      "web": 1,
+      "equal": true
+    },
+    {
+      "name": "removed-stop",
+      "expected": 1,
+      "python": 1,
+      "node": 1,
+      "web": 1,
+      "equal": true
+    },
+    {
+      "name": "removed-resume",
+      "expected": 1,
+      "python": 1,
+      "node": 1,
+      "web": 1,
+      "equal": true
+    },
+    {
+      "name": "removed-stop-resealed",
+      "expected": 1,
+      "python": 1,
+      "node": 1,
+      "web": 1,
+      "equal": true
+    },
+    {
+      "name": "ladder",
+      "expected": 0,
+      "python": 0,
+      "node": 0,
+      "web": 0,
+      "equal": true
+    },
+    {
+      "name": "ladder-stop-altered",
+      "expected": 1,
+      "python": 1,
+      "node": 1,
+      "web": 1,
+      "equal": true
+    },
+    {
+      "name": "ladder-resume-without-its-stop",
+      "expected": 1,
+      "python": 1,
+      "node": 1,
+      "web": 1,
+      "equal": true
+    },
+    {
+      "name": "route",
+      "expected": 0,
+      "python": 0,
+      "node": 0,
+      "web": 0,
+      "equal": true
+    },
+    {
+      "name": "route-stop-altered",
+      "expected": 1,
+      "python": 1,
+      "node": 1,
+      "web": 1,
+      "equal": true
+    }
+  ]
+}
