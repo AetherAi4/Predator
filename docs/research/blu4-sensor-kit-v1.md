@@ -70,6 +70,7 @@ Each asset has one cell per plane:
 | `live` | a sensor of that plane reported about the asset within the last interval, and its newest heartbeat is not `firing` |
 | `degraded` | it reported within the interval, but its newest heartbeat says a self-check failed |
 | `blind` | a sensor of that plane has reported about the asset before, and none has within the interval |
+| `stopped` | the newest signed report of every sensor of that plane about the asset is its own clean stop (`blu4.sensor-stop`, Lane 113), and no transport gap reaches past it. The cell carries `stopped_at_ms`. Not live, so it never counts; known, so it is not blind |
 | `uncovered` | no sensor of that plane has ever reported about the asset in these inputs |
 
 Any verified observation counts as a report, heartbeat or not. There is no `quiet` cell: a dead sensor is `blind`.
@@ -81,7 +82,13 @@ heartbeat's `facts_digest`, so a host that holds the facts can show which check 
 is the one that digest names.
 
 The Markdown page says the same in words under the table, one line per group: live, live and quiet, not live
-because the sensor says it cannot do its job, blind, and uncovered.
+because the sensor says it cannot do its job, blind, stopped (with the time), and uncovered.
+
+### The stop record (Lane 113)
+
+A sensor that shuts down cleanly signs one last observation in its own chain with `rule_id` `blu4.sensor-stop`,
+state `quiet`, and the digest of private `blu4.sensor-stop-facts/v1` facts. The kit refuses that rule for ordinary
+readings, as it does the heartbeat's. Format: [stop records v1](blu4-stop-records-v1.md).
 
 The map also lists refused observations by reason, enrolled sensors that never reported, and how many verified
 observations name a host that is not on the asset list.

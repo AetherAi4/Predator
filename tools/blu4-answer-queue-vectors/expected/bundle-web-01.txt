@@ -1,0 +1,23 @@
+Trusted BLU4 file tools/blu4-answer-queue-vectors/trust.json (5 keys)
+Bundle tools/blu4-answer-queue-vectors/bundles/web-01.json | incident-b323c14eb71bb2f7a758bc8c | host web-01 | opened 2026-12-04T00:00:00.000Z | closed 2026-12-04T00:02:00.000Z
+Seal PASS | blu4.incident-seal/v2 | ed25519 | receiver fixture-queue-rx-01 | sealed 2026-12-04T01:04:00.000Z | sha256:e362ff67c18ef99d7f0db33ffd3a50303b81b9da31be2912f30184bdf293f620
+
+Timeline (UTC)
+2026-12-03T23:59:58.000Z  observation       edge sensor fixture-queue-edge-01 saw edge.tempo firing on web-01  sha256:dc38cf952e5ea89336c59a5db924ca9c381278b5f7b49177a3fbebd7d8873807
+2026-12-03T23:59:59.000Z  observation       host sensor fixture-queue-host-01 saw edge.tempo firing on web-01  sha256:89667d3d0ed61e6c60377cd04e4221fe42452efdd99dfd1e298b46a2680c5a30
+2026-12-04T00:00:00.000Z  would-hold        receiver fixture-queue-rx-01 would have held web-01 for edge.tempo on 2 observations from edge,host (no effect)  sha256:91d3ed7a14f722b4e5bd612c1e43a58ee29549b7dea6b413d8f4302fec21c66c
+2026-12-04T00:00:00.000Z  rule version      rule edge.tempo was version sha256:89469f0c7b00a6f30991b66b4c14b94e7e190345d2e063a0d339e7e421364982 for decision sha256:91d3ed7a14f722b4e5bd612c1e43a58ee29549b7dea6b413d8f4302fec21c66c (from the decision binding)  sha256:389219c6df95ac3b898d8624e7dbfba1bf572b8ef063a3a2573aafd789d3f502
+2026-12-04T00:00:58.000Z  observation       edge sensor fixture-queue-edge-01 saw edge.tempo firing on web-01  sha256:5882c722296d976dfe9e4d0f7845319de64988aad23ee92a13ee87ec10ed0e7f
+2026-12-04T00:00:59.000Z  observation       host sensor fixture-queue-host-01 saw edge.tempo firing on web-01  sha256:7877674c8102fd66bd5300efdb1636a83dcf68f60ee5fa9d222df406105795cb
+2026-12-04T00:01:00.000Z  would-hold        receiver fixture-queue-rx-01 would have held web-01 for edge.tempo on 2 observations from edge,host (no effect)  sha256:604ed13d5633c8eaae47c65a7f498fa31baa93acca92350c8870206888fd6c82
+2026-12-04T00:01:00.000Z  rule version      rule edge.tempo was version sha256:89469f0c7b00a6f30991b66b4c14b94e7e190345d2e063a0d339e7e421364982 for decision sha256:604ed13d5633c8eaae47c65a7f498fa31baa93acca92350c8870206888fd6c82 (from the decision binding)  sha256:f58f307d30d78c690614ed8ef94b57fe9571384fe0e4a3fe84ee0f89f8d495c8
+2026-12-04T00:01:58.000Z  observation       edge sensor fixture-queue-edge-01 saw edge.tempo firing on web-01  sha256:91ff94989c9e0514be54aa331c80a6be80a427731f56c5e0b95a13448784b829
+2026-12-04T00:01:59.000Z  observation       host sensor fixture-queue-host-01 saw edge.tempo firing on web-01  sha256:47cd82f385949aebb15cc2caa4da96f708e3d0979997403c552fd892f5e710fc
+2026-12-04T00:02:00.000Z  would-hold        receiver fixture-queue-rx-01 would have held web-01 for edge.tempo on 2 observations from edge,host (no effect)  sha256:7299b498d8460b7359fabd47c719eb264aa609b117d85b67836c6101a6889617
+2026-12-04T00:02:00.000Z  rule version      rule edge.tempo was version sha256:89469f0c7b00a6f30991b66b4c14b94e7e190345d2e063a0d339e7e421364982 for decision sha256:7299b498d8460b7359fabd47c719eb264aa609b117d85b67836c6101a6889617 (from the decision binding)  sha256:8e3f2757a338e3609f4c0fc7dc34cb833a5c4c46c8251cdb10108f25a6287892
+
+Still in force at close 2026-12-04T00:02:00.000Z (verified records only):
+  nothing
+
+Lines 12 | verified 12 | unverified 0 | missing 0
+Verdict PASS (incident bundle: every record verifies and the seal lists exactly these records, in this order; the timeline explains the records, not whether the traffic was an attack)
