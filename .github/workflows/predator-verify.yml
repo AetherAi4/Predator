@@ -104,6 +104,9 @@ jobs:
         run: |
           python -m pip install --quiet "cryptography>=50"
           node tools/blu4-incident-v2-vectors/crosscheck.mjs --check --python python
+      - name: BLU4 group answer and rule binding vectors match expected/, and every shell agrees
+        # Lane 115. Every key is Ed25519, so both Node legs run it.
+        run: node tools/blu4-answer-queue-vectors/crosscheck.mjs --python python
       - name: ATL4S catalog vectors match their manifest and both shells agree
         # On Node 22 the script checks Python against cases.json and compares the shells with
         # ML-DSA-65 unavailable in both; on Node 24 it compares them with ML-DSA-65 available.

@@ -1,0 +1,50 @@
+{
+ "keys": [
+  {
+   "id": "fixture-queue-edge-01",
+   "key_fingerprint": "sha256:fb159390f53e64daacb3f40b7ae95dbf63b0e2c263100f545c7f6c7a78e69de8",
+   "plane": "edge",
+   "public_keys": {
+    "Ed25519": "MCowBQYDK2VwAyEAfQhT1YCHRip5DAxthnByTGNNsZ6jZEQgenJ6tFl9Rqs"
+   },
+   "role": "sensor"
+  },
+  {
+   "id": "fixture-queue-host-01",
+   "key_fingerprint": "sha256:1ff24ba652c4422c58ca03968d6451857754082de5d60f674ba6b7458ab6d33c",
+   "plane": "host",
+   "public_keys": {
+    "Ed25519": "MCowBQYDK2VwAyEAVGDRnTS3Sc4Vq76otmYoR-eP_5b91ZJC-ZIPs_yxD8A"
+   },
+   "role": "sensor"
+  },
+  {
+   "id": "fixture-queue-rx-01",
+   "key_fingerprint": "sha256:b54c4952a57715667ea8518fb28fba59082014f1bf0ec7b9eb7ca63ccfac984e",
+   "plane": null,
+   "public_keys": {
+    "Ed25519": "MCowBQYDK2VwAyEANdqkpbYQJwX6ymHgJAalLbsIzddtHNLW9t3fgbDE0Ss"
+   },
+   "role": "receiver"
+  },
+  {
+   "id": "fixture-queue-operator-01",
+   "key_fingerprint": "sha256:bab0dcf013d31bdecffd3cea7b20e8d2fd64a140a5b09c494ec2b0936f8149d8",
+   "plane": null,
+   "public_keys": {
+    "Ed25519": "MCowBQYDK2VwAyEAckRq43hF4YgsS4huw-aJC96KccdzR1zn_kcZrEw3Q6w"
+   },
+   "role": "operator"
+  },
+  {
+   "id": "fixture-queue-operator-02",
+   "key_fingerprint": "sha256:42c2e6597e8d505f8a428530db186c063ad4c451beedd10c6fb78756d1406fee",
+   "plane": null,
+   "public_keys": {
+    "Ed25519": "MCowBQYDK2VwAyEAVL0z4GiIq2RGmQZnnblaDTb8jGu31PjBHO2M_tYrZH0"
+   },
+   "role": "operator"
+  }
+ ],
+ "schema": "blu4.trust/v1"
+}
