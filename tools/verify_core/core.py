@@ -324,6 +324,11 @@ CAP = "blu4.capability/v1"
 ACT = "blu4.action/v1"
 REC = "blu4.recovery/v1"
 ANS = "blu4.answer/v1"
+# Group answer (docs/research/blu4-answer-queue-v1.md). Additive: an operator's one answer for a group of
+# decisions shown together, listing every decision it covers. It has no parent; it names its decisions.
+GANS = "blu4.group-answer/v1"
+ANSWER_GROUP = "blu4.answer-group/v1"
+GROUP_MAX = 256
 # Promotion ladder (docs/research/blu4-promotion-ladder-v1.md). Additive: the six objects above are unchanged.
 POLICY = "blu4.promotion-policy/v1"
 PROMO = "blu4.promotion/v1"
@@ -358,6 +363,8 @@ BLU4_FIELDS = {
     REC: _COMMON + ["incident_id", "action", "target", "trigger", "capability", "operator_command",
                     "evidence", "effect_id", "from_state", "to_state", "at_ms"],
     ANS: _COMMON + ["incident_id", "host_id", "rule_id", "answer", "at_ms"],
+    GANS: ["schema", "signer", "signer_key_fingerprint", "generation", "group", "rule_id", "rule_digest", "decisions",
+           "answer", "at_ms"],
     POLICY: ["schema", "issuer", "issuer_key_fingerprint", "audience", "policy_id", "written_at_ms",
              "min_would_hold_days", "min_operator_decided", "min_agreement_ppm", "parent", "generation"],
     PROMO: ["schema", "issuer", "issuer_key_fingerprint", "audience", "rule_id", "rule_digest", "from_rung",
@@ -366,7 +373,7 @@ BLU4_FIELDS = {
     DEMO: _COMMON + ["rule_id", "rule_digest", "from_rung", "to_rung", "reason", "false_hold", "verdict", "at_ms"],
 }
 BLU4_ROLE = {OBS: "sensor", HOLD: "receiver", WOULD: "receiver", CAP: "owner", ACT: "receiver", REC: "receiver",
-             ANS: "operator", POLICY: "owner", PROMO: "owner", DEMO: "receiver"}
+             ANS: "operator", GANS: "operator", POLICY: "owner", PROMO: "owner", DEMO: "receiver"}
 BLU4_PARENTS = {OBS: [OBS], HOLD: [OBS], WOULD: [OBS], CAP: [CAP], ACT: [HOLD, REC], REC: [ACT],
                 ANS: [HOLD, WOULD], POLICY: [POLICY], PROMO: [PROMO, DEMO], DEMO: [PROMO]}
 BLU4_ROLES = ("owner", "receiver", "sensor", "operator")
@@ -471,11 +478,26 @@ def _check_blu4_statement(s):
         bad(signer_key)
     if not is_digest(s[signer_key + "_key_fingerprint"]):
         bad(signer_key + "_key_fingerprint")
-    if not _is_digest_or_null(s["parent"]):
+    if schema != GANS and not _is_digest_or_null(s["parent"]):
         bad("parent")
     if not _is_generation(s["generation"]):
         bad("generation")
-    if schema == OBS:
+    if schema == GANS:
+        if not _is_id(s["rule_id"]):
+            bad("rule_id")
+        if not is_digest(s["group"]):
+            bad("group")
+        if not _is_digest_or_null(s["rule_digest"]):
+            bad("rule_digest")
+        d = s["decisions"]
+        if (not isinstance(d, list) or len(d) < 1 or len(d) > GROUP_MAX or not all(is_digest(x) for x in d)
+                or not all(i == 0 or d[i - 1] < x for i, x in enumerate(d))):
+            bad("decisions")
+        if not isinstance(s["answer"], str) or s["answer"] not in ("agree", "disagree"):
+            bad("answer")
+        if not _is_time(s["at_ms"]):
+            bad("at_ms")
+    elif schema == OBS:
         for m in ("observation_id", "host_id", "rule_id"):
             if not _is_id(s[m]):
                 bad(m)
@@ -701,6 +723,9 @@ def check_blu4_links(r, seen):
     schema = s["schema"]
     if r["digest"] in seen:
         refuse("object appears twice in this run")
+    if schema == GANS:
+        _check_group_answer_links(s, seen)
+        return
     if s["parent"] is None:
         if (schema in (HOLD, WOULD, REC, ANS, DEMO) or (schema == ACT and s["trigger"] != "operator")
                 or (schema == PROMO and s["from_rung"] != "observe")):
@@ -778,6 +803,33 @@ def check_blu4_links(r, seen):
             if capability is None:
                 refuse("capability is not an earlier capability in this run")
             _capability_at(capability["statement"], s["at_ms"], "recovery")
+
+
+def answer_group_key(rule_id, rule_digest, observations):
+    """The group a decision is shown in: its rule, rule version and the facts its cited observations carry."""
+    facts = sorted(({"plane": o["plane"], "state": o["state"], "facts_digest": o["facts_digest"]}
+                    for o in observations), key=lambda f: (f["plane"], f["state"], f["facts_digest"]))
+    group = {"schema": ANSWER_GROUP, "rule_id": rule_id, "rule_digest": rule_digest, "facts": facts}
+    return "sha256:" + sha256hex(canonical_json(group).encode("ascii"))
+
+
+def _check_group_answer_links(s, seen):
+    """Every decision a group answer names is an earlier hold or would-hold in its group. The group is
+    recomputed from each decision, so an answer naming a decision it was not shown is refused."""
+    for d in s["decisions"]:
+        decision = seen.get(d)
+        if decision is None or decision["schema"] not in (HOLD, WOULD):
+            refuse("group answer names a decision that is not an earlier hold or would-hold in this run")
+        p = decision["statement"]
+        if p["rule_id"] != s["rule_id"]:
+            refuse("group answer names a decision for another rule")
+        if s["generation"] <= p["generation"]:
+            refuse("generation does not rise above a decision it answers")
+        if s["at_ms"] < p["at_ms"]:
+            refuse("group answer is dated before a decision it answers")
+        cited = [seen[e]["statement"] for e in p["evidence"]]
+        if answer_group_key(s["rule_id"], s["rule_digest"], cited) != s["group"]:
+            refuse("group answer names a decision it was not shown (its rule or cited facts differ from the group)")
 
 
 def _check_ladder_links(r, seen):
@@ -862,7 +914,7 @@ def cmd_blu4(opts, cwd):
     ok, out, order, _seen = _blu4_run(opts, cwd)
     if not ok:
         return 1, out
-    parents = {r["statement"]["parent"] for r in order}
+    parents = {r["statement"].get("parent") for r in order}
     out.append("Heads " + " ".join(r["digest"] for r in order if r["digest"] not in parents))
     out.append(BLU4_PASS)
     return 0, out
@@ -985,14 +1037,16 @@ def why_lines(order):
                 out.append("    " + ("action" if r["schema"] == ACT else "recovery") + " | " + es["action"] + " | "
                            + es["from_state"] + " -> " + es["to_state"] + " | " + why_time(es["at_ms"]) + " | "
                            + why_offset(es["at_ms"], decided) + " | " + r["digest"])
-        answers = [r for r in order if r["schema"] == ANS and r["statement"]["parent"] == d["digest"]]
+        answers = [r for r in order if (r["schema"] == ANS and r["statement"]["parent"] == d["digest"])
+                   or (r["schema"] == GANS and d["digest"] in r["statement"]["decisions"])]
         out.append("  Operator answers: " + (str(len(answers)) if answers else "none"))
         standing = _standing_answers(answers)
         for r in answers:
             a = r["statement"]
             out.append("    " + a["answer"] + " | " + r["signer"] + " | " + why_time(a["at_ms"]) + " | "
                        + why_offset(a["at_ms"], decided) + " | " + r["digest"]
-                       + (" | standing" if any(r is x for x in standing) else " | superseded"))
+                       + (" | standing" if any(r is x for x in standing) else " | superseded")
+                       + (" | group of " + str(len(a["decisions"])) if r["schema"] == GANS else ""))
         verdict = answer_verdict(answers)
         out.append("  Operator verdict: " + verdict)
         if verdict != "none":
@@ -1045,6 +1099,10 @@ PROBE = "blu4.serving-probe/v1"
 PROBE_FIELDS = ["kind", "probe_id", "host", "profile_digest", "measured_ms", "health_status", "denied_status",
                 "denied_body_sha256"]
 JUMP = "scrambler.jump-result/v1"
+# Lane 115 (docs/research/blu4-answer-queue-v1.md): the rule digest beside the rule name. v2 bundles only.
+RULE_BINDING = "blu4.rule-binding/v1"
+RULE_BINDING_FIELDS = ["kind", "receiver_id", "host", "decision", "rule_id", "rule_digest", "source", "standing",
+                       "at_ms"]
 INCIDENT_LIMIT = 8388608
 INCIDENT_MAX_ITEMS = 4096
 SOURCE_REF = re.compile(r"ref:[0-9a-f]{32}")
@@ -1255,6 +1313,17 @@ def _check_receiver_body_signature(item, trust):
         refuse("Ed25519 signature does not verify")
 
 
+def _check_rule_binding(item, trust, seal):
+    b = item["body"]
+    if (not _same_members(b, RULE_BINDING_FIELDS) or seal is None or b["receiver_id"] != seal["signer"]
+            or b["host"] != seal["host_id"] or not is_digest(b["decision"]) or not _is_id(b["rule_id"])
+            or not is_digest(b["rule_digest"]) or b["source"] not in ("decision-binding", "standing-capability")
+            or (b["standing"] is not None if b["source"] == "decision-binding" else not is_digest(b["standing"]))
+            or not _is_time(b["at_ms"])):
+        refuse("rule binding has an invalid member")
+    _check_receiver_body_signature(item, trust)
+
+
 def _check_probe(item):
     b = item["body"]
     if not (_same_members(b, PROBE_FIELDS) and _is_id(b["probe_id"]) and _is_id(b["host"])
@@ -1352,6 +1421,9 @@ def _incident_text(e, by_digest, present):
         else:
             text = "receiver would have applied " + b["step"] + " to " + _who(b) + " and did not"
         return (label, b["at_ms"], text + " (" + b["reason"] + ")")
+    if kind == RULE_BINDING:
+        return ("rule version", s["at_ms"], "rule " + s["rule_id"] + " was version " + s["rule_digest"]
+                + " for decision " + s["decision"] + " (from the " + s["source"].replace("-", " ") + ")")
     if kind == PROBE:
         b = s
         serving = 200 <= b["health_status"] < 400 and b["denied_status"] == 503
@@ -1446,6 +1518,9 @@ def incident_lines(bundle, trust, name):
             elif k == BUDGET_BREACH and extended:
                 _check_budget_breach(item, trust, seal)
                 e["data"] = item["body"]
+            elif k == RULE_BINDING and extended:
+                _check_rule_binding(item, trust, seal)
+                e["data"] = item["body"]
             elif k == PROBE:
                 _check_probe(item)
                 if seal is None:
@@ -1498,6 +1573,20 @@ def incident_lines(bundle, trust, name):
                     if d not in observations and d not in jumps:
                         refuse("cites evidence that is not a verified record in this bundle")
                 cited_by_steps.update(b["evidence"])
+            if e["kind"] == RULE_BINDING:
+                b = e["data"]
+                d = by_digest.get(b["decision"])
+                if d is None or d["index"] > e["index"] or not (
+                        d["kind"] in (HOLD, WOULD) or d["kind"] == STEP and d["data"]["phase"] in ("apply", "would-hold")):
+                    refuse("names no earlier verified decision in this bundle")
+                host, rule = ((d["data"]["host_id"], d["data"]["rule_id"]) if d["kind"] in (HOLD, WOULD)
+                              else (d["data"]["host"], d["data"]["rule_id"]))
+                if (host, rule) != (b["host"], b["rule_id"]):
+                    refuse("names a decision for another host or rule")
+                if b["source"] == "standing-capability":
+                    g = standing.get(b["standing"])
+                    if g is None or {"rule_id": b["rule_id"], "rule_digest": b["rule_digest"]} not in g["rules"]:
+                        refuse("cites a standing capability that does not list this rule version")
         except Refusal as error:
             e["ok"], e["reason"] = False, str(error)
     for e in entries:
