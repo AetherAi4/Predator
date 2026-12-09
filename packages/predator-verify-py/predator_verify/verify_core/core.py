@@ -1049,6 +1049,16 @@ INCIDENT_LIMIT = 8388608
 INCIDENT_MAX_ITEMS = 4096
 SOURCE_REF = re.compile(r"ref:[0-9a-f]{32}")
 B64STD = re.compile(r"[A-Za-z0-9+/]{86}==")
+# Lane 112: docs/research/blu4-effect-cost-v1.md. What one effect cost the traffic around it, signed by the
+# measuring sensor; only in a v2 bundle, and only citing a verified apply record in the same bundle.
+COST = "blu4.effect-cost/v1"
+COST_FIELDS = ["schema", "signer", "signer_key_fingerprint", "host_id", "effect_id", "step", "effect_record", "kind",
+               "at_ms", "window_from_ms", "window_to_ms", "baseline_from_ms", "baseline_to_ms", "known_set",
+               "excluded_sources", "measured_by", "figures"]
+COST_CLASSES = ["all_clients", "known_clients", "new_clients"]
+COST_FIGURES = ["requests_served", "requests_failed", "latency_p50_ms", "latency_p95_ms"]
+UNKNOWN = "unknown"
+COST_LIMIT = 4096
 INCIDENT_PASS = ("Verdict PASS (incident bundle: every record verifies and the seal lists exactly these records, "
                  "in this order; the timeline explains the records, not whether the traffic was an attack)")
 
@@ -1245,6 +1255,55 @@ def _check_step(item, trust, extended):
     _check_receiver_body_signature(item, trust)
 
 
+def _check_cost(item, trust):
+    s = item["statement"]
+    if not _same_members(s, COST_FIELDS) or s["schema"] != COST:
+        refuse("unexpected or missing statement members")
+    times = ["at_ms", "window_from_ms", "window_to_ms", "baseline_from_ms", "baseline_to_ms"]
+    if not (_is_id(s["signer"]) and is_digest(s["signer_key_fingerprint"]) and _is_id(s["host_id"])
+            and _is_id(s["effect_id"]) and s["step"] in STEPS and is_digest(s["effect_record"])
+            and s["kind"] in ("interim", "final") and _is_id(s["measured_by"])
+            and all(_is_time(s[k]) for k in times) and (s["known_set"] == UNKNOWN or is_digest(s["known_set"]))
+            and _is_time(s["excluded_sources"])):
+        refuse("effect cost record has an invalid member")
+    if not (s["window_from_ms"] <= s["window_to_ms"] <= s["at_ms"] and s["baseline_to_ms"] == s["window_from_ms"]
+            and s["baseline_to_ms"] - s["baseline_from_ms"] == s["window_to_ms"] - s["window_from_ms"]):
+        refuse("effect cost spans do not line up: the baseline is the equal span just before the window")
+    f = s["figures"]
+    if not _same_members(f, ["window", "baseline"]):
+        refuse("effect cost figures must be exactly window and baseline")
+    for span in ("window", "baseline"):
+        if not _same_members(f[span], COST_CLASSES):
+            refuse("effect cost figures have the wrong classes")
+        for c in COST_CLASSES:
+            x = f[span][c]
+            if not _same_members(x, COST_FIGURES) or not all(x[k] == UNKNOWN or _is_time(x[k]) for k in COST_FIGURES):
+                refuse("an effect cost figure is neither a count nor \"unknown\"")
+            if x["requests_served"] == 0 and (x["latency_p50_ms"] != UNKNOWN or x["latency_p95_ms"] != UNKNOWN):
+                refuse("effect cost has latency with no served request")
+            if _is_time(x["latency_p50_ms"]) and _is_time(x["latency_p95_ms"]) and x["latency_p50_ms"] > x["latency_p95_ms"]:
+                refuse("effect cost median is above its p95")
+            if s["known_set"] == UNKNOWN and c != "all_clients" and any(x[k] != UNKNOWN for k in COST_FIGURES):
+                refuse("effect cost splits known and new clients with no known set")
+    if not _same_members(item["signatures"], [ED]):
+        refuse("signatures must be exactly Ed25519")
+    if len(canonical_json(item)) > COST_LIMIT:
+        refuse("effect cost record exceeds 4096 bytes")
+    key = _trusted(trust, s["signer"], "sensor", s["signer_key_fingerprint"])
+    _ed_check(key, (COST + "\x00").encode("ascii") + canonical_json(s).encode("ascii"), item["signatures"][ED])
+    return s
+
+
+def _cost_figure(v):
+    return v if v == UNKNOWN else str(v)
+
+
+def _cost_class(name, now, before):
+    return (name + " " + _cost_figure(now["requests_served"]) + " served, " + _cost_figure(now["requests_failed"])
+            + " failed, p50 " + _cost_figure(now["latency_p50_ms"]) + " ms (was " + _cost_figure(before["latency_p50_ms"])
+            + "), p95 " + _cost_figure(now["latency_p95_ms"]) + " ms (was " + _cost_figure(before["latency_p95_ms"]) + ")")
+
+
 def _check_receiver_body_signature(item, trust):
     b = item["body"]
     if not isinstance(item["signature"], str) or B64STD.fullmatch(item["signature"]) is None:
@@ -1365,6 +1424,19 @@ def _incident_text(e, by_digest, present):
                 + " to clean " + j["to_backend"] + " (restore " + j["restore_id"] + "); froze " + j["frozen"]["backend"]
                 + " as " + j["frozen"]["tree_digest"] + " until " + why_time(j["freeze_expires_at_ms"])
                 + ("; serving seen at the front" if j.get("serving_seen_at_front") is True else ""))
+    if kind == COST:
+        w, b = s["figures"]["window"], s["figures"]["baseline"]
+        if s["known_set"] == UNKNOWN:
+            parts = [_cost_class("all clients", w["all_clients"], b["all_clients"]),
+                     "known and new clients not told apart (no known-client set)"]
+        else:
+            parts = [_cost_class("known clients", w["known_clients"], b["known_clients"]),
+                     _cost_class("new clients", w["new_clients"], b["new_clients"])]
+        secs = (s["window_to_ms"] - s["window_from_ms"]) // 1000
+        return ("cost " + s["kind"], s["at_ms"], "sensor " + s["signer"] + " measured " + s["step"] + " on "
+                + s["host_id"] + " for " + str(secs) + " s against the " + str(secs) + " s before: "
+                + "; ".join(parts) + "; " + _plural(s["excluded_sources"], "source", "sources")
+                + " the steps acted on left out")
     if kind == TRANSPORT:
         start = "its chain start" if s["blind_from_ms"] is None else why_time(s["blind_from_ms"])
         gens = "" if s["missing_generations"] is None else (": generations " + str(s["missing_generations"][0])
@@ -1453,6 +1525,8 @@ def incident_lines(bundle, trust, name):
                 e["data"] = item["body"]
             elif k == JUMP:
                 e["data"], e["cited_as"] = _check_jump(item)
+            elif k == COST and extended:
+                e["data"] = _check_cost(item, trust)
             else:
                 refuse("not a record this command knows")
             # The record verified on its own; now the seal must list it, in this place.
@@ -1498,6 +1572,16 @@ def incident_lines(bundle, trust, name):
                     if d not in observations and d not in jumps:
                         refuse("cites evidence that is not a verified record in this bundle")
                 cited_by_steps.update(b["evidence"])
+            if e["kind"] == COST:
+                c = e["data"]
+                a = by_digest.get(c["effect_record"])
+                if (a is None or not a["ok"] or a["kind"] != STEP or a["data"]["phase"] != "apply"
+                        or a["index"] > e["index"]):
+                    refuse("cites an apply record that is not a verified record earlier in this bundle")
+                if (seal is not None and c["host_id"] != seal["host_id"]) or c["host_id"] != a["data"]["host"] \
+                        or c["effect_id"] != a["data"]["effect_id"] or c["step"] != a["data"]["step"] \
+                        or c["window_from_ms"] != a["data"]["at_ms"]:
+                    refuse("does not match the effect it cites")
         except Refusal as error:
             e["ok"], e["reason"] = False, str(error)
     for e in entries:

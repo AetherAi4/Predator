@@ -54,7 +54,7 @@ and the outcome is kept, never dropped.
 | `rule_version` | the rule digest; only store decisions name one today |
 | `mode` | `would-hold` or `hold` |
 | `answer` | `agree`, `disagree` or `split`, by the standing-answer rule of [why view and operator answers](blu4-why-v1.md). An answer dated before its decision, or one that fails its check, makes the field `unverified` |
-| `benign_cost` | one entry per effect: `effect_id`, `step`, `requests_failed`, `added_latency_ms` with `known_clients` and `new_clients`. A would-hold has no effect: `[]`, `known`. With no signed cost record the numbers are `null` and the state is `unknown` |
+| `benign_cost` | one entry per effect: `effect_id`, `step`, `requests_failed`, `added_latency_ms` with `known_clients` and `new_clients`. A would-hold has no effect: `[]`, `known`. With no signed cost record the numbers are `null` and the state is `unknown`. With a verified final [effect cost](blu4-effect-cost-v1.md) record the entry also names `cost_record`, `requests_failed` and `added_latency_ms` give per-class numbers, and the state is `known` when all of them are numbers |
 | `firing` | `stopped`, `cycles_later`, `plane`: the plane is that of the decision's trigger observation; a cycle is one later observation from that plane for the same host and rule; firing stopped at the first one in state `quiet` |
 | `ended` | one entry per effect: `effect_id`, `how`, `at_ms`. `how` is `expiry`, `undo`, `breaker` (ended after a signed budget breach that lists the effect as in force), `recovery` (the receiver's own recovery), `adapter-refused`, or `no-effect` for a would-hold. `stop-switch` is reserved until the stop record is signed |
 
@@ -62,9 +62,8 @@ A decision's outcome is **complete** when every field is `known`.
 
 ## What is not covered yet
 
-- **Benign cost.** No signed record carries per-effect failed requests or added latency. Until one exists, every
-  effect's cost is `unknown`. **design**: a proposal is in AETHER-PREDATOR-M
-  `docs/research/blu4-decision-outcomes/proposal-benign-cost-record.md`.
+- **Benign cost** for safe-mode effects started by a contract hold: no cost record is written for them yet. Response
+  steps (slow, tarpit, swarm, jump) have one from Lane 112: [effect cost](blu4-effect-cost-v1.md).
 - **Rule version** for recordings and incident bundles: their decision records name the rule, not its digest.
 - **Stop switch** endings: the ladder's stop record is not signed, so an effect that ran out under a manual stop
   reads `expiry`.

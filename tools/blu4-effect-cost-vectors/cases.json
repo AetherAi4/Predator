@@ -1,0 +1,45 @@
+{
+ "trust": "trust.json",
+ "valid": [
+  {
+   "name": "valid",
+   "file": "valid/bundle.json"
+  },
+  {
+   "name": "no-known-set",
+   "file": "valid/no-known-set.json"
+  }
+ ],
+ "refusals": [
+  {
+   "name": "altered-cost-figure",
+   "change": "one blu4.effect-cost/v1 figure edited after sealing",
+   "file": "refusals/altered-cost-figure.json"
+  },
+  {
+   "name": "removed-cost-final",
+   "change": "one final blu4.effect-cost/v1 removed after sealing",
+   "file": "refusals/removed-cost-final.json"
+  },
+  {
+   "name": "cost-by-a-stranger",
+   "change": "one cost record re-signed under the edge sensor's id with a key the trust file lacks; seal re-signed by the receiver",
+   "file": "refusals/cost-by-a-stranger.json"
+  },
+  {
+   "name": "cost-signed-by-the-receiver",
+   "change": "one cost record signed by the receiver that acted, not the measuring sensor; seal re-signed",
+   "file": "refusals/cost-signed-by-the-receiver.json"
+  },
+  {
+   "name": "cost-for-another-effect",
+   "change": "one cost record re-signed by the sensor citing another effect's apply record; seal re-signed",
+   "file": "refusals/cost-for-another-effect.json"
+  },
+  {
+   "name": "cost-baseline-longer",
+   "change": "one final cost record whose baseline is one second longer than its window, signed by the sensor; seal re-signed",
+   "file": "refusals/cost-baseline-longer.json"
+  }
+ ]
+}

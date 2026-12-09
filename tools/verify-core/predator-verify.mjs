@@ -968,6 +968,16 @@ const INCIDENT_LIMIT = 8388608;
 const INCIDENT_MAX_ITEMS = 4096;
 const SOURCE_REF = /^ref:[0-9a-f]{32}$/;
 const B64STD = /^[A-Za-z0-9+/]{86}==$/;
+// Lane 112: docs/research/blu4-effect-cost-v1.md. What one effect cost the traffic around it, signed by the
+// measuring sensor; only in a v2 bundle, and only citing a verified apply record in the same bundle.
+const COST = 'blu4.effect-cost/v1';
+const COST_FIELDS = ['schema', 'signer', 'signer_key_fingerprint', 'host_id', 'effect_id', 'step', 'effect_record',
+  'kind', 'at_ms', 'window_from_ms', 'window_to_ms', 'baseline_from_ms', 'baseline_to_ms', 'known_set',
+  'excluded_sources', 'measured_by', 'figures'];
+const COST_CLASSES = ['all_clients', 'known_clients', 'new_clients'];
+const COST_FIGURES = ['requests_served', 'requests_failed', 'latency_p50_ms', 'latency_p95_ms'];
+const UNKNOWN = 'unknown';
+const COST_LIMIT = 4096;
 const INCIDENT_PASS = 'Verdict PASS (incident bundle: every record verifies and the seal lists exactly these records, ' +
   'in this order; the timeline explains the records, not whether the traffic was an attack)';
 
@@ -1146,6 +1156,51 @@ function checkStep(item, trust, extended) {
   }
 }
 
+function checkCost(item, trust) {
+  const s = item.statement;
+  if (!sameMembers(s, COST_FIELDS) || s.schema !== COST) refuse('unexpected or missing statement members');
+  const times = ['at_ms', 'window_from_ms', 'window_to_ms', 'baseline_from_ms', 'baseline_to_ms'];
+  if (!(isId(s.signer) && isDigest(s.signer_key_fingerprint) && isId(s.host_id) && isId(s.effect_id) &&
+      STEPS.includes(s.step) && isDigest(s.effect_record) && ['interim', 'final'].includes(s.kind) &&
+      isId(s.measured_by) && times.every(k => isTime(s[k])) && (s.known_set === UNKNOWN || isDigest(s.known_set)) &&
+      isTime(s.excluded_sources))) {
+    refuse('effect cost record has an invalid member');
+  }
+  if (!(s.window_from_ms <= s.window_to_ms && s.window_to_ms <= s.at_ms && s.baseline_to_ms === s.window_from_ms &&
+      s.baseline_to_ms - s.baseline_from_ms === s.window_to_ms - s.window_from_ms)) {
+    refuse('effect cost spans do not line up: the baseline is the equal span just before the window');
+  }
+  const f = s.figures;
+  if (!sameMembers(f, ['window', 'baseline'])) refuse('effect cost figures must be exactly window and baseline');
+  for (const span of ['window', 'baseline']) {
+    if (!sameMembers(f[span], COST_CLASSES)) refuse('effect cost figures have the wrong classes');
+    for (const c of COST_CLASSES) {
+      const x = f[span][c];
+      if (!sameMembers(x, COST_FIGURES) || !COST_FIGURES.every(k => x[k] === UNKNOWN || isTime(x[k]))) {
+        refuse('an effect cost figure is neither a count nor "unknown"');
+      }
+      if (x.requests_served === 0 && (x.latency_p50_ms !== UNKNOWN || x.latency_p95_ms !== UNKNOWN)) {
+        refuse('effect cost has latency with no served request');
+      }
+      if (isTime(x.latency_p50_ms) && isTime(x.latency_p95_ms) && x.latency_p50_ms > x.latency_p95_ms) {
+        refuse('effect cost median is above its p95');
+      }
+      if (s.known_set === UNKNOWN && c !== 'all_clients' && COST_FIGURES.some(k => x[k] !== UNKNOWN)) {
+        refuse('effect cost splits known and new clients with no known set');
+      }
+    }
+  }
+  if (!sameMembers(item.signatures, [ED])) refuse('signatures must be exactly Ed25519');
+  if (canonicalJson(item).length > COST_LIMIT) refuse('effect cost record exceeds 4096 bytes');
+  const key = trusted(trust, s.signer, 'sensor', s.signer_key_fingerprint);
+  edCheck(key, schemaMessage(COST, s), item.signatures[ED]);
+  return s;
+}
+
+const costClass = (name, now, before) => name + ' ' + now.requests_served + ' served, ' + now.requests_failed +
+  ' failed, p50 ' + now.latency_p50_ms + ' ms (was ' + before.latency_p50_ms + '), p95 ' + now.latency_p95_ms +
+  ' ms (was ' + before.latency_p95_ms + ')';
+
 function checkProbe(item) {
   const b = item.body;
   if (!(sameMembers(b, PROBE_FIELDS) && isId(b.probe_id) && isId(b.host) && isDigest(b.profile_digest) &&
@@ -1254,6 +1309,17 @@ function incidentText(e, byDigest, present) {
       s.to_backend + ' (restore ' + s.restore_id + '); froze ' + s.frozen.backend + ' as ' + s.frozen.tree_digest +
       ' until ' + whyTime(s.freeze_expires_at_ms) + (s.serving_seen_at_front === true ? '; serving seen at the front' : '')];
   }
+  if (kind === COST) {
+    const w = s.figures.window;
+    const b = s.figures.baseline;
+    const parts = s.known_set === UNKNOWN
+      ? [costClass('all clients', w.all_clients, b.all_clients), 'known and new clients not told apart (no known-client set)']
+      : [costClass('known clients', w.known_clients, b.known_clients), costClass('new clients', w.new_clients, b.new_clients)];
+    const secs = Math.floor((s.window_to_ms - s.window_from_ms) / 1000);
+    return ['cost ' + s.kind, s.at_ms, 'sensor ' + s.signer + ' measured ' + s.step + ' on ' + s.host_id + ' for ' +
+      secs + ' s against the ' + secs + ' s before: ' + parts.join('; ') + '; ' +
+      plural(s.excluded_sources, 'source', 'sources') + ' the steps acted on left out'];
+  }
   if (kind === TRANSPORT) {
     const start = s.blind_from_ms === null ? 'its chain start' : whyTime(s.blind_from_ms);
     const gens = s.missing_generations === null ? '' : ': generations ' + s.missing_generations[0] + ' to ' +
@@ -1342,6 +1408,8 @@ export function incidentLines(bundle, trust, name) {
         e.data = item.body;
       } else if (k === JUMP) {
         [e.data, e.citedAs] = checkJump(item);
+      } else if (k === COST && extended) {
+        e.data = checkCost(item, trust);
       } else {
         refuse('not a record this command knows');
       }
@@ -1385,6 +1453,17 @@ export function incidentLines(bundle, trust, name) {
         }
         for (const d of b.evidence) {
           if (!observations.has(d) && !jumps.has(d)) refuse('cites evidence that is not a verified record in this bundle');
+        }
+      }
+      if (e.kind === COST) {
+        const c = e.data;
+        const a = entries.find(x => x.ok && x.digest === c.effect_record);
+        if (!a || a.kind !== STEP || a.data.phase !== 'apply' || a.index > e.index) {
+          refuse('cites an apply record that is not a verified record earlier in this bundle');
+        }
+        if ((seal !== null && c.host_id !== seal.host_id) || c.host_id !== a.data.host ||
+            c.effect_id !== a.data.effect_id || c.step !== a.data.step || c.window_from_ms !== a.data.at_ms) {
+          refuse('does not match the effect it cites');
         }
       }
     } catch (error) {
