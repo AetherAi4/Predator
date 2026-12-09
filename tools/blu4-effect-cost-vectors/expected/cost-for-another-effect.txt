@@ -1,0 +1,50 @@
+Trusted BLU4 file tools/blu4-effect-cost-vectors/trust.json (5 keys)
+Bundle tools/blu4-effect-cost-vectors/refusals/cost-for-another-effect.json | incident-87f762253a3a4dc0e7b443e4 | host web-01 | opened 2027-01-15T08:00:00.000Z | closed 2027-01-15T08:16:27.000Z
+Seal PASS | blu4.incident-seal/v2 | ed25519 | receiver fixture-blu4-l0-rx | sealed 2027-01-15T09:16:27.000Z | sha256:d486052748987c7a77cc6b774748c1cca5d069969fcf51f324430e9b31f3dfcc
+
+Timeline (UTC)
+2027-01-15T07:00:00.000Z  capability        owner fixture-blu4-owner-01 lets receiver fixture-blu4-l0-rx rotate_route on web-01 until 2027-01-16T08:00:00.000Z  sha256:75a2d2baab28d5479f2151afc73231d9df07fc39f8db8b3c4daa4d3a36764c86
+2027-01-15T07:00:00.000Z  standing          owner fixture-blu4-owner-01 lets fixture-blu4-l0-rx act with no person: slow-source on web-01 for edge.tempo, at most 20 per 86400 s, each up to 900 s, until 2027-01-15T20:00:00.000Z  sha256:c488d0841667db7a078f54500652e85320d98ee3ec7fc11fe4a3746f73bd5266
+2027-01-15T07:00:00.000Z  standing          owner fixture-blu4-owner-01 lets fixture-blu4-l0-rx act with no person: tarpit-source on web-01 for edge.tempo, at most 20 per 86400 s, each up to 900 s, until 2027-01-15T20:00:00.000Z  sha256:2d488f58b488248c6bb15d7684e7e0c5b456dcd8e1908814dd267ca204ff2dda
+2027-01-15T07:00:00.000Z  standing          owner fixture-blu4-owner-01 lets fixture-blu4-l0-rx act with no person: jump on web-01 for edge.tempo, at most 20 per 86400 s, each up to 900 s, until 2027-01-15T20:00:00.000Z  sha256:3e5dde59056240d10a8928296ca5628912abcc9b93f37590c559e289144e5ded
+2027-01-15T07:00:00.000Z  standing          owner fixture-blu4-owner-01 lets fixture-blu4-l0-rx act with no person: safe-mode on web-01 for edge.tempo, at most 20 per 86400 s, each up to 900 s, until 2027-01-15T20:00:00.000Z  sha256:fe2e42e3b6b80e818df0072a9037d0fdd4ac406c51eae6364bd55143fdf14f72
+2027-01-15T08:00:00.000Z  observation       edge sensor fixture-edge saw edge.tempo firing on web-01  sha256:39424bbbf61b21820283e956e506d5465d16a6ace4114418e12138c0547abec0
+2027-01-15T08:00:00.000Z  slow apply        receiver applied slow to source ref:141d2896443fa5a94314f8a5dbaff269 until 2027-01-15T08:15:00.000Z (APPLIED)  sha256:fddbd0af26c80bb3ea45700f3a1880c9f7f32d108fd00a67e55a4531614d28dc
+2027-01-15T08:00:20.000Z  sensor blind      sensor fixture-route was blind from 2027-01-15T08:00:20.000Z to 2027-01-15T08:01:10.000Z: generations 12 to 13 never arrived (gap)  sha256:ebecba93b089dfc5b7c64896d1f957faeb914fcaf635af4e335217d3a4392406
+2027-01-15T08:00:35.000Z  observation       edge sensor fixture-edge saw edge.tempo firing on web-01  sha256:6e9b0606d49f3fc358b252bd23cb00aed5bf1efa6b710743b30845a8ea8e28e8
+2027-01-15T08:00:35.000Z  slow confirm      independent evidence shows slow in force on source ref:141d2896443fa5a94314f8a5dbaff269 (SENSOR_SHOWS_EFFECT)  sha256:e4499639cdc14e4079d2d80ffdc031f1b19ad17f80f10ab393d0c7189ef3c7e0
+UNVERIFIED                item 11 (blu4.effect-cost/v1): cites an apply record that is not a verified record earlier in this bundle  sha256:c629ed48b3cce15efd32b638b6fa476900e528417b650185114c34f0c4eeac10
+2027-01-15T08:00:40.000Z  observation       edge sensor fixture-edge saw edge.tempo firing on web-01  sha256:aa1e7c05ac6c5136b10235aa1ab0913e1d9b58c65aec9fd03b002ddabab0ffef
+2027-01-15T08:00:40.000Z  tarpit apply      receiver applied tarpit to source ref:141d2896443fa5a94314f8a5dbaff269 until 2027-01-15T08:05:40.000Z (APPLIED)  sha256:e9ddca2a8b8f5ab3bd527ea899f2aec49346501762e60b951f9790cf999f3a04
+2027-01-15T08:01:15.000Z  observation       edge sensor fixture-edge saw edge.tempo quiet on web-01  sha256:d6d8c51d016d4b695a7b26c6a9de22717b6e8c8e479b43ed941b30e4ee9deece
+2027-01-15T08:01:15.000Z  tarpit confirm    independent evidence shows tarpit in force on source ref:141d2896443fa5a94314f8a5dbaff269 (SENSOR_SHOWS_EFFECT)  sha256:8ab88805dceb22aaa0f68c7c62ed7123fa356ed40646527d127f944c1f3f65c4
+2027-01-15T08:01:15.000Z  cost interim      sensor fixture-edge measured tarpit on web-01 for 35 s against the 35 s before: known clients 70 served, 0 failed, p50 14 ms (was 12), p95 22 ms (was 18); new clients 35 served, 1 failed, p50 31 ms (was 20), p95 40 ms (was 30); 1 source the steps acted on left out  sha256:0f6033b261a3f55e1d328eb90e0d22c7afe8f7578dae61c9ff6882877326fc3d
+2027-01-15T08:01:20.000Z  observation       edge sensor fixture-edge saw edge.tempo firing on web-01  sha256:89c1c75fbd68c1ae067235803ab60e7a3798a02577f033d7893a5de327ca52ce
+2027-01-15T08:01:20.000Z  observation       host sensor fixture-osquery saw edge.tempo firing on web-01  sha256:d6ea91739d3c7e488ccf9e936aa6674d243b93b34cee5f0f621c0926ac66f208
+2027-01-15T08:01:21.000Z  jump apply        receiver applied jump to host web-01 until 2027-01-15T08:11:21.000Z (JUMPED)  sha256:d9d8749c02855454674dccd8eda04c700e7d24384410f14b651b4ac1727ac479
+2027-01-15T08:01:21.000Z  jump confirm      independent evidence shows jump in force on host web-01 (BACKEND_IDENTITY_AT_FRONT)  sha256:3ffefe3ace4606881b9376cc67c7c83ff537e5e1ee056566d676af16a5c9d656
+2027-01-15T08:01:21.000Z  jump result       Scrambler moved web-01 from backend-a to clean backend-c (restore restore-0007); froze backend-a as sha256:5feed8ea3528497acdb7787d47e7d21f53211a2cf1082c7bae4db544deeaacca until 2027-01-16T08:01:21.000Z; serving seen at the front  sha256:455cd61dba12ae0e9db9734313533706f17d97c0cf3ac3b3a86116a8e4f33c90
+2027-01-15T08:01:21.000Z  cost interim      sensor fixture-edge measured jump on web-01 for 0 s against the 0 s before: known clients 0 served, 0 failed, p50 unknown ms (was unknown), p95 unknown ms (was unknown); new clients 0 served, 0 failed, p50 unknown ms (was unknown), p95 unknown ms (was unknown); 1 source the steps acted on left out  sha256:614236e8890488772ba2faec115eabb362cd34c86fd11899631f0b3984008178
+2027-01-15T08:01:25.000Z  observation       edge sensor fixture-edge saw edge.tempo firing on web-01  sha256:a8f4ad65edcd6ed5a962052af65261e0a0d7557dfb2cfd2715b0a0b1ba64961a
+2027-01-15T08:01:26.000Z  observation       host sensor fixture-osquery saw edge.tempo firing on web-01  sha256:e6de9a3657746c91e18b84d98d21cf9f098d28428e99c2d53062a9efdbd598ed
+2027-01-15T08:01:27.000Z  hold              receiver fixture-blu4-l0-rx held web-01 for edge.tempo on 2 observations from edge,host (incident auto-a8f4ad65edcd6ed5a962052a)  sha256:6e9e381952922b0f6bcbe36cfb819a0ff6ecb6eaf306e79de0ef04577859ac83
+2027-01-15T08:01:27.000Z  safe-mode apply   receiver fixture-blu4-l0-rx switched web-01 from backend-a to safe-mode (rotate_route, hold)  sha256:80912b4da27ca3882edc4fb7ca2d5b9a3c4c3b5bb86f63093892bf6a78c3e82e
+2027-01-15T08:01:35.000Z  safe-mode confirm probe serving-web-01-1 saw web-01 serving safe mode (health 200, denied 503); sealed, the prober key is not in the trust file  sha256:d665527e12d53e039b87de242a8539ed57009c940ba2fd958a1ec6c19d7ce775
+2027-01-15T08:05:40.000Z  tarpit undo       tarpit ended on source ref:141d2896443fa5a94314f8a5dbaff269 (EXPIRED)  sha256:24e05bf8be857e065b2ed7889d23699f40d5f9a5ee36448ed06923a080104483
+2027-01-15T08:05:40.000Z  cost final        sensor fixture-edge measured tarpit on web-01 for 300 s against the 300 s before: known clients 600 served, 0 failed, p50 14 ms (was 12), p95 22 ms (was 18); new clients 300 served, 10 failed, p50 31 ms (was 20), p95 40 ms (was 30); 1 source the steps acted on left out  sha256:0877bd5b10a22b83fd889d31c359bf04e2f9ecb9f07c4ed3f550e514c373857e
+2027-01-15T08:11:21.000Z  jump undo         jump ended on host web-01 (EXPIRED)  sha256:3020a5da5fbb3ce9643a83915c8df861fbc8b45011d3b7ac09cdfadae5b5d85a
+2027-01-15T08:11:21.000Z  cost final        sensor fixture-edge measured jump on web-01 for 600 s against the 600 s before: known clients 1200 served, 0 failed, p50 14 ms (was 12), p95 22 ms (was 18); new clients 600 served, 20 failed, p50 31 ms (was 20), p95 40 ms (was 30); 1 source the steps acted on left out  sha256:991f83ccc9eb590b5791e8e5cbcd8b911e0f157fb2de311d2cdd858639e44133
+2027-01-15T08:15:00.000Z  slow undo         slow ended on source ref:141d2896443fa5a94314f8a5dbaff269 (EXPIRED)  sha256:1c8d405578977cde9f973be3e247bff22836f87866a58087224812cc5c3be448
+2027-01-15T08:15:00.000Z  cost final        sensor fixture-edge measured slow on web-01 for 900 s against the 900 s before: known clients 1800 served, 0 failed, p50 14 ms (was 12), p95 22 ms (was 18); new clients 900 served, 30 failed, p50 31 ms (was 20), p95 40 ms (was 30); 1 source the steps acted on left out  sha256:4a97ace6288a2f9bc4330bc0e3ea27a026f325ae280c2ac6be342e555e3ae8b4
+2027-01-15T08:16:27.000Z  safe-mode undo    receiver fixture-blu4-l0-rx switched web-01 back from safe-mode to backend-a (recovery)  sha256:c20c1b9590e4ffe956ab9d8f2e7e0bf68f0994dc1aed8fdeb78579f130188866
+
+Still in force at close 2027-01-15T08:16:27.000Z (verified records only):
+  capability web-01-capability-01: rotate_route on web-01 until 2027-01-16T08:00:00.000Z
+  standing permission web-01-standing-slow: slow-source on web-01 until 2027-01-15T20:00:00.000Z
+  standing permission web-01-standing-tarpit: tarpit-source on web-01 until 2027-01-15T20:00:00.000Z
+  standing permission web-01-standing-jump: jump on web-01 until 2027-01-15T20:00:00.000Z
+  standing permission web-01-standing-safe-mode: safe-mode on web-01 until 2027-01-15T20:00:00.000Z
+  backend backend-a frozen as sha256:5feed8ea3528497acdb7787d47e7d21f53211a2cf1082c7bae4db544deeaacca until 2027-01-16T08:01:21.000Z
+
+Lines 34 | verified 33 | unverified 1 | missing 0
+Verdict FAIL

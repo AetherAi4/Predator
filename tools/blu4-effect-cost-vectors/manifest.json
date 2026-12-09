@@ -1,0 +1,26 @@
+{
+  "schema": "blu4.vectors-manifest/v1",
+  "contract": "docs/research/blu4-effect-cost-v1.md",
+  "producer": "AETHER-PREDATOR-M scripts/blu4_lane112_vectors.py",
+  "trust": "trust.json",
+  "files": {
+    "cases.json": "sha256:4220aa9f9a8c87878d8458315dcc2225827cc42f68bad97320ddfe4348b6a948",
+    "expected/altered-cost-figure.txt": "sha256:d001419d0c9d817a7d46ed9fd834c7d4848e761b492af33e5af244dd622855ac",
+    "expected/cost-baseline-longer.txt": "sha256:69ee3dc8983afbb236e8dd639ae9857452ef456256445d2365bde36c7f3a65fa",
+    "expected/cost-by-a-stranger.txt": "sha256:8617a16135f14d9e6569d6b80397d1950a74b7d6a0f6c783238f2f10084bf837",
+    "expected/cost-for-another-effect.txt": "sha256:90badd8f95b6cd7ba730376623c8fcee573ba2a718d9a626bece6ddbac1856d2",
+    "expected/cost-signed-by-the-receiver.txt": "sha256:4bfe9aa5f470b48312e3147086deeb59d6e61ec4850236b5289e49c24ff76e58",
+    "expected/no-known-set.txt": "sha256:2b27817b27d4a545d16f59ac6960e87140eee8a7009880cfd181e4cd96ece353",
+    "expected/removed-cost-final.txt": "sha256:7c19aee65f8965a42f57680eee6535316f3a9d1390b26d00af0d002a099ffe9a",
+    "expected/valid.txt": "sha256:58869a46a89ea6aa4f1b6658988ba02782886e53dc751a659200b48fd02d2ec8",
+    "refusals/altered-cost-figure.json": "sha256:e57aa0ebd0d2c5738e6e19ea7b9b3873c3e574ef25f222d091b677e312c47a90",
+    "refusals/cost-baseline-longer.json": "sha256:0e0de97f3a3c30a8eb10e657a314706d8df7decd9fab254cb41ea4a4af74e14b",
+    "refusals/cost-by-a-stranger.json": "sha256:397e03b32ecf6000eb86f3257e3a75209f8e86162d1cfd3bb9d8093e4ea2515a",
+    "refusals/cost-for-another-effect.json": "sha256:03859347b6cbec03f33bc10f33c5a01ae2e70b3f7ca4cf23f2902f8b25e55639",
+    "refusals/cost-signed-by-the-receiver.json": "sha256:31d4ba55da09a264474e9dc8a964a48f4b952e017e2852d0bb39ca1d1af079fd",
+    "refusals/removed-cost-final.json": "sha256:889aa385013dc575ed17ff84e757dd5e561c01ccb260a8d0f294d788358bf16a",
+    "trust.json": "sha256:f8a5006fa71909c96d740849c78c17fb48886dbfbc9de9a9b4571fba7f866fc4",
+    "valid/bundle.json": "sha256:7970f38fe8af2f77b317e333a66c03199595e0403f6e8bbd91f9f9a99f12ea82",
+    "valid/no-known-set.json": "sha256:aa9357925a8a9dab4ae2902742920ea10cdd194c56b3cd98d852bf3ef51a00a8"
+  }
+}
