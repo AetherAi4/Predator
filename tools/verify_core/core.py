@@ -328,6 +328,12 @@ ANS = "blu4.answer/v1"
 POLICY = "blu4.promotion-policy/v1"
 PROMO = "blu4.promotion/v1"
 DEMO = "blu4.demotion/v1"
+# Signed stop trace (docs/research/blu4-stop-records-v1.md, Lane 113). Additive: nothing above changes.
+LSTOP = "blu4.ladder-stop/v1"
+LRES = "blu4.ladder-resume/v1"
+SET_BY = ["owner", "breaker", "operator"]
+MAX_IN_FORCE = 256
+SENSOR_STOP_RULE = "blu4.sensor-stop"
 RUNGS = ["observe", "would-hold", "hold"]
 DAY_MS = 86400000
 PPM = 1000000
@@ -364,11 +370,15 @@ BLU4_FIELDS = {
             "to_rung", "policy", "replay_report", "would_hold_report", "would_hold_days", "operator_agreed",
             "operator_disagreed", "parent", "generation", "at_ms"],
     DEMO: _COMMON + ["rule_id", "rule_digest", "from_rung", "to_rung", "reason", "false_hold", "verdict", "at_ms"],
+    LSTOP: _COMMON + ["stop", "set_by", "by", "by_key_fingerprint", "limit", "breach", "in_force", "at_ms"],
+    LRES: _COMMON + ["owner_resume", "issuer", "issuer_key_fingerprint", "lifts", "in_force", "at_ms"],
 }
 BLU4_ROLE = {OBS: "sensor", HOLD: "receiver", WOULD: "receiver", CAP: "owner", ACT: "receiver", REC: "receiver",
-             ANS: "operator", POLICY: "owner", PROMO: "owner", DEMO: "receiver"}
+             ANS: "operator", POLICY: "owner", PROMO: "owner", DEMO: "receiver", LSTOP: "receiver",
+             LRES: "receiver"}
 BLU4_PARENTS = {OBS: [OBS], HOLD: [OBS], WOULD: [OBS], CAP: [CAP], ACT: [HOLD, REC], REC: [ACT],
-                ANS: [HOLD, WOULD], POLICY: [POLICY], PROMO: [PROMO, DEMO], DEMO: [PROMO]}
+                ANS: [HOLD, WOULD], POLICY: [POLICY], PROMO: [PROMO, DEMO], DEMO: [PROMO], LSTOP: [LSTOP, LRES],
+                LRES: [LSTOP]}
 BLU4_ROLES = ("owner", "receiver", "sensor", "operator")
 BLU4_PASS = "Verdict PASS (BLU4: signatures, parents, generations and capability scope verify under the trusted keys)"
 
@@ -395,6 +405,15 @@ def _same_members(value, fields):
 
 def _is_digest_set(v, minimum):
     if not isinstance(v, list) or len(v) < minimum or len(v) > 16 or not all(is_digest(d) for d in v):
+        return False
+    return all(i == 0 or v[i - 1] < d for i, d in enumerate(v))
+
+
+def _is_in_force(v):
+    """null (the receiver had no view of its effects), or a sorted list of distinct digests."""
+    if v is None:
+        return True
+    if not isinstance(v, list) or len(v) > MAX_IN_FORCE or not all(is_digest(d) for d in v):
         return False
     return all(i == 0 or v[i - 1] < d for i, d in enumerate(v))
 
@@ -576,6 +595,36 @@ def _check_blu4_statement(s):
             bad("would_hold_report")
         if not _is_time(s["at_ms"]):
             bad("at_ms")
+    elif schema in (LSTOP, LRES):
+        if (s["parent"] is None) != (s["generation"] == 1):
+            bad("parent")
+        if not _is_in_force(s["in_force"]):
+            bad("in_force")
+        if not _is_time(s["at_ms"]):
+            bad("at_ms")
+        if schema == LSTOP:
+            if not is_digest(s["stop"]):
+                bad("stop")
+            if not isinstance(s["set_by"], str) or s["set_by"] not in SET_BY:
+                bad("set_by")
+            if not _is_id(s["by"]) or (s["set_by"] == "breaker" and s["by"] != s["signer"]):
+                bad("by")
+            if (not is_digest(s["by_key_fingerprint"])) if s["set_by"] == "owner" else s["by_key_fingerprint"] is not None:
+                bad("by_key_fingerprint")
+            breaker = s["set_by"] == "breaker"
+            if (not _is_id(s["limit"])) if breaker else s["limit"] is not None:
+                bad("limit")
+            if (not is_digest(s["breach"])) if breaker else s["breach"] is not None:
+                bad("breach")
+        else:
+            if not is_digest(s["owner_resume"]):
+                bad("owner_resume")
+            if not _is_id(s["issuer"]):
+                bad("issuer")
+            if not is_digest(s["issuer_key_fingerprint"]):
+                bad("issuer_key_fingerprint")
+            if not _is_in_force(s["lifts"]) or not s["lifts"]:
+                bad("lifts")
     elif schema == DEMO:
         if not _is_id(s["rule_id"]):
             bad("rule_id")
@@ -702,7 +751,7 @@ def check_blu4_links(r, seen):
     if r["digest"] in seen:
         refuse("object appears twice in this run")
     if s["parent"] is None:
-        if (schema in (HOLD, WOULD, REC, ANS, DEMO) or (schema == ACT and s["trigger"] != "operator")
+        if (schema in (HOLD, WOULD, REC, ANS, DEMO, LRES) or (schema == ACT and s["trigger"] != "operator")
                 or (schema == PROMO and s["from_rung"] != "observe")):
             refuse("a root is not allowed for " + schema)
     else:
@@ -714,7 +763,7 @@ def check_blu4_links(r, seen):
             refuse("parent kind " + p["schema"] + " is not allowed for " + schema)
         if s["generation"] <= p["generation"]:
             refuse("generation does not rise above the parent")
-        if schema in (OBS, CAP, POLICY) and parent["signer"] != r["signer"]:
+        if schema in (OBS, CAP, POLICY, LSTOP, LRES) and parent["signer"] != r["signer"]:
             refuse("parent has a different signer")
         if schema == POLICY and p["audience"] != s["audience"]:
             refuse("parent has a different audience")
@@ -765,6 +814,15 @@ def check_blu4_links(r, seen):
                    + str(c["minimum_independent_planes"]))
     if schema in (PROMO, DEMO):
         _check_ladder_links(r, seen)
+    if schema in (LSTOP, LRES) and s["parent"] is not None and s["at_ms"] < seen[s["parent"]]["statement"]["at_ms"]:
+        refuse("parent is dated after this record")
+    if schema == LRES:
+        if s["parent"] not in s["lifts"]:
+            refuse("a resume must lift the stop it follows")
+        for d in s["lifts"]:
+            stop = seen.get(d)
+            if stop is None or stop["schema"] != LSTOP or stop["signer"] != r["signer"]:
+                refuse("lifts a record that is not an earlier stop by this receiver")
     if schema == REC:
         p = seen[s["parent"]]["statement"]
         if s["action"] != p["action"] or canonical_json(s["target"]) != canonical_json(p["target"]):
@@ -849,8 +907,10 @@ def _blu4_run(opts, cwd):
             r["name"] = name
             seen[r["digest"]] = r
             order.append(r)
+            note = (" | sensor stopped cleanly" if r["schema"] == OBS
+                    and r["statement"]["rule_id"] == SENSOR_STOP_RULE else "")
             out.append(name + " PASS | " + r["schema"] + " | " + r["profile"] + " | " + r["role"] + " "
-                       + r["signer"] + " | " + r["digest"])
+                       + r["signer"] + " | " + r["digest"] + note)
         except Refusal as error:
             out.append(name + " FAIL | " + str(error))
             out.append("Verdict FAIL")
@@ -1310,8 +1370,22 @@ def _incident_text(e, by_digest, present):
                 + why_time(s["not_after_ms"]))
     if kind == OBS:
         note = "" if s["parent"] is None or s["parent"] in present else " (its sensor chain continues from before this bundle)"
+        if s["rule_id"] == SENSOR_STOP_RULE:
+            return ("sensor stopped", s["at_ms"], s["plane"] + " sensor " + s["signer"] + " signed a clean stop on "
+                    + s["host_id"] + note)
         return ("observation", s["at_ms"], s["plane"] + " sensor " + s["signer"] + " saw " + s["rule_id"] + " "
                 + s["state"] + " on " + s["host_id"] + note)
+    if kind == LSTOP:
+        who = {"owner": "owner " + s["by"] + " (key " + str(s["by_key_fingerprint"]) + ")",
+               "breaker": "the response budget breaker (limit " + str(s["limit"]) + ", breach " + str(s["breach"]) + ")",
+               "operator": "operator " + s["by"]}[s["set_by"]]
+        force = ("what was in force is not recorded" if s["in_force"] is None
+                 else _plural(len(s["in_force"]), "effect", "effects") + " in force")
+        return ("stop switch", s["at_ms"], who + " pulled the stop switch; " + force
+                + "; every rule reads would-hold until the owner resumes")
+    if kind == LRES:
+        return ("stop lifted", s["at_ms"], "owner " + s["issuer"] + " resumed (owner record " + s["owner_resume"]
+                + "); lifts " + _plural(len(s["lifts"]), "stop", "stops"))
     if kind in (HOLD, WOULD):
         planes = sorted({by_digest[d]["data"]["plane"] for d in s["evidence"] if d in by_digest})
         what = (" held " if kind == HOLD else " would have held ") + s["host_id"] + " for " + s["rule_id"]
@@ -1377,6 +1451,38 @@ def _incident_text(e, by_digest, present):
                 if s["blind_from_ms"] is not None else s["blind_to_ms"] if s["blind_to_ms"] is not None
                 else s["detected_at_ms"], text + " (" + s["kind"] + ")")
     return ("record", 0, kind)
+
+
+def _stop_in_force(ok_entries):
+    """A function from a time to the digest of the newest verified stop in force then, or None. A stop is in force
+    from its own time until a verified resume in this bundle lifts it."""
+    stops = sorted(((e["data"]["at_ms"], e["digest"]) for e in ok_entries if e["kind"] == LSTOP), reverse=True)
+    lifted = {}
+    for e in ok_entries:
+        if e["kind"] == LRES:
+            for d in e["data"]["lifts"]:
+                lifted[d] = min(lifted.get(d, e["data"]["at_ms"]), e["data"]["at_ms"])
+
+    def at(t):
+        for when, d in stops:
+            if when <= t and not (d in lifted and lifted[d] <= t):
+                return d
+        return None
+    return at
+
+
+def _ran_out_at(e, entries):
+    """When an effect ran out on its own, for the records that say one did: a response step undone because it
+    expired (at its not-after, if that came before the undo was written) and a safe-mode recovery. Else None."""
+    s = e["data"]
+    if e["kind"] == STEP and s["phase"] == "undo" and s["reason"] == "EXPIRED":
+        applied = [x["data"]["not_after_ms"] for x in entries if x["ok"] and x["kind"] == STEP
+                   and x["data"]["phase"] == "apply" and x["data"]["effect_id"] == s["effect_id"]
+                   and x["data"]["not_after_ms"] is not None]
+        return min([s["at_ms"], *applied])
+    if e["kind"] == REC and s["trigger"] == "recovery":
+        return s["at_ms"]
+    return None
 
 
 def incident_lines(bundle, trust, name):
@@ -1446,6 +1552,15 @@ def incident_lines(bundle, trust, name):
             elif k == BUDGET_BREACH and extended:
                 _check_budget_breach(item, trust, seal)
                 e["data"] = item["body"]
+            elif k in (LSTOP, LRES) and extended:
+                r = verify_blu4_bytes(canonical_json(item).encode("ascii"), trust)
+                if seal is not None and r["signer"] != seal["signer"]:
+                    refuse("stop record is from another receiver than the seal")
+                # The stop trace may continue from before this bundle; a link inside it must hold.
+                if r["statement"]["parent"] in all_digests:
+                    check_blu4_links(r, seen)
+                seen[r["digest"]] = r
+                e["data"] = r["statement"]
             elif k == PROBE:
                 _check_probe(item)
                 if seal is None:
@@ -1474,6 +1589,7 @@ def incident_lines(bundle, trust, name):
     standing = {e["digest"]: e["data"] for e in entries if e["ok"] and e["kind"] == STANDING}
     jumps = {e["cited_as"]: e for e in entries if e["ok"] and e["kind"] == JUMP}
     observations = {e["digest"] for e in entries if e["ok"] and e["kind"] == OBS}
+    stop_records = {e["digest"] for e in entries if e["ok"] and e["kind"] == LSTOP}
     cited_by_steps = set()
     for e in entries:
         if not e["ok"]:
@@ -1481,6 +1597,8 @@ def incident_lines(bundle, trust, name):
         try:
             if e["kind"] == STANDING and e["data"]["capability"] not in caps:
                 refuse("rests on a capability that is not a verified record in this bundle")
+            if e["kind"] == LRES and not all(d in stop_records for d in e["data"]["lifts"]):
+                refuse("lifts a stop that is not a verified record in this bundle")
             if e["kind"] == STEP:
                 b = e["data"]
                 if seal is not None and b["host"] != seal["host_id"]:
@@ -1509,11 +1627,16 @@ def incident_lines(bundle, trust, name):
     present = {e["digest"] for e in entries}
     missing = [d for d in listed if d not in present]
     by_digest = {e["digest"]: e for e in entries if e["ok"]}
+    under_stop = _stop_in_force([e for e in entries if e["ok"]])
     out.append("")
     out.append("Timeline (UTC)")
     for e in entries:
         if e["ok"]:
             label, at, text = _incident_text(e, by_digest, present)
+            ran_out = _ran_out_at(e, entries)
+            stop = under_stop(ran_out) if ran_out is not None else None
+            if stop is not None:
+                text += " under the stop switch (stop " + stop + ")"
             out.append(why_time(at) + "  " + label.ljust(17) + " " + text + "  " + e["digest"])
         else:
             out.append("UNVERIFIED".ljust(24) + "  item " + str(e["index"] + 1) + " ("
@@ -1552,6 +1675,10 @@ def incident_lines(bundle, trust, name):
                                               for x in ok_entries):
                 force.append(s["target"]["host_id"] + " is in " + s["to_state"] + " (action " + e["digest"]
                              + ") with no recovery here")
+            elif e["kind"] == LSTOP and not any(x["kind"] == LRES and e["digest"] in x["data"]["lifts"]
+                                                and x["data"]["at_ms"] <= close for x in ok_entries):
+                force.append("stop switch pulled " + why_time(s["at_ms"]) + " (stop " + e["digest"]
+                             + ") with no resume here; every rule reads would-hold")
         out += ["  " + f for f in force] if force else ["  nothing"]
     complete = True
     if extended:

@@ -1,7 +1,8 @@
 # BLU4 incident bundle v2
 
-A receiver uses `blu4.incident-bundle/v2` for episodes containing a swarm response step or a
-`blu4.response-budget-breach/v1` record. Historical v1 bundles keep their original signing domains,
+A receiver uses `blu4.incident-bundle/v2` for episodes containing a swarm response step, a
+`blu4.response-budget-breach/v1` record, or a signed stop record (`blu4.ladder-stop/v1`,
+`blu4.ladder-resume/v1`; see [stop records v1](blu4-stop-records-v1.md), Lane 113). Historical v1 bundles keep their original signing domains,
 record vocabulary, and verification rules.
 
 ## Seal and encoding
@@ -40,6 +41,13 @@ times the configured ppm share divided by one million. The four limit reasons ar
 `effects_per_hour`, `source_share`, `hosts_in_safe_mode`, and `hosts_host_wide` in the receiver's
 check order. Swarm and safe mode both count against the configured host-wide limit. Readers
 can see whether per-source steps triggered the breaker before swarm was proposed.
+
+## Stop records
+
+A stop in force at any time during the episode, and a resume made during it, go in. Each must be signed by the
+receiver that sealed the bundle, and a resume must lift stops that are verified records in the same bundle. The
+timeline marks every step that expired and every safe-mode recovery that happened while a stop was in force. Format,
+checks and vectors: [stop records v1](blu4-stop-records-v1.md) and `tools/blu4-stop-vectors`.
 
 ## Vectors
 

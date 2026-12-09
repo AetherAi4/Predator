@@ -1,7 +1,7 @@
 {
   "schema": "blu4.incident-v2-vectors/v1",
   "digests": {
-    "docs/research/blu4-incident-bundle-v2.md": "sha256:120684a47c581f9673956e0d7ac6b228d394c5eaf261ceef0b96b9ea23523312",
+    "docs/research/blu4-incident-bundle-v2.md": "sha256:309f9ee17f932e229276b302e32548e96685f61cadf2e82b4125064c705389bf",
     "tools/blu4-incident-v2-vectors/budget-before-dispatch.json": "sha256:1b8fd302da3538e0756f10d0a5b718746bbc54371358a4e94e28e2e48744c3bb",
     "tools/blu4-incident-v2-vectors/budget-count-below-ceiling.json": "sha256:96459a90aa713b4157a004db0b97ef3753e4d9cf8405ee94277f6842b7e9cf8e",
     "tools/blu4-incident-v2-vectors/budget-record-missing.json": "sha256:ee14ceb46f43586fbad9622132f80753ff5f0c53c10b8429cae829bbcdda22b1",

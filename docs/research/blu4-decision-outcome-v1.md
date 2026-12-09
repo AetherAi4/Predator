@@ -56,7 +56,7 @@ and the outcome is kept, never dropped.
 | `answer` | `agree`, `disagree` or `split`, by the standing-answer rule of [why view and operator answers](blu4-why-v1.md). An answer dated before its decision, or one that fails its check, makes the field `unverified` |
 | `benign_cost` | one entry per effect: `effect_id`, `step`, `requests_failed`, `added_latency_ms` with `known_clients` and `new_clients`. A would-hold has no effect: `[]`, `known`. With no signed cost record the numbers are `null` and the state is `unknown` |
 | `firing` | `stopped`, `cycles_later`, `plane`: the plane is that of the decision's trigger observation; a cycle is one later observation from that plane for the same host and rule; firing stopped at the first one in state `quiet` |
-| `ended` | one entry per effect: `effect_id`, `how`, `at_ms`. `how` is `expiry`, `undo`, `breaker` (ended after a signed budget breach that lists the effect as in force), `recovery` (the receiver's own recovery), `adapter-refused`, or `no-effect` for a would-hold. `stop-switch` is reserved until the stop record is signed |
+| `ended` | one entry per effect: `effect_id`, `how`, `at_ms`. `how` is `expiry`, `undo`, `breaker` (ended after a signed budget breach that lists the effect as in force), `recovery` (the receiver's own recovery), `adapter-refused`, `stop-switch` (ran out while the receiver's signed `blu4.ladder-stop/v1` was in force and not yet lifted; see [stop records](blu4-stop-records-v1.md)), or `no-effect` for a would-hold |
 
 A decision's outcome is **complete** when every field is `known`.
 
@@ -66,8 +66,8 @@ A decision's outcome is **complete** when every field is `known`.
   effect's cost is `unknown`. **design**: a proposal is in AETHER-PREDATOR-M
   `docs/research/blu4-decision-outcomes/proposal-benign-cost-record.md`.
 - **Rule version** for recordings and incident bundles: their decision records name the rule, not its digest.
-- **Stop switch** endings: the ladder's stop record is not signed, so an effect that ran out under a manual stop
-  reads `expiry`.
+- ~~**Stop switch** endings~~: covered by [signed stop records v1](blu4-stop-records-v1.md) (Lane 113). A bundle
+  written before Lane 113 has no stop record, so its endings still read `expiry`.
 - **Response-step chain.** A changed response step makes every later step in the same bundle fail the chain check,
   so their outcomes read `unverified` too.
 

@@ -348,6 +348,12 @@ const ANS = 'blu4.answer/v1';
 const POLICY = 'blu4.promotion-policy/v1';
 const PROMO = 'blu4.promotion/v1';
 const DEMO = 'blu4.demotion/v1';
+// Signed stop trace (docs/research/blu4-stop-records-v1.md, Lane 113). Additive: nothing above changes.
+const LSTOP = 'blu4.ladder-stop/v1';
+const LRES = 'blu4.ladder-resume/v1';
+const SET_BY = ['owner', 'breaker', 'operator'];
+const MAX_IN_FORCE = 256;
+const SENSOR_STOP_RULE = 'blu4.sensor-stop';
 const RUNGS = ['observe', 'would-hold', 'hold'];
 const DAY_MS = 86400000;
 const PPM = 1000000;
@@ -384,11 +390,15 @@ const BLU4_FIELDS = {
     'to_rung', 'policy', 'replay_report', 'would_hold_report', 'would_hold_days', 'operator_agreed',
     'operator_disagreed', 'parent', 'generation', 'at_ms'],
   [DEMO]: [...COMMON, 'rule_id', 'rule_digest', 'from_rung', 'to_rung', 'reason', 'false_hold', 'verdict', 'at_ms'],
+  [LSTOP]: [...COMMON, 'stop', 'set_by', 'by', 'by_key_fingerprint', 'limit', 'breach', 'in_force', 'at_ms'],
+  [LRES]: [...COMMON, 'owner_resume', 'issuer', 'issuer_key_fingerprint', 'lifts', 'in_force', 'at_ms'],
 };
 const BLU4_ROLE = { [OBS]: 'sensor', [HOLD]: 'receiver', [WOULD]: 'receiver', [CAP]: 'owner',
-  [ACT]: 'receiver', [REC]: 'receiver', [ANS]: 'operator', [POLICY]: 'owner', [PROMO]: 'owner', [DEMO]: 'receiver' };
+  [ACT]: 'receiver', [REC]: 'receiver', [ANS]: 'operator', [POLICY]: 'owner', [PROMO]: 'owner', [DEMO]: 'receiver',
+  [LSTOP]: 'receiver', [LRES]: 'receiver' };
 const BLU4_PARENTS = { [OBS]: [OBS], [HOLD]: [OBS], [WOULD]: [OBS], [CAP]: [CAP], [ACT]: [HOLD, REC],
-  [REC]: [ACT], [ANS]: [HOLD, WOULD], [POLICY]: [POLICY], [PROMO]: [PROMO, DEMO], [DEMO]: [PROMO] };
+  [REC]: [ACT], [ANS]: [HOLD, WOULD], [POLICY]: [POLICY], [PROMO]: [PROMO, DEMO], [DEMO]: [PROMO],
+  [LSTOP]: [LSTOP, LRES], [LRES]: [LSTOP] };
 const BLU4_ROLES = ['owner', 'receiver', 'sensor', 'operator'];
 const BLU4_PASS = 'Verdict PASS (BLU4: signatures, parents, generations and capability scope verify under the trusted keys)';
 
@@ -401,6 +411,13 @@ const sameMembers = (value, fields) => isObject(value) && Object.keys(value).len
 
 function isDigestSet(v, min) {
   if (!Array.isArray(v) || v.length < min || v.length > 16 || !v.every(isDigest)) return false;
+  return v.every((d, i) => i === 0 || v[i - 1] < d);
+}
+
+// null (the receiver had no view of its effects), or a sorted list of distinct digests.
+function isInForce(v) {
+  if (v === null) return true;
+  if (!Array.isArray(v) || v.length > MAX_IN_FORCE || !v.every(isDigest)) return false;
   return v.every((d, i) => i === 0 || v[i - 1] < d);
 }
 
@@ -536,6 +553,24 @@ function checkBlu4Statement(s) {
       bad('would_hold_report');
     }
     if (!isTime(s.at_ms)) bad('at_ms');
+  } else if (s.schema === LSTOP || s.schema === LRES) {
+    if ((s.parent === null) !== (s.generation === 1)) bad('parent');
+    if (!isInForce(s.in_force)) bad('in_force');
+    if (!isTime(s.at_ms)) bad('at_ms');
+    if (s.schema === LSTOP) {
+      if (!isDigest(s.stop)) bad('stop');
+      if (!SET_BY.includes(s.set_by)) bad('set_by');
+      if (!isId(s.by) || (s.set_by === 'breaker' && s.by !== s.signer)) bad('by');
+      if (s.set_by === 'owner' ? !isDigest(s.by_key_fingerprint) : s.by_key_fingerprint !== null) bad('by_key_fingerprint');
+      const breaker = s.set_by === 'breaker';
+      if (breaker ? !isId(s.limit) : s.limit !== null) bad('limit');
+      if (breaker ? !isDigest(s.breach) : s.breach !== null) bad('breach');
+    } else {
+      if (!isDigest(s.owner_resume)) bad('owner_resume');
+      if (!isId(s.issuer)) bad('issuer');
+      if (!isDigest(s.issuer_key_fingerprint)) bad('issuer_key_fingerprint');
+      if (!isInForce(s.lifts) || s.lifts.length === 0) bad('lifts');
+    }
   } else if (s.schema === DEMO) {
     if (!isId(s.rule_id)) bad('rule_id');
     if (!isDigest(s.rule_digest)) bad('rule_digest');
@@ -633,6 +668,7 @@ function checkBlu4Links(r, seen) {
   if (seen.has(r.digest)) refuse('object appears twice in this run');
   if (s.parent === null) {
     if (s.schema === HOLD || s.schema === WOULD || s.schema === REC || s.schema === ANS || s.schema === DEMO ||
+        s.schema === LRES ||
         (s.schema === ACT && s.trigger !== 'operator') || (s.schema === PROMO && s.from_rung !== 'observe')) {
       refuse('a root is not allowed for ' + s.schema);
     }
@@ -642,7 +678,8 @@ function checkBlu4Links(r, seen) {
     const p = parent.statement;
     if (!BLU4_PARENTS[s.schema].includes(p.schema)) refuse('parent kind ' + p.schema + ' is not allowed for ' + s.schema);
     if (s.generation <= p.generation) refuse('generation does not rise above the parent');
-    if ((s.schema === OBS || s.schema === CAP || s.schema === POLICY) && parent.signer !== r.signer) {
+    if ((s.schema === OBS || s.schema === CAP || s.schema === POLICY || s.schema === LSTOP || s.schema === LRES) &&
+        parent.signer !== r.signer) {
       refuse('parent has a different signer');
     }
     if (s.schema === POLICY && p.audience !== s.audience) refuse('parent has a different audience');
@@ -687,6 +724,18 @@ function checkBlu4Links(r, seen) {
     }
   }
   if (s.schema === PROMO || s.schema === DEMO) checkLadderLinks(r, seen);
+  if ((s.schema === LSTOP || s.schema === LRES) && s.parent !== null && s.at_ms < seen.get(s.parent).statement.at_ms) {
+    refuse('parent is dated after this record');
+  }
+  if (s.schema === LRES) {
+    if (!s.lifts.includes(s.parent)) refuse('a resume must lift the stop it follows');
+    for (const d of s.lifts) {
+      const stop = seen.get(d);
+      if (!stop || stop.schema !== LSTOP || stop.signer !== r.signer) {
+        refuse('lifts a record that is not an earlier stop by this receiver');
+      }
+    }
+  }
   if (s.schema === REC) {
     const p = seen.get(s.parent).statement;
     if (s.action !== p.action || canonicalJson(s.target) !== canonicalJson(p.target)) {
@@ -769,7 +818,9 @@ function blu4Run(opts, cwd) {
       r.name = name;
       seen.set(r.digest, r);
       order.push(r);
-      out.push(name + ' PASS | ' + r.schema + ' | ' + r.profile + ' | ' + r.role + ' ' + r.signer + ' | ' + r.digest);
+      const note = r.schema === OBS && r.statement.rule_id === SENSOR_STOP_RULE ? ' | sensor stopped cleanly' : '';
+      out.push(name + ' PASS | ' + r.schema + ' | ' + r.profile + ' | ' + r.role + ' ' + r.signer + ' | ' + r.digest +
+        note);
     } catch (error) {
       if (!(error instanceof Refusal)) throw error;
       out.push(name + ' FAIL | ' + error.message);
@@ -1197,8 +1248,26 @@ function incidentText(e, byDigest, present) {
   }
   if (kind === OBS) {
     const note = s.parent === null || present.has(s.parent) ? '' : ' (its sensor chain continues from before this bundle)';
+    if (s.rule_id === SENSOR_STOP_RULE) {
+      return ['sensor stopped', s.at_ms, s.plane + ' sensor ' + s.signer + ' signed a clean stop on ' + s.host_id + note];
+    }
     return ['observation', s.at_ms, s.plane + ' sensor ' + s.signer + ' saw ' + s.rule_id + ' ' + s.state + ' on ' +
       s.host_id + note];
+  }
+  if (kind === LSTOP) {
+    const by = {
+      owner: 'owner ' + s.by + ' (key ' + s.by_key_fingerprint + ')',
+      breaker: 'the response budget breaker (limit ' + s.limit + ', breach ' + s.breach + ')',
+      operator: 'operator ' + s.by,
+    }[s.set_by];
+    const force = s.in_force === null ? 'what was in force is not recorded'
+      : plural(s.in_force.length, 'effect', 'effects') + ' in force';
+    return ['stop switch', s.at_ms, by + ' pulled the stop switch; ' + force +
+      '; every rule reads would-hold until the owner resumes'];
+  }
+  if (kind === LRES) {
+    return ['stop lifted', s.at_ms, 'owner ' + s.issuer + ' resumed (owner record ' + s.owner_resume + '); lifts ' +
+      plural(s.lifts.length, 'stop', 'stops')];
   }
   if (kind === HOLD || kind === WOULD) {
     const planes = sortedSet(s.evidence.filter(d => byDigest.has(d)).map(d => byDigest.get(d).data.plane));
@@ -1267,6 +1336,37 @@ function incidentText(e, byDigest, present) {
   return ['record', 0, kind];
 }
 
+// A function from a time to the digest of the newest verified stop in force then, or null. A stop is in force
+// from its own time until a verified resume in this bundle lifts it.
+function stopInForce(okEntries) {
+  const stops = okEntries.filter(e => e.kind === LSTOP).map(e => [e.data.at_ms, e.digest])
+    .sort((a, b) => (a[0] !== b[0] ? b[0] - a[0] : (a[1] < b[1] ? 1 : a[1] > b[1] ? -1 : 0)));
+  const lifted = new Map();
+  for (const e of okEntries) {
+    if (e.kind !== LRES) continue;
+    for (const d of e.data.lifts) lifted.set(d, Math.min(lifted.has(d) ? lifted.get(d) : e.data.at_ms, e.data.at_ms));
+  }
+  return t => {
+    for (const [when, d] of stops) {
+      if (when <= t && !(lifted.has(d) && lifted.get(d) <= t)) return d;
+    }
+    return null;
+  };
+}
+
+// When an effect ran out on its own, for the records that say one did: a response step undone because it
+// expired (at its not-after, if that came before the undo was written) and a safe-mode recovery. Else null.
+function ranOutAt(e, entries) {
+  const s = e.data;
+  if (e.kind === STEP && s.phase === 'undo' && s.reason === 'EXPIRED') {
+    const applied = entries.filter(x => x.ok && x.kind === STEP && x.data.phase === 'apply' &&
+      x.data.effect_id === s.effect_id && x.data.not_after_ms !== null).map(x => x.data.not_after_ms);
+    return Math.min(s.at_ms, ...applied);
+  }
+  if (e.kind === REC && s.trigger === 'recovery') return s.at_ms;
+  return null;
+}
+
 export function incidentLines(bundle, trust, name) {
   if (!sameMembers(bundle, ['schema', 'items', 'seal']) || ![INCIDENT_BUNDLE, INCIDENT_BUNDLE_V2].includes(bundle.schema) ||
       !Array.isArray(bundle.items) || bundle.items.length > INCIDENT_MAX_ITEMS) {
@@ -1326,6 +1426,13 @@ export function incidentLines(bundle, trust, name) {
         prevStep = b;
         if (broken) refuse('response-step chain is broken here (a record before it is missing or moved)');
         e.data = b;
+      } else if ((k === LSTOP || k === LRES) && extended) {
+        const r = verifyBlu4Bytes(Buffer.from(canonicalJson(item), 'ascii'), trust);
+        if (seal !== null && r.signer !== seal.signer) refuse('stop record is from another receiver than the seal');
+        // The stop trace may continue from before this bundle; a link inside it must hold.
+        if (allDigests.has(r.statement.parent)) checkBlu4Links(r, seen);
+        seen.set(r.digest, r);
+        e.data = r.statement;
       } else if (k === BUDGET_BREACH && extended) {
         const b = item.body;
         checkBudgetBody(b, seal);
@@ -1365,11 +1472,15 @@ export function incidentLines(bundle, trust, name) {
   const standing = new Map(okOf(STANDING).map(e => [e.digest, e.data]));
   const jumps = new Set(okOf(JUMP).map(e => e.citedAs));
   const observations = new Set(okOf(OBS).map(e => e.digest));
+  const stopRecords = new Set(okOf(LSTOP).map(e => e.digest));
   for (const e of entries) {
     if (!e.ok) continue;
     try {
       if (e.kind === STANDING && !caps.has(e.data.capability)) {
         refuse('rests on a capability that is not a verified record in this bundle');
+      }
+      if (e.kind === LRES && !e.data.lifts.every(d => stopRecords.has(d))) {
+        refuse('lifts a stop that is not a verified record in this bundle');
       }
       if (e.kind === STEP) {
         const b = e.data;
@@ -1407,9 +1518,13 @@ export function incidentLines(bundle, trust, name) {
   const byDigest = new Map(entries.filter(e => e.ok).map(e => [e.digest, e]));
   out.push('');
   out.push('Timeline (UTC)');
+  const underStop = stopInForce(entries.filter(x => x.ok));
   for (const e of entries) {
     if (e.ok) {
-      const [label, at, text] = incidentText(e, byDigest, allDigests);
+      let [label, at, text] = incidentText(e, byDigest, allDigests);
+      const ranOut = ranOutAt(e, entries);
+      const stop = ranOut === null ? null : underStop(ranOut);
+      if (stop !== null) text += ' under the stop switch (stop ' + stop + ')';
       out.push(whyTime(at) + '  ' + label.padEnd(17) + ' ' + text + '  ' + e.digest);
     } else {
       const kind = typeof e.kind === 'string' && isAsciiTree(e.kind) && e.kind.length <= 64 ? e.kind : 'unknown';
@@ -1444,6 +1559,10 @@ export function incidentLines(bundle, trust, name) {
           whyTime(s.not_after_ms));
       } else if (e.kind === ACT && !okEntries.some(x => x.kind === REC && x.data.parent === e.digest)) {
         force.push(s.target.host_id + ' is in ' + s.to_state + ' (action ' + e.digest + ') with no recovery here');
+      } else if (e.kind === LSTOP && !okEntries.some(x => x.kind === LRES && x.data.lifts.includes(e.digest) &&
+          x.data.at_ms <= close)) {
+        force.push('stop switch pulled ' + whyTime(s.at_ms) + ' (stop ' + e.digest +
+          ') with no resume here; every rule reads would-hold');
       }
     }
     if (force.length) out.push(...force.map(f => '  ' + f));

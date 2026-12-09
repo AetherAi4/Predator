@@ -1,0 +1,74 @@
+{
+ "trust": "trust.json",
+ "bundles": {
+  "valid": [
+   "bundles/valid-resumed.json",
+   "bundles/valid-still-stopped.json"
+  ],
+  "refusals": [
+   {
+    "name": "altered-stop",
+    "change": "the signed stop edited after sealing (who pulled it)",
+    "file": "bundles/altered-stop.json"
+   },
+   {
+    "name": "altered-resume",
+    "change": "the signed resume edited after sealing (its time)",
+    "file": "bundles/altered-resume.json"
+   },
+   {
+    "name": "removed-stop",
+    "change": "the signed stop removed after sealing",
+    "file": "bundles/removed-stop.json"
+   },
+   {
+    "name": "removed-resume",
+    "change": "the signed resume removed after sealing",
+    "file": "bundles/removed-resume.json"
+   },
+   {
+    "name": "removed-stop-resealed",
+    "change": "the signed stop removed and the seal re-signed by the receiver itself",
+    "file": "bundles/removed-stop-resealed.json"
+   }
+  ]
+ },
+ "ladder": {
+  "valid": [
+   "ladder/stop-0000.json",
+   "ladder/stop-0001.json"
+  ],
+  "refusals": [
+   {
+    "name": "ladder-stop-altered",
+    "files": [
+     "ladder/stop-0000-altered.json",
+     "ladder/stop-0001.json"
+    ]
+   },
+   {
+    "name": "ladder-resume-without-its-stop",
+    "files": [
+     "ladder/stop-0001.json"
+    ]
+   }
+  ]
+ },
+ "route": {
+  "valid": [
+   "route/route-0000.json",
+   "route/route-0001.json",
+   "route/route-0002.json"
+  ],
+  "refusals": [
+   {
+    "name": "route-stop-altered",
+    "files": [
+     "route/route-0000.json",
+     "route/route-0001.json",
+     "route/route-0002-altered.json"
+    ]
+   }
+  ]
+ }
+}
