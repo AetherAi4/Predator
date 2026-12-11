@@ -477,6 +477,10 @@ AntiFlock is Aether AI LLC's open-source route verification tool. Its agent comp
 
 #### Scrambler · Moving target defense
 
+<p align="center">
+  <a href="docs/assets/scrambler-logo.jpg"><img src="docs/assets/scrambler-logo.jpg" width="320" alt="Scrambler’s blue S formed from network nodes and terminal characters."></a>
+</p>
+
 Scrambler is Aether AI LLC's moving target defense (MTD) system. It can move a service's public entry point while keeping origin access restricted to the approved front tier. It can also shift traffic to a backend rebuilt from an owner-approved image and preserve the previous backend for investigation. Clients that have cached the previous address can lose access until their cache expires. [Backend movement and verification](docs/research/blu4-evidence-jump-v1.md)
 
 In an Aether-owned P-BOX guest, Scrambler completed three live NGINX cutovers between two canary backends. AntiFlock signed the observed route and a separate HTTPS probe checked the selected backend. [Recorded Scrambler rotation](docs/research/blu3-watchdog-validation.md#live-scrambler-rotation-in-p-box)
@@ -534,7 +538,15 @@ Aether qualified one synthetic audit-logging repair on an owned Linux guest with
 
 ### Model 1 · Training and replay
 
-Aether trains adapters for a nine-billion-parameter model on synthetic cases. Accuracy rose from 49% to 91% on 400 held-out cases. A harder cross-function task returned 18 verified findings out of 46. The figure shows how search, verification, replay, and training would connect across generations. Sustained improvement remains an open question.
+<p align="center">
+  <a href="docs/assets/predator-model-1-logo.jpg"><img src="docs/assets/predator-model-1-logo.jpg" width="420" alt="Predator Model 1, Aether’s locally hosted 9B security model, depicted in red terminal artwork."></a>
+</p>
+
+**Predator Model 1** is Aether AI LLC’s locally hosted language model for authorized security research. It uses Qwen3.5-9B, an open-weight model with nine billion parameters. Aether fine-tunes it with a small LoRA adapter that learns from examples while the base model’s weights stay fixed.
+
+In the first published study, Model 1 read a short piece of synthetic code, judged whether a risky value reached a sensitive operation, and identified the relevant line. An independent checker scored its answer. On 400 held-out cases, fine-tuning raised decision accuracy from 49% to 91%. On a harder task that required following evidence across functions, the checker confirmed 18 of 46 findings. [Training setup and held-out evaluation](docs/research/quantum-comm-ops.md#model-1-phase-a)
+
+**How this fits the RSI loop.** When the model stalls, Predator can save the evidence it had at that point and replay a verified sequence of steps. The research goal is to use those records as training examples, then evaluate the next adapter on fresh cases. Sustained improvement across model generations remains an open question.
 
 <p align="center">
   <a href="docs/assets/model1-rsi-loop.svg"><img src="docs/assets/model1-rsi-loop.gif" width="960" alt="The Model 1 research loop branches at a saved halt into search or training, then sends results through independent verification and the Atlas bank for replay or future training. The diagram labels the evidence for each step. Open the static diagram."></a>
@@ -543,6 +555,10 @@ Aether trains adapters for a nine-billion-parameter model on synthetic cases. Ac
 In a 60-case replay test, an independent verifier confirmed 13–14 of 32 findings when the model started from partial teacher paths and 27 from the full path. False alarms stayed high at every depth. The next registered experiment, D1, tests whether training helps the model decide correctly when the evidence is already visible. [Model 1 experiments, figures, and limitations](#model-1-experiments)
 
 ### Quantum Oracle and QOTC
+
+<p align="center">
+  <a href="docs/assets/quantum-oracle-logo.jpg"><img src="docs/assets/quantum-oracle-logo.jpg" width="320" alt="Quantum Oracle’s cyan wireframe globe surrounded by radial nodes and terminal characters."></a>
+</p>
 
 The Quantum Oracle is Aether AI LLC’s shared tool for evaluating candidate choices within a bounded search. A caller supplies a question and candidate states, then uses the returned scores or rankings to choose what to check next. Predator uses the Oracle across live R4D investigations and BLU4 reviews, as well as AgentPool, CircuitPool, GenPool, ATL4S, and recursive self-improvement workflows. The calling system retains responsibility for verification and owner authorization. Each study identifies the backend it exercised.
 
