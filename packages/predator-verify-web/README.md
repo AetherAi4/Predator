@@ -23,6 +23,7 @@ One HTML file. Open it, drop a receipt or a chain on it, and it tells you PASS o
 | an incident bundle and its `blu4.trust/v1` file | `predator-verify blu4-incident`, which prints the episode's timeline |
 | a folder that holds `docs/research/` | `predator-verify repo` |
 | an ATL4S catalog | nothing: it is refused, with the `predator-verify catalog` command to run instead |
+| an ATL4S delivery package | nothing: it is refused, pointing to the [field check](../predator-field-check/README.md) and `predator-verify delivery` |
 
 Every verdict shows the same lines the command-line verifier prints, and the command that would give the same result, so you can check it again in Node or Python.
 

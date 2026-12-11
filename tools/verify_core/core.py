@@ -44,6 +44,7 @@ USAGE = [
     "  predator-verify blu4-why <files...> --trust JSON   (explain each hold and would-hold in those objects)",
     "  predator-verify blu4-incident <bundle> --trust JSON   (check one incident bundle and print its timeline)",
     "  predator-verify catalog <file> --trust JSON [--at MS] [--min-generation N]   (ATL4S catalog v1)",
+    "  predator-verify delivery <package> [arrival] [retest] --trust POLICY --trusted-key PEM [--at MS]   (ATL4S field check)",
     "Every command also accepts --offline, which asserts what is always true: no network access.",
     "Exit 0 only when every check passes. 1 means a check failed. 2 means the command was malformed.",
     "PASS means signature and chain integrity under the keys you trust.",
@@ -339,6 +340,20 @@ LRES = "blu4.ladder-resume/v1"
 SET_BY = ["owner", "breaker", "operator"]
 MAX_IN_FORCE = 256
 SENSOR_STOP_RULE = "blu4.sensor-stop"
+# Console approvals and task starts (docs/research/console-approvals-v1.md, Lane 134). Additive: nothing above
+# changes. Both are operator-signed with the contract's byte rules and carry no parent or generation. The approval
+# card they answer is unsigned; given in the same run, it is hashed and the approval must bind to it.
+CARD = "predator.approval-card/v1"
+APPR = "predator.operator-approval/v1"
+TSTART = "predator.task-start/v1"
+CONSOLE = (APPR, TSTART)
+CARD_FIELDS = ["schema", "card_id", "kind", "asked_by", "action", "argument_digest", "rule", "scope", "asked_at_ms",
+               "lapses_at_ms", "subject"]
+CARD_KINDS = ["gate-hold", "blu4-answer", "waiver", "promotion"]
+ANSWERED_KINDS = ["gate-hold", "blu4-answer", "waiver"]
+CONSOLE_ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9._:/@_-]{0,127}")
+NONCE = re.compile(r"[0-9a-f]{32}")
+MAX_PRODUCED = 256
 RUNGS = ["observe", "would-hold", "hold"]
 DAY_MS = 86400000
 PPM = 1000000
@@ -379,10 +394,14 @@ BLU4_FIELDS = {
     DEMO: _COMMON + ["rule_id", "rule_digest", "from_rung", "to_rung", "reason", "false_hold", "verdict", "at_ms"],
     LSTOP: _COMMON + ["stop", "set_by", "by", "by_key_fingerprint", "limit", "breach", "in_force", "at_ms"],
     LRES: _COMMON + ["owner_resume", "issuer", "issuer_key_fingerprint", "lifts", "in_force", "at_ms"],
+    APPR: ["schema", "signer", "signer_key_fingerprint", "card_id", "card_digest", "kind", "argument_digest", "answer",
+           "produced", "nonce", "shown_at_ms", "at_ms", "lapses_at_ms"],
+    TSTART: ["schema", "signer", "signer_key_fingerprint", "chain_id", "catalog_digest", "target", "action",
+             "scope_receipt_digest", "engagement_id", "nonce", "shown_at_ms", "at_ms"],
 }
 BLU4_ROLE = {OBS: "sensor", HOLD: "receiver", WOULD: "receiver", CAP: "owner", ACT: "receiver", REC: "receiver",
              ANS: "operator", GANS: "operator", POLICY: "owner", PROMO: "owner", DEMO: "receiver",
-             LSTOP: "receiver", LRES: "receiver"}
+             LSTOP: "receiver", LRES: "receiver", APPR: "operator", TSTART: "operator"}
 BLU4_PARENTS = {OBS: [OBS], HOLD: [OBS], WOULD: [OBS], CAP: [CAP], ACT: [HOLD, REC], REC: [ACT],
                 ANS: [HOLD, WOULD], POLICY: [POLICY], PROMO: [PROMO, DEMO], DEMO: [PROMO], LSTOP: [LSTOP, LRES],
                 LRES: [LSTOP]}
@@ -497,6 +516,9 @@ def _check_blu4_statement(s):
         bad(signer_key)
     if not is_digest(s[signer_key + "_key_fingerprint"]):
         bad(signer_key + "_key_fingerprint")
+    if schema in CONSOLE:
+        _check_console_statement(s, bad)
+        return
     if schema != GANS and not _is_digest_or_null(s["parent"]):
         bad("parent")
     if not _is_generation(s["generation"]):
@@ -692,6 +714,140 @@ def _check_blu4_statement(s):
             bad("at_ms")
 
 
+def _is_console_id(v):
+    return isinstance(v, str) and CONSOLE_ID.fullmatch(v) is not None
+
+
+def _is_console_text(v, limit):
+    """1 to limit characters, not only spaces, no C0 or C1 control character."""
+    return (isinstance(v, str) and 0 < len(v) <= limit and v.replace(" ", "") != ""
+            and not any(ord(c) < 0x20 or 0x7F <= ord(c) <= 0x9F for c in v))
+
+
+def _is_nonce(v):
+    return isinstance(v, str) and NONCE.fullmatch(v) is not None
+
+
+def _check_console_statement(s, bad):
+    if s["schema"] == APPR:
+        if not _is_console_id(s["card_id"]):
+            bad("card_id")
+        if not is_digest(s["card_digest"]):
+            bad("card_digest")
+        if not isinstance(s["kind"], str) or s["kind"] not in ANSWERED_KINDS:
+            bad("kind")
+        if not is_digest(s["argument_digest"]):
+            bad("argument_digest")
+        if not isinstance(s["answer"], str) or s["answer"] not in ("approve", "deny"):
+            bad("answer")
+        p = s["produced"]
+        if (not isinstance(p, list) or len(p) > MAX_PRODUCED or not all(is_digest(x) for x in p)
+                or not all(i == 0 or p[i - 1] < x for i, x in enumerate(p))):
+            bad("produced")
+        if not _is_nonce(s["nonce"]):
+            bad("nonce")
+        for m in ("shown_at_ms", "at_ms", "lapses_at_ms"):
+            if not _is_time(s[m]):
+                bad(m)
+        if s["shown_at_ms"] > s["at_ms"]:
+            refuse("the answer is dated before its card was shown")
+        if s["at_ms"] >= s["lapses_at_ms"]:
+            refuse("the answer is dated at or after the card lapsed")
+        return
+    if not _is_console_id(s["chain_id"]):
+        bad("chain_id")
+    if not is_digest(s["catalog_digest"]):
+        bad("catalog_digest")
+    if not _is_console_text(s["target"], 253):
+        bad("target")
+    if s["action"] != "execute_bounded":
+        bad("action")
+    if not is_digest(s["scope_receipt_digest"]):
+        bad("scope_receipt_digest")
+    if not _is_console_text(s["engagement_id"], 128):
+        bad("engagement_id")
+    if not _is_nonce(s["nonce"]):
+        bad("nonce")
+    for m in ("shown_at_ms", "at_ms"):
+        if not _is_time(s[m]):
+            bad(m)
+    if s["shown_at_ms"] > s["at_ms"]:
+        refuse("the start is dated before it was shown")
+
+
+def _approval_card(data):
+    """The approval card in these bytes, or None when they are not one (they are then checked as an envelope)."""
+    if len(data) > BLU4_LIMIT:
+        return None
+    try:
+        value = parse_strict(decode_utf8(data))
+    except Refusal:
+        return None
+    if not is_object(value) or value.get("schema") != CARD or "statement" in value:
+        return None
+    return value
+
+
+def check_approval_card(card):
+    """Shape of an unsigned predator.approval-card/v1. Returns its digest: sha256 over canonical JSON."""
+    if not _same_members(card, CARD_FIELDS):
+        refuse("not a " + CARD + " (unexpected or missing members)")
+    if not _is_console_id(card["card_id"]):
+        refuse("invalid card card_id")
+    if not isinstance(card["kind"], str) or card["kind"] not in CARD_KINDS:
+        refuse("invalid card kind")
+    for m, limit in (("asked_by", 128), ("action", 512), ("rule", 256)):
+        if not _is_console_text(card[m], limit):
+            refuse("invalid card " + m)
+    if not is_digest(card["argument_digest"]):
+        refuse("invalid card argument_digest")
+    scope = card["scope"]
+    if scope is not None and (not _same_members(scope, ["engagement_id", "receipt_digest"])
+                              or not _is_console_text(scope["engagement_id"], 128)
+                              or not is_digest(scope["receipt_digest"])):
+        refuse("invalid card scope")
+    if not _is_time(card["asked_at_ms"]):
+        refuse("invalid card asked_at_ms")
+    if not _is_time(card["lapses_at_ms"]) or card["lapses_at_ms"] <= card["asked_at_ms"]:
+        refuse("invalid card lapses_at_ms")
+    if not is_object(card["subject"]):
+        refuse("invalid card subject")
+    return "sha256:" + sha256hex(canonical_json(card).encode("ascii"))
+
+
+def check_console_links(r, cards, used):
+    """An approval binds to its card when the card is in this run; no nonce or card is answered twice."""
+    s = r["statement"]
+    if s["nonce"] in used["nonces"]:
+        refuse("nonce already used in this run (replay)")
+    if s["schema"] == APPR:
+        if s["card_id"] in used["cards"]:
+            refuse("card already answered in this run")
+        c = cards.get(s["card_id"])
+        if c is not None:
+            card = c["card"]
+            if s["card_digest"] != c["digest"]:
+                refuse("card_digest is not the digest of the card in this run")
+            if s["argument_digest"] != card["argument_digest"]:
+                refuse("argument_digest is not the card's")
+            if s["kind"] != card["kind"]:
+                refuse("kind is not the card's")
+            if s["lapses_at_ms"] != card["lapses_at_ms"]:
+                refuse("lapses_at_ms is not the card's")
+            if s["shown_at_ms"] < card["asked_at_ms"]:
+                refuse("the answer says the card was shown before it was asked")
+        used["cards"].add(s["card_id"])
+    used["nonces"].add(s["nonce"])
+
+
+def console_note(r, cards):
+    s = r["statement"]
+    if s["schema"] == APPR:
+        return (" | " + s["answer"] + " card " + s["card_id"]
+                + ("" if s["card_id"] in cards else " | card not given"))
+    return " | start " + s["chain_id"] + " on " + s["target"]
+
+
 def _verify_ml_dsa(der, message, context, signature):
     try:
         from cryptography.exceptions import InvalidSignature
@@ -772,6 +928,8 @@ def check_blu4_links(r, seen):
     schema = s["schema"]
     if r["digest"] in seen:
         refuse("object appears twice in this run")
+    if schema in CONSOLE:
+        return
     if schema == GANS:
         _check_group_answer_links(s, seen)
         return
@@ -947,6 +1105,8 @@ def _blu4_run(opts, cwd):
     out = ["Trusted BLU4 file " + opts["trust"] + " (" + str(n) + (" key)" if n == 1 else " keys)")]
     seen = {}
     order = []
+    cards = {}
+    used = {"nonces": set(), "cards": set()}
     for name in opts["positional"]:
         try:
             try:
@@ -954,13 +1114,24 @@ def _blu4_run(opts, cwd):
                     data = fh.read()
             except OSError:
                 refuse("cannot read file")
+            card = _approval_card(data)
+            if card is not None:
+                digest = check_approval_card(card)
+                if card["card_id"] in cards:
+                    refuse("card appears twice in this run")
+                cards[card["card_id"]] = {"card": card, "digest": digest}
+                out.append(name + " CARD | " + CARD + " | " + card["kind"] + " " + card["card_id"] + " | " + digest)
+                continue
             r = verify_blu4_bytes(data, trust)
             check_blu4_links(r, seen)
+            if r["schema"] in CONSOLE:
+                check_console_links(r, cards, used)
             r["name"] = name
             seen[r["digest"]] = r
             order.append(r)
             note = (" | sensor stopped cleanly" if r["schema"] == OBS
-                    and r["statement"]["rule_id"] == SENSOR_STOP_RULE else "")
+                    and r["statement"]["rule_id"] == SENSOR_STOP_RULE
+                    else console_note(r, cards) if r["schema"] in CONSOLE else "")
             out.append(name + " PASS | " + r["schema"] + " | " + r["profile"] + " | " + r["role"] + " "
                        + r["signer"] + " | " + r["digest"] + note)
         except Refusal as error:
@@ -2040,6 +2211,311 @@ def cmd_catalog(opts, cwd, now_ms):
     return 0, out
 
 
+# ---------- ATL4S delivery package, field check (Lane 160) ----------
+# docs/research/atl4s-field-arrival-v1.md. The package and trust file are the merged AETHER-ATLAS
+# formats (aether_atlas/delivery/package.py); the rules below follow verify_package() in its order.
+
+DELIVERY = "atlas.delivery/v1"
+DELIVERY_POLICY = "atlas.delivery-local-policy/v1"
+DELIVERY_OPERATION = "verify-release-zip-sha256/v1"
+DELIVERY_PLAN = "atlas.delivery-plan/v1"
+DELIVERY_RESULT = "atlas.delivery-result/v1"
+DELIVERY_ARRIVAL = "atlas.delivery-arrival/v1"
+DELIVERY_LIMIT = 65536
+ARRIVAL_LIMIT = 4096
+DELIVERY_MAX_ARCHIVE = 2 * 16777216 + 65536
+DELIVERY_MAX_TIME = 253402300800
+DELIVERY_MANIFEST = ["schema", "operation", "audience", "evidence_kind", "capability_id", "capability_revision",
+                     "trust_receipt", "source_verifier", "expected_files", "expires_at", "max_archive_bytes"]
+DELIVERY_POLICY_FIELDS = ["schema", "audience", "evidence_kind", "expires_at", "max_archive_bytes", "revoked_revisions"]
+DELIVERY_ORIGINS = ["historical", "synthetic"]
+ATLAS_ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9._:@/-]{0,159}")
+RELEASE_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,95}")
+DEVICE_NAME = re.compile(r"(?:CON|PRN|AUX|NUL|COM[0-9]|LPT[0-9])", re.IGNORECASE)
+ARRIVAL_FIELDS = ["schema", "checked_at_ms", "checker", "verdict", "reason", "site", "package_digest",
+                  "trust_digest", "key_fingerprint", "capability_revision"]
+ARRIVAL_CHECKER = re.compile(r"predator-field-check [0-9a-f]{40}(?:\+dirty)?")
+SHELL_SAFE = re.compile(r"[A-Za-z0-9_./@:=+-]+")
+
+
+def shell_quote(arg):
+    return arg if SHELL_SAFE.fullmatch(arg) else "'" + arg.replace("'", "'\\''") + "'"
+
+
+def iso_seconds(s):
+    return time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(s))
+
+
+def _atlas_id(v):
+    return isinstance(v, str) and ATLAS_ID.fullmatch(v) is not None
+
+
+def _atlas_time(v):
+    return type(v) is int and 0 < v < DELIVERY_MAX_TIME
+
+
+def _archive_limit(v):
+    return type(v) is int and 1 <= v <= DELIVERY_MAX_ARCHIVE
+
+
+def _canonical_record(data, what):
+    if data != canonical_json(parse_strict(decode_utf8(data))).encode("ascii"):
+        refuse(what + " is not canonical JSON")
+
+
+def _check_release_files(files):
+    if not is_object(files) or len(files) != 2:
+        refuse("invalid expected_files")
+    for name, pin in files.items():
+        if (RELEASE_NAME.fullmatch(name) is None or name.endswith(".")
+                or DEVICE_NAME.fullmatch(name.split(".")[0]) is not None or not is_digest(pin)):
+            refuse("invalid expected_files")
+    if len({name.lower() for name in files}) != len(files):
+        refuse("invalid expected_files")
+
+
+def load_delivery_package(data):
+    if len(data) > DELIVERY_LIMIT:
+        refuse("package is larger than 65536 bytes")
+    record = parse_strict(decode_utf8(data))
+    if not _same_members(record, ["manifest", "signature"]) or not is_object(record["manifest"]):
+        refuse("not an " + DELIVERY + " package (expected exactly manifest and signature)")
+    m = record["manifest"]
+    if not _same_members(m, DELIVERY_MANIFEST):
+        refuse("package manifest has missing or unexpected members")
+    if m["schema"] != DELIVERY or m["operation"] != DELIVERY_OPERATION:
+        refuse("unsupported package schema or operation")
+    for member in ("capability_id", "audience"):
+        if not _atlas_id(m[member]):
+            refuse("invalid " + member)
+    if m["evidence_kind"] not in DELIVERY_ORIGINS:
+        refuse("invalid evidence_kind")
+    for member in ("capability_revision", "trust_receipt", "source_verifier"):
+        if not is_digest(m[member]):
+            refuse("invalid " + member)
+    _check_release_files(m["expected_files"])
+    if not _atlas_time(m["expires_at"]):
+        refuse("invalid expires_at")
+    if not _archive_limit(m["max_archive_bytes"]):
+        refuse("invalid max_archive_bytes")
+    if not isinstance(record["signature"], str) or re.fullmatch(r"[0-9a-f]{128}", record["signature"]) is None:
+        refuse("invalid signature encoding")
+    _canonical_record(data, "package")
+    return record
+
+
+def load_delivery_policy(data):
+    if len(data) > DELIVERY_LIMIT:
+        refuse("trust file is larger than 65536 bytes")
+    p = parse_strict(decode_utf8(data))
+    if not _same_members(p, DELIVERY_POLICY_FIELDS) or p["schema"] != DELIVERY_POLICY:
+        refuse("not an " + DELIVERY_POLICY + " trust file")
+    if not _atlas_id(p["audience"]):
+        refuse("invalid site in the trust file")
+    if p["evidence_kind"] not in DELIVERY_ORIGINS:
+        refuse("invalid evidence_kind in the trust file")
+    if not _atlas_time(p["expires_at"]):
+        refuse("invalid expires_at in the trust file")
+    if not _archive_limit(p["max_archive_bytes"]):
+        refuse("invalid max_archive_bytes in the trust file")
+    if not isinstance(p["revoked_revisions"], list) or not all(is_digest(r) for r in p["revoked_revisions"]):
+        refuse("invalid revoked_revisions in the trust file")
+    _canonical_record(data, "trust file")
+    return p
+
+
+def verify_delivery(record, policy, key, at_ms):
+    """verify_package() in AETHER-ATLAS, rule for rule and in its order."""
+    m = record["manifest"]
+    message = canonical_json(m).encode("ascii")
+    if not ed25519.verify(key["raw"], message, bytes.fromhex(record["signature"])):
+        refuse("the package signature does not verify under the trusted key")
+    now = at_ms // 1000
+    if not now < policy["expires_at"]:
+        refuse("the trust file expired at " + iso_seconds(policy["expires_at"]))
+    if not now < m["expires_at"]:
+        refuse("the package expired at " + iso_seconds(m["expires_at"]))
+    if m["audience"] != policy["audience"]:
+        refuse("the package is for site " + quote(m["audience"]) + "; this trust file is for site "
+               + quote(policy["audience"]))
+    if m["evidence_kind"] != policy["evidence_kind"]:
+        refuse("the package carries " + m["evidence_kind"] + " evidence; this trust file accepts "
+               + policy["evidence_kind"])
+    if m["capability_revision"] in policy["revoked_revisions"]:
+        refuse("the trust file revokes this package's capability revision")
+
+
+def _json_digest(value):
+    return "sha256:" + sha256hex(canonical_json(value).encode("ascii"))
+
+
+def check_delivery_result(data, manifest, package_digest, policy_digest):
+    if len(data) > DELIVERY_LIMIT:
+        refuse("retest record is larger than 65536 bytes")
+    r = parse_strict(decode_utf8(data))
+    fields = ["schema", "operation", "capability_revision", "plan", "status", "comparisons", "result_digest"]
+    if not _same_members(r, fields) or r["schema"] != DELIVERY_RESULT or r["operation"] != DELIVERY_OPERATION:
+        refuse("not an " + DELIVERY_RESULT + " record")
+    plan = r["plan"]
+    plan_fields = ["schema", "operation", "package_digest", "policy_digest", "target_digest", "file_sizes", "plan_digest"]
+    if not _same_members(plan, plan_fields) or plan["schema"] != DELIVERY_PLAN or plan["operation"] != DELIVERY_OPERATION:
+        refuse("the retest record holds no " + DELIVERY_PLAN + " plan")
+    names = sorted(manifest["expected_files"])
+    sizes = plan["file_sizes"]
+    if (not all(is_digest(plan[k]) for k in ("package_digest", "policy_digest", "target_digest", "plan_digest"))
+            or not is_object(sizes) or sorted(sizes) != names
+            or not all(type(v) is int and 0 <= v <= 16777216 for v in sizes.values())):
+        refuse("the retest plan is malformed")
+    if plan["plan_digest"] != _json_digest({k: v for k, v in plan.items() if k != "plan_digest"}):
+        refuse("the retest plan digest does not match its contents")
+    if plan["package_digest"] != package_digest:
+        refuse("the retest was run on a different package")
+    if plan["policy_digest"] != policy_digest:
+        refuse("the retest was run under a different trust file")
+    if r["capability_revision"] != manifest["capability_revision"]:
+        refuse("the retest names a different capability revision")
+    comparisons = r["comparisons"]
+    if not isinstance(comparisons, list) or [c.get("file") if is_object(c) else None for c in comparisons] != names:
+        refuse("the retest does not compare exactly the package's files")
+    for c in comparisons:
+        if (not _same_members(c, ["file", "expected", "observed", "matches"]) or not is_digest(c["observed"])
+                or c["expected"] != manifest["expected_files"][c["file"]]
+                or c["matches"] is not (c["observed"] == c["expected"])):
+            refuse("the retest comparison for " + quote(c["file"]) + " is inconsistent")
+    if r["status"] != ("MATCH" if all(c["matches"] for c in comparisons) else "MISMATCH"):
+        refuse("the retest status does not follow from its comparisons")
+    if r["result_digest"] != _json_digest({k: v for k, v in r.items() if k != "result_digest"}):
+        refuse("the retest result digest does not match its contents")
+    return r
+
+
+def load_arrival(data):
+    if len(data) > ARRIVAL_LIMIT:
+        refuse("arrival receipt is larger than 4096 bytes")
+    a = parse_strict(decode_utf8(data))
+    if not _same_members(a, ARRIVAL_FIELDS) or a["schema"] != DELIVERY_ARRIVAL:
+        refuse("not an " + DELIVERY_ARRIVAL + " receipt")
+    ok = (_is_time(a["checked_at_ms"]) and isinstance(a["checker"], str)
+          and ARRIVAL_CHECKER.fullmatch(a["checker"]) is not None and a["verdict"] in ("accepted", "refused")
+          and (a["site"] is None or _atlas_id(a["site"]))
+          and all(_is_digest_or_null(a[k]) for k in ("package_digest", "trust_digest", "key_fingerprint",
+                                                    "capability_revision")))
+    if a["verdict"] == "accepted":
+        ok = ok and a["reason"] is None
+    else:
+        ok = ok and isinstance(a["reason"], str) and 0 < len(a["reason"]) <= 512 and all(" " <= ch <= "~" for ch in a["reason"])
+    if not ok:
+        refuse("arrival receipt has an invalid member")
+    _canonical_record(data, "arrival receipt")
+    return a
+
+
+def _delivery_kind(data):
+    try:
+        doc = parse_loose(decode_utf8(data))
+    except Refusal:
+        return None
+    if is_object(doc) and doc.get("schema") == DELIVERY_ARRIVAL:
+        return "arrival"
+    if is_object(doc) and doc.get("schema") == DELIVERY_RESULT:
+        return "result"
+    return None
+
+
+def cmd_delivery(opts, cwd, now_ms):
+    package_name, policy_name, key_name = opts["positional"][0], opts["trust"], opts["trusted_key"]
+    extras = {}
+    for name in opts["positional"][1:]:
+        data = read_bytes(os.path.join(cwd, name), name)
+        kind = _delivery_kind(data)
+        if kind is None:
+            refuse(name + " is neither an arrival receipt nor a retest record")
+        if kind in extras:
+            refuse("give at most one arrival receipt and one retest record")
+        extras[kind] = (name, data)
+    arrival = None
+    if "arrival" in extras:
+        try:
+            arrival = load_arrival(extras["arrival"][1])
+        except Refusal as error:
+            return 1, ["Arrival " + extras["arrival"][0] + " FAIL | " + str(error), "Verdict FAIL"]
+    at = opts["at"] if opts["at"] is not None else arrival["checked_at_ms"] if arrival else now_ms
+    seen = {"site": None, "package_digest": None, "trust_digest": None, "key_fingerprint": None,
+            "capability_revision": None}
+    out = []
+    reason = None
+    record = policy = None
+    try:
+        try:
+            policy_data = read_bytes(os.path.join(cwd, policy_name), "trust file")
+            seen["trust_digest"] = "sha256:" + sha256hex(policy_data)
+            policy = load_delivery_policy(policy_data)
+            seen["site"] = policy["audience"]
+        except Refusal as error:
+            out.append("Trust " + policy_name + " FAIL | " + str(error))
+            raise
+        out.append("Trust " + policy_name + " | site " + policy["audience"] + " | " + seen["trust_digest"])
+        try:
+            key = key_from_pem(decode_utf8(read_bytes(os.path.join(cwd, key_name), "trusted key file")))
+            seen["key_fingerprint"] = key["fingerprint"]
+        except Refusal as error:
+            out.append("Key " + key_name + " FAIL | " + str(error))
+            raise
+        out.append("Key " + key_name + " | " + key["fingerprint"])
+        try:
+            data = read_bytes(os.path.join(cwd, package_name), "package")
+            seen["package_digest"] = "sha256:" + sha256hex(data)
+            record = load_delivery_package(data)
+            seen["capability_revision"] = record["manifest"]["capability_revision"]
+            verify_delivery(record, policy, key, at)
+        except Refusal as error:
+            out.append(package_name + " FAIL | " + str(error))
+            raise
+    except Refusal as error:
+        reason = str(error)
+    ok = reason is None
+    if ok:
+        m = record["manifest"]
+        out.append(package_name + " PASS | " + DELIVERY + " | ed25519 | site " + m["audience"] + " | capability "
+                   + m["capability_id"] + " | revision " + m["capability_revision"] + " | " + seen["package_digest"])
+        for name in sorted(m["expected_files"]):
+            out.append("File " + name + " | " + m["expected_files"][name])
+    if arrival is not None:
+        mine = dict(seen, verdict="accepted" if ok else "refused", reason=reason)
+        differ = [k for k in ARRIVAL_FIELDS[3:] if arrival[k] != mine[k]]
+        name = extras["arrival"][0]
+        if differ:
+            out.append("Arrival " + name + " FAIL | its " + differ[0] + " differs from this check")
+            ok = False
+        else:
+            out.append("Arrival " + name + " MATCH | " + arrival["verdict"] + " at " + str(arrival["checked_at_ms"])
+                       + " | sha256:" + sha256hex(extras["arrival"][1]))
+    if "result" in extras:
+        name = extras["result"][0]
+        if record is None or policy is None or reason is not None:
+            out.append("Retest " + name + " FAIL | not checked, because the package was refused")
+            ok = False
+        else:
+            try:
+                r = check_delivery_result(extras["result"][1], record["manifest"], seen["package_digest"],
+                                          seen["trust_digest"])
+                out.append("Retest " + name + " | " + r["status"] + " | bound to this package and trust file | target "
+                           + r["plan"]["target_digest"] + " | result " + r["result_digest"])
+            except Refusal as error:
+                out.append("Retest " + name + " FAIL | " + str(error))
+                ok = False
+    if ok:
+        # Only a delivery that passed every check gets the commands that apply it.
+        base = " ".join(shell_quote(a) for a in [package_name, "--policy", policy_name, "--key", key_name])
+        out.append("Apply 1 | atlas-delivery plan " + base + " --target RELEASE_ARCHIVE")
+        out.append("Apply 2 | atlas-delivery check " + base + " --target RELEASE_ARCHIVE --approve-plan PLAN_DIGEST")
+        out.append("Verdict PASS (delivery: genuine under the trusted key and for site " + policy["audience"]
+                   + " at " + iso_seconds(at // 1000) + ")")
+    else:
+        out.append("Verdict FAIL")
+    return (0 if ok else 1), out
+
+
 # ---------- commands ----------
 
 def cmd_receipt(opts, cwd):
@@ -2266,7 +2742,7 @@ def cmd_fixtures():
 
 # ---------- argument parsing ----------
 
-COMMANDS = ["receipt", "chain", "repo", "fixtures", "blu4", "blu4-why", "blu4-incident", "catalog"]
+COMMANDS = ["receipt", "chain", "repo", "fixtures", "blu4", "blu4-why", "blu4-incident", "catalog", "delivery"]
 
 
 def usage_error(message):
@@ -2351,12 +2827,19 @@ def run(argv, cwd=None):
         return usage_error("repo takes at most one path")
     if c == "fixtures" and (opts["positional"] or has_trust or opts["legacy"] or opts["staged"]):
         return usage_error("fixtures takes no arguments")
+    if c == "delivery":
+        if opts["trusted"] is not None or opts["legacy"] or opts["staged"] or opts["min_generation"] is not None:
+            return usage_error("delivery takes --trust and --trusted-key, not --trusted, --legacy-ed25519, --staged or --min-generation")
+        if opts["trust"] is None or opts["trusted_key"] is None or not 1 <= len(opts["positional"]) <= 3:
+            return usage_error("delivery needs one package, at most an arrival receipt and a retest record, --trust and --trusted-key")
     if c in ("receipt", "chain") and not has_trust:
         return usage_error(c + " needs --trusted-key or --trusted")
-    if opts["trust"] is not None and c not in ("blu4", "blu4-why", "blu4-incident", "catalog"):
-        return usage_error("--trust applies to blu4, blu4-why, blu4-incident and catalog only")
-    if (opts["at"] is not None or opts["min_generation"] is not None) and c != "catalog":
-        return usage_error("--at and --min-generation apply to catalog only")
+    if opts["trust"] is not None and c not in ("blu4", "blu4-why", "blu4-incident", "catalog", "delivery"):
+        return usage_error("--trust applies to blu4, blu4-why, blu4-incident, catalog and delivery only")
+    if opts["at"] is not None and c not in ("catalog", "delivery"):
+        return usage_error("--at applies to catalog and delivery only")
+    if opts["min_generation"] is not None and c != "catalog":
+        return usage_error("--min-generation applies to catalog only")
     if c == "catalog" and (has_trust or opts["legacy"] or opts["staged"]):
         return usage_error("catalog takes --trust, not --trusted-key, --trusted, --legacy-ed25519 or --staged")
     if c == "catalog" and (opts["trust"] is None or len(opts["positional"]) != 1):
@@ -2384,6 +2867,8 @@ def run(argv, cwd=None):
             code, out = cmd_blu4_incident(opts, cwd)
         elif c == "catalog":
             code, out = cmd_catalog(opts, cwd, int(time.time() * 1000))
+        elif c == "delivery":
+            code, out = cmd_delivery(opts, cwd, int(time.time() * 1000))
         else:
             code, out = cmd_fixtures()
     except Refusal as error:

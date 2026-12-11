@@ -1,0 +1,22 @@
+{
+ "action": "Run commands.run",
+ "argument_digest": "sha256:f6988c466bb2260caecec3367f49d77b85885ecc17e39dc62e43400d3e4cc4df",
+ "asked_at_ms": 1796947260000,
+ "asked_by": "fixture-agent",
+ "card_id": "gate-fx1_Hold",
+ "kind": "gate-hold",
+ "lapses_at_ms": 1796947380000,
+ "rule": "unmatched: ask",
+ "schema": "predator.approval-card/v1",
+ "scope": {
+  "engagement_id": "fixture-range-engagement",
+  "receipt_digest": "sha256:5f161c9149882e0e10124bc5dd5c11f0fbe8ec452edd52bcec76b01e9252cb33"
+ },
+ "subject": {
+  "arguments_preview": "argv=[\"make\",\"deploy\"] cwd=\".\"",
+  "arguments_shortened": false,
+  "challenge_id": "fx1_Hold",
+  "request_id": "fixture-run-1",
+  "tool": "commands.run"
+ }
+}

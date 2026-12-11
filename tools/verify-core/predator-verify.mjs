@@ -43,6 +43,7 @@ export const USAGE = [
   '  predator-verify blu4-why <files...> --trust JSON   (explain each hold and would-hold in those objects)',
   '  predator-verify blu4-incident <bundle> --trust JSON   (check one incident bundle and print its timeline)',
   '  predator-verify catalog <file> --trust JSON [--at MS] [--min-generation N]   (ATL4S catalog v1)',
+  '  predator-verify delivery <package> [arrival] [retest] --trust POLICY --trusted-key PEM [--at MS]   (ATL4S field check)',
   'Every command also accepts --offline, which asserts what is always true: no network access.',
   'Exit 0 only when every check passes. 1 means a check failed. 2 means the command was malformed.',
   'PASS means signature and chain integrity under the keys you trust.',
@@ -359,6 +360,20 @@ const LRES = 'blu4.ladder-resume/v1';
 const SET_BY = ['owner', 'breaker', 'operator'];
 const MAX_IN_FORCE = 256;
 const SENSOR_STOP_RULE = 'blu4.sensor-stop';
+// Console approvals and task starts (docs/research/console-approvals-v1.md, Lane 134). Additive: nothing above
+// changes. Both are operator-signed with the contract's byte rules and carry no parent or generation. The approval
+// card they answer is unsigned; given in the same run, it is hashed and the approval must bind to it.
+const CARD = 'predator.approval-card/v1';
+const APPR = 'predator.operator-approval/v1';
+const TSTART = 'predator.task-start/v1';
+const CONSOLE = [APPR, TSTART];
+const CARD_FIELDS = ['schema', 'card_id', 'kind', 'asked_by', 'action', 'argument_digest', 'rule', 'scope', 'asked_at_ms',
+  'lapses_at_ms', 'subject'];
+const CARD_KINDS = ['gate-hold', 'blu4-answer', 'waiver', 'promotion'];
+const ANSWERED_KINDS = ['gate-hold', 'blu4-answer', 'waiver'];
+const CONSOLE_ID = /^[A-Za-z0-9][A-Za-z0-9._:/@_-]{0,127}$/;
+const NONCE = /^[0-9a-f]{32}$/;
+const MAX_PRODUCED = 256;
 const RUNGS = ['observe', 'would-hold', 'hold'];
 const DAY_MS = 86400000;
 const PPM = 1000000;
@@ -399,10 +414,14 @@ const BLU4_FIELDS = {
   [DEMO]: [...COMMON, 'rule_id', 'rule_digest', 'from_rung', 'to_rung', 'reason', 'false_hold', 'verdict', 'at_ms'],
   [LSTOP]: [...COMMON, 'stop', 'set_by', 'by', 'by_key_fingerprint', 'limit', 'breach', 'in_force', 'at_ms'],
   [LRES]: [...COMMON, 'owner_resume', 'issuer', 'issuer_key_fingerprint', 'lifts', 'in_force', 'at_ms'],
+  [APPR]: ['schema', 'signer', 'signer_key_fingerprint', 'card_id', 'card_digest', 'kind', 'argument_digest', 'answer',
+    'produced', 'nonce', 'shown_at_ms', 'at_ms', 'lapses_at_ms'],
+  [TSTART]: ['schema', 'signer', 'signer_key_fingerprint', 'chain_id', 'catalog_digest', 'target', 'action',
+    'scope_receipt_digest', 'engagement_id', 'nonce', 'shown_at_ms', 'at_ms'],
 };
 const BLU4_ROLE = { [OBS]: 'sensor', [HOLD]: 'receiver', [WOULD]: 'receiver', [CAP]: 'owner',
   [ACT]: 'receiver', [REC]: 'receiver', [ANS]: 'operator', [GANS]: 'operator', [POLICY]: 'owner', [PROMO]: 'owner', [DEMO]: 'receiver',
-  [LSTOP]: 'receiver', [LRES]: 'receiver' };
+  [LSTOP]: 'receiver', [LRES]: 'receiver', [APPR]: 'operator', [TSTART]: 'operator' };
 const BLU4_PARENTS = { [OBS]: [OBS], [HOLD]: [OBS], [WOULD]: [OBS], [CAP]: [CAP], [ACT]: [HOLD, REC],
   [REC]: [ACT], [ANS]: [HOLD, WOULD], [POLICY]: [POLICY], [PROMO]: [PROMO, DEMO], [DEMO]: [PROMO],
   [LSTOP]: [LSTOP, LRES], [LRES]: [LSTOP] };
@@ -490,6 +509,10 @@ function checkBlu4Statement(s) {
   const signerKey = BLU4_HYBRID.includes(s.schema) ? 'issuer' : 'signer';
   if (!isId(s[signerKey])) bad(signerKey);
   if (!isDigest(s[signerKey + '_key_fingerprint'])) bad(signerKey + '_key_fingerprint');
+  if (CONSOLE.includes(s.schema)) {
+    checkConsoleStatement(s, bad);
+    return;
+  }
   if (s.schema !== GANS && !isDigestOrNull(s.parent)) bad('parent');
   if (!isGeneration(s.generation)) bad('generation');
   if (s.schema === GANS) {
@@ -673,6 +696,103 @@ export function verifyBlu4Bytes(bytes, trust) {
     digest: 'sha256:' + sha256hex(bytes) };
 }
 
+const isConsoleId = v => typeof v === 'string' && CONSOLE_ID.test(v);
+// 1 to limit characters, not only spaces, no C0 or C1 control character.
+function isConsoleText(v, limit) {
+  if (typeof v !== 'string') return false;
+  const chars = [...v];
+  return chars.length > 0 && chars.length <= limit && v.replaceAll(' ', '') !== '' &&
+    !chars.some(c => { const n = c.codePointAt(0); return n < 0x20 || (n >= 0x7f && n <= 0x9f); });
+}
+const isNonce = v => typeof v === 'string' && NONCE.test(v);
+
+function checkConsoleStatement(s, bad) {
+  if (s.schema === APPR) {
+    if (!isConsoleId(s.card_id)) bad('card_id');
+    if (!isDigest(s.card_digest)) bad('card_digest');
+    if (!ANSWERED_KINDS.includes(s.kind)) bad('kind');
+    if (!isDigest(s.argument_digest)) bad('argument_digest');
+    if (!['approve', 'deny'].includes(s.answer)) bad('answer');
+    const p = s.produced;
+    if (!Array.isArray(p) || p.length > MAX_PRODUCED || !p.every(isDigest) || !p.every((x, i) => i === 0 || p[i - 1] < x)) {
+      bad('produced');
+    }
+    if (!isNonce(s.nonce)) bad('nonce');
+    for (const m of ['shown_at_ms', 'at_ms', 'lapses_at_ms']) if (!isTime(s[m])) bad(m);
+    if (s.shown_at_ms > s.at_ms) refuse('the answer is dated before its card was shown');
+    if (s.at_ms >= s.lapses_at_ms) refuse('the answer is dated at or after the card lapsed');
+    return;
+  }
+  if (!isConsoleId(s.chain_id)) bad('chain_id');
+  if (!isDigest(s.catalog_digest)) bad('catalog_digest');
+  if (!isConsoleText(s.target, 253)) bad('target');
+  if (s.action !== 'execute_bounded') bad('action');
+  if (!isDigest(s.scope_receipt_digest)) bad('scope_receipt_digest');
+  if (!isConsoleText(s.engagement_id, 128)) bad('engagement_id');
+  if (!isNonce(s.nonce)) bad('nonce');
+  for (const m of ['shown_at_ms', 'at_ms']) if (!isTime(s[m])) bad(m);
+  if (s.shown_at_ms > s.at_ms) refuse('the start is dated before it was shown');
+}
+
+// The approval card in these bytes, or null when they are not one (they are then checked as an envelope).
+function approvalCard(bytes) {
+  if (bytes.length > BLU4_LIMIT) return null;
+  let value;
+  try {
+    value = parseStrict(decodeUtf8(bytes));
+  } catch (error) {
+    if (!(error instanceof Refusal)) throw error;
+    return null;
+  }
+  if (!isObject(value) || value.schema !== CARD || Object.hasOwn(value, 'statement')) return null;
+  return value;
+}
+
+// Shape of an unsigned predator.approval-card/v1. Returns its digest: sha256 over canonical JSON.
+function checkApprovalCard(card) {
+  if (!sameMembers(card, CARD_FIELDS)) refuse('not a ' + CARD + ' (unexpected or missing members)');
+  if (!isConsoleId(card.card_id)) refuse('invalid card card_id');
+  if (!CARD_KINDS.includes(card.kind)) refuse('invalid card kind');
+  for (const [m, limit] of [['asked_by', 128], ['action', 512], ['rule', 256]]) {
+    if (!isConsoleText(card[m], limit)) refuse('invalid card ' + m);
+  }
+  if (!isDigest(card.argument_digest)) refuse('invalid card argument_digest');
+  const scope = card.scope;
+  if (scope !== null && (!sameMembers(scope, ['engagement_id', 'receipt_digest']) ||
+      !isConsoleText(scope.engagement_id, 128) || !isDigest(scope.receipt_digest))) {
+    refuse('invalid card scope');
+  }
+  if (!isTime(card.asked_at_ms)) refuse('invalid card asked_at_ms');
+  if (!isTime(card.lapses_at_ms) || card.lapses_at_ms <= card.asked_at_ms) refuse('invalid card lapses_at_ms');
+  if (!isObject(card.subject)) refuse('invalid card subject');
+  return 'sha256:' + sha256hex(Buffer.from(canonicalJson(card), 'ascii'));
+}
+
+// An approval binds to its card when the card is in this run; no nonce or card is answered twice.
+function checkConsoleLinks(r, cards, used) {
+  const s = r.statement;
+  if (used.nonces.has(s.nonce)) refuse('nonce already used in this run (replay)');
+  if (s.schema === APPR) {
+    if (used.cards.has(s.card_id)) refuse('card already answered in this run');
+    const c = cards.get(s.card_id);
+    if (c) {
+      if (s.card_digest !== c.digest) refuse('card_digest is not the digest of the card in this run');
+      if (s.argument_digest !== c.card.argument_digest) refuse("argument_digest is not the card's");
+      if (s.kind !== c.card.kind) refuse("kind is not the card's");
+      if (s.lapses_at_ms !== c.card.lapses_at_ms) refuse("lapses_at_ms is not the card's");
+      if (s.shown_at_ms < c.card.asked_at_ms) refuse('the answer says the card was shown before it was asked');
+    }
+    used.cards.add(s.card_id);
+  }
+  used.nonces.add(s.nonce);
+}
+
+function consoleNote(r, cards) {
+  const s = r.statement;
+  if (s.schema === APPR) return ' | ' + s.answer + ' card ' + s.card_id + (cards.has(s.card_id) ? '' : ' | card not given');
+  return ' | start ' + s.chain_id + ' on ' + s.target;
+}
+
 function capabilityAt(cap, at, label) {
   if (at < cap.not_before_ms) refuse('capability is not yet valid at the ' + label + ' time');
   if (at >= cap.expires_at_ms) refuse('capability expired before the ' + label + ' time');
@@ -710,6 +830,7 @@ function checkGroupAnswerLinks(s, seen) {
 function checkBlu4Links(r, seen) {
   const s = r.statement;
   if (seen.has(r.digest)) refuse('object appears twice in this run');
+  if (CONSOLE.includes(s.schema)) return;
   if (s.schema === GANS) {
     checkGroupAnswerLinks(s, seen);
     return;
@@ -853,6 +974,8 @@ function blu4Run(opts, cwd) {
   const out = ['Trusted BLU4 file ' + opts.trust + ' (' + trust.byId.size + (trust.byId.size === 1 ? ' key)' : ' keys)')];
   const seen = new Map();
   const order = [];
+  const cards = new Map();
+  const used = { nonces: new Set(), cards: new Set() };
   for (const name of opts.positional) {
     try {
       let bytes;
@@ -861,12 +984,22 @@ function blu4Run(opts, cwd) {
       } catch {
         refuse('cannot read file');
       }
+      const card = approvalCard(bytes);
+      if (card !== null) {
+        const digest = checkApprovalCard(card);
+        if (cards.has(card.card_id)) refuse('card appears twice in this run');
+        cards.set(card.card_id, { card, digest });
+        out.push(name + ' CARD | ' + CARD + ' | ' + card.kind + ' ' + card.card_id + ' | ' + digest);
+        continue;
+      }
       const r = verifyBlu4Bytes(bytes, trust);
       checkBlu4Links(r, seen);
+      if (CONSOLE.includes(r.schema)) checkConsoleLinks(r, cards, used);
       r.name = name;
       seen.set(r.digest, r);
       order.push(r);
-      const note = r.schema === OBS && r.statement.rule_id === SENSOR_STOP_RULE ? ' | sensor stopped cleanly' : '';
+      const note = r.schema === OBS && r.statement.rule_id === SENSOR_STOP_RULE ? ' | sensor stopped cleanly'
+        : CONSOLE.includes(r.schema) ? consoleNote(r, cards) : '';
       out.push(name + ' PASS | ' + r.schema + ' | ' + r.profile + ' | ' + r.role + ' ' + r.signer + ' | ' + r.digest +
         note);
     } catch (error) {
@@ -1916,6 +2049,274 @@ function cmdCatalog(opts, cwd, nowMs) {
   return { code: 0, out };
 }
 
+// ---------- ATL4S delivery package, field check (Lane 160) ----------
+// docs/research/atl4s-field-arrival-v1.md. The package and trust file are the merged AETHER-ATLAS formats
+// (aether_atlas/delivery/package.py); the rules follow verify_package() in its order. Mirrors the Python shell.
+
+const DELIVERY = 'atlas.delivery/v1';
+const DELIVERY_POLICY = 'atlas.delivery-local-policy/v1';
+const DELIVERY_OPERATION = 'verify-release-zip-sha256/v1';
+const DELIVERY_PLAN = 'atlas.delivery-plan/v1';
+const DELIVERY_RESULT = 'atlas.delivery-result/v1';
+export const DELIVERY_ARRIVAL = 'atlas.delivery-arrival/v1';
+const DELIVERY_LIMIT = 65536;
+const ARRIVAL_LIMIT = 4096;
+const DELIVERY_MAX_ARCHIVE = 2 * 16777216 + 65536;
+const DELIVERY_MAX_TIME = 253402300800;
+const DELIVERY_MANIFEST = ['schema', 'operation', 'audience', 'evidence_kind', 'capability_id', 'capability_revision',
+  'trust_receipt', 'source_verifier', 'expected_files', 'expires_at', 'max_archive_bytes'];
+const DELIVERY_POLICY_FIELDS = ['schema', 'audience', 'evidence_kind', 'expires_at', 'max_archive_bytes', 'revoked_revisions'];
+const DELIVERY_ORIGINS = ['historical', 'synthetic'];
+const ATLAS_ID = /^[A-Za-z0-9][A-Za-z0-9._:@/-]{0,159}$/;
+const RELEASE_NAME = /^[A-Za-z0-9][A-Za-z0-9._-]{0,95}$/;
+const DEVICE_NAME = /^(?:CON|PRN|AUX|NUL|COM[0-9]|LPT[0-9])$/i;
+export const ARRIVAL_FIELDS = ['schema', 'checked_at_ms', 'checker', 'verdict', 'reason', 'site', 'package_digest',
+  'trust_digest', 'key_fingerprint', 'capability_revision'];
+const ARRIVAL_CHECKER = /^predator-field-check [0-9a-f]{40}(?:\+dirty)?$/;
+
+export const shellQuote = arg => (/^[A-Za-z0-9_./@:=+-]+$/.test(arg) ? arg : "'" + arg.replace(/'/g, "'\\''") + "'");
+export const isoSeconds = s => new Date(s * 1000).toISOString().replace(/\.000Z$/, 'Z');
+const atlasId = v => typeof v === 'string' && ATLAS_ID.test(v);
+const atlasTime = v => Number.isSafeInteger(v) && v > 0 && v < DELIVERY_MAX_TIME;
+const archiveLimit = v => Number.isSafeInteger(v) && v >= 1 && v <= DELIVERY_MAX_ARCHIVE;
+const asciiBytes = text => Buffer.from(text, 'ascii');
+const jsonDigest = v => 'sha256:' + sha256hex(asciiBytes(canonicalJson(v)));
+const without = (o, k) => Object.fromEntries(Object.entries(o).filter(([key]) => key !== k));
+
+function canonicalRecord(bytes, what) {
+  if (!asciiBytes(canonicalJson(parseStrict(decodeUtf8(bytes)))).equals(Buffer.from(bytes))) refuse(what + ' is not canonical JSON');
+}
+
+function checkReleaseFiles(files) {
+  if (!isObject(files) || Object.keys(files).length !== 2) refuse('invalid expected_files');
+  for (const [name, pin] of Object.entries(files)) {
+    if (!RELEASE_NAME.test(name) || name.endsWith('.') || DEVICE_NAME.test(name.split('.')[0]) || !isDigest(pin)) {
+      refuse('invalid expected_files');
+    }
+  }
+  if (new Set(Object.keys(files).map(n => n.toLowerCase())).size !== 2) refuse('invalid expected_files');
+}
+
+export function loadDeliveryPackage(bytes) {
+  if (bytes.length > DELIVERY_LIMIT) refuse('package is larger than 65536 bytes');
+  const record = parseStrict(decodeUtf8(bytes));
+  if (!sameMembers(record, ['manifest', 'signature']) || !isObject(record.manifest)) {
+    refuse('not an ' + DELIVERY + ' package (expected exactly manifest and signature)');
+  }
+  const m = record.manifest;
+  if (!sameMembers(m, DELIVERY_MANIFEST)) refuse('package manifest has missing or unexpected members');
+  if (m.schema !== DELIVERY || m.operation !== DELIVERY_OPERATION) refuse('unsupported package schema or operation');
+  for (const member of ['capability_id', 'audience']) if (!atlasId(m[member])) refuse('invalid ' + member);
+  if (!DELIVERY_ORIGINS.includes(m.evidence_kind)) refuse('invalid evidence_kind');
+  for (const member of ['capability_revision', 'trust_receipt', 'source_verifier']) if (!isDigest(m[member])) refuse('invalid ' + member);
+  checkReleaseFiles(m.expected_files);
+  if (!atlasTime(m.expires_at)) refuse('invalid expires_at');
+  if (!archiveLimit(m.max_archive_bytes)) refuse('invalid max_archive_bytes');
+  if (typeof record.signature !== 'string' || !/^[0-9a-f]{128}$/.test(record.signature)) refuse('invalid signature encoding');
+  canonicalRecord(bytes, 'package');
+  return record;
+}
+
+export function loadDeliveryPolicy(bytes) {
+  if (bytes.length > DELIVERY_LIMIT) refuse('trust file is larger than 65536 bytes');
+  const p = parseStrict(decodeUtf8(bytes));
+  if (!sameMembers(p, DELIVERY_POLICY_FIELDS) || p.schema !== DELIVERY_POLICY) refuse('not an ' + DELIVERY_POLICY + ' trust file');
+  if (!atlasId(p.audience)) refuse('invalid site in the trust file');
+  if (!DELIVERY_ORIGINS.includes(p.evidence_kind)) refuse('invalid evidence_kind in the trust file');
+  if (!atlasTime(p.expires_at)) refuse('invalid expires_at in the trust file');
+  if (!archiveLimit(p.max_archive_bytes)) refuse('invalid max_archive_bytes in the trust file');
+  if (!Array.isArray(p.revoked_revisions) || !p.revoked_revisions.every(isDigest)) refuse('invalid revoked_revisions in the trust file');
+  canonicalRecord(bytes, 'trust file');
+  return p;
+}
+
+function verifyDelivery(record, policy, key, atMs) {
+  const m = record.manifest;
+  const sig = Buffer.from(record.signature, 'hex');
+  if (!scalarBelowOrder(sig.subarray(32)) || !cryptoVerify(null, asciiBytes(canonicalJson(m)), key.key, sig)) {
+    refuse('the package signature does not verify under the trusted key');
+  }
+  const now = Math.floor(atMs / 1000);
+  if (!(now < policy.expires_at)) refuse('the trust file expired at ' + isoSeconds(policy.expires_at));
+  if (!(now < m.expires_at)) refuse('the package expired at ' + isoSeconds(m.expires_at));
+  if (m.audience !== policy.audience) {
+    refuse('the package is for site ' + quote(m.audience) + '; this trust file is for site ' + quote(policy.audience));
+  }
+  if (m.evidence_kind !== policy.evidence_kind) {
+    refuse('the package carries ' + m.evidence_kind + ' evidence; this trust file accepts ' + policy.evidence_kind);
+  }
+  if (policy.revoked_revisions.includes(m.capability_revision)) refuse("the trust file revokes this package's capability revision");
+}
+
+function checkDeliveryResult(bytes, manifest, packageDigest, policyDigest) {
+  if (bytes.length > DELIVERY_LIMIT) refuse('retest record is larger than 65536 bytes');
+  const r = parseStrict(decodeUtf8(bytes));
+  const fields = ['schema', 'operation', 'capability_revision', 'plan', 'status', 'comparisons', 'result_digest'];
+  if (!sameMembers(r, fields) || r.schema !== DELIVERY_RESULT || r.operation !== DELIVERY_OPERATION) {
+    refuse('not an ' + DELIVERY_RESULT + ' record');
+  }
+  const plan = r.plan;
+  const planFields = ['schema', 'operation', 'package_digest', 'policy_digest', 'target_digest', 'file_sizes', 'plan_digest'];
+  if (!sameMembers(plan, planFields) || plan.schema !== DELIVERY_PLAN || plan.operation !== DELIVERY_OPERATION) {
+    refuse('the retest record holds no ' + DELIVERY_PLAN + ' plan');
+  }
+  const names = Object.keys(manifest.expected_files).sort(compareCodePoints);
+  const sizes = plan.file_sizes;
+  if (!['package_digest', 'policy_digest', 'target_digest', 'plan_digest'].every(k => isDigest(plan[k])) ||
+      !isObject(sizes) || Object.keys(sizes).sort(compareCodePoints).join('\0') !== names.join('\0') ||
+      !Object.values(sizes).every(v => Number.isSafeInteger(v) && v >= 0 && v <= 16777216)) {
+    refuse('the retest plan is malformed');
+  }
+  if (plan.plan_digest !== jsonDigest(without(plan, 'plan_digest'))) refuse('the retest plan digest does not match its contents');
+  if (plan.package_digest !== packageDigest) refuse('the retest was run on a different package');
+  if (plan.policy_digest !== policyDigest) refuse('the retest was run under a different trust file');
+  if (r.capability_revision !== manifest.capability_revision) refuse('the retest names a different capability revision');
+  const comparisons = r.comparisons;
+  if (!Array.isArray(comparisons) || comparisons.length !== names.length ||
+      !comparisons.every((c, i) => isObject(c) && c.file === names[i])) {
+    refuse("the retest does not compare exactly the package's files");
+  }
+  for (const c of comparisons) {
+    if (!sameMembers(c, ['file', 'expected', 'observed', 'matches']) || !isDigest(c.observed) ||
+        c.expected !== manifest.expected_files[c.file] || c.matches !== (c.observed === c.expected)) {
+      refuse('the retest comparison for ' + quote(c.file) + ' is inconsistent');
+    }
+  }
+  if (r.status !== (comparisons.every(c => c.matches) ? 'MATCH' : 'MISMATCH')) refuse('the retest status does not follow from its comparisons');
+  if (r.result_digest !== jsonDigest(without(r, 'result_digest'))) refuse('the retest result digest does not match its contents');
+  return r;
+}
+
+export function loadArrival(bytes) {
+  if (bytes.length > ARRIVAL_LIMIT) refuse('arrival receipt is larger than 4096 bytes');
+  const a = parseStrict(decodeUtf8(bytes));
+  if (!sameMembers(a, ARRIVAL_FIELDS) || a.schema !== DELIVERY_ARRIVAL) refuse('not an ' + DELIVERY_ARRIVAL + ' receipt');
+  let ok = isTime(a.checked_at_ms) && typeof a.checker === 'string' && ARRIVAL_CHECKER.test(a.checker) &&
+    (a.verdict === 'accepted' || a.verdict === 'refused') && (a.site === null || atlasId(a.site)) &&
+    ['package_digest', 'trust_digest', 'key_fingerprint', 'capability_revision'].every(k => isDigestOrNull(a[k]));
+  if (a.verdict === 'accepted') ok = ok && a.reason === null;
+  else ok = ok && typeof a.reason === 'string' && /^[\x20-\x7e]{1,512}$/.test(a.reason);
+  if (!ok) refuse('arrival receipt has an invalid member');
+  canonicalRecord(bytes, 'arrival receipt');
+  return a;
+}
+
+function deliveryKind(bytes) {
+  let doc;
+  try {
+    doc = parseLoose(decodeUtf8(bytes));
+  } catch (error) {
+    if (error instanceof Refusal) return null;
+    throw error;
+  }
+  if (isObject(doc) && doc.schema === DELIVERY_ARRIVAL) return 'arrival';
+  if (isObject(doc) && doc.schema === DELIVERY_RESULT) return 'result';
+  return null;
+}
+
+function cmdDelivery(opts, cwd, nowMs) {
+  const [packageName, policyName, keyName] = [opts.positional[0], opts.trust, opts.trustedKey];
+  const extras = {};
+  for (const name of opts.positional.slice(1)) {
+    const data = readBytes(resolve(cwd, name), name);
+    const kind = deliveryKind(data);
+    if (kind === null) refuse(name + ' is neither an arrival receipt nor a retest record');
+    if (extras[kind]) refuse('give at most one arrival receipt and one retest record');
+    extras[kind] = { name, data };
+  }
+  let arrival = null;
+  if (extras.arrival) {
+    try {
+      arrival = loadArrival(extras.arrival.data);
+    } catch (error) {
+      if (!(error instanceof Refusal)) throw error;
+      return { code: 1, out: ['Arrival ' + extras.arrival.name + ' FAIL | ' + error.message, 'Verdict FAIL'] };
+    }
+  }
+  const at = opts.at ?? (arrival ? arrival.checked_at_ms : nowMs);
+  const seen = { site: null, package_digest: null, trust_digest: null, key_fingerprint: null, capability_revision: null };
+  const out = [];
+  let reason = null;
+  let record = null;
+  let policy = null;
+  const step = (fail, body) => {
+    try {
+      return body();
+    } catch (error) {
+      if (error instanceof Refusal) out.push(fail + ' FAIL | ' + error.message);
+      throw error;
+    }
+  };
+  try {
+    step('Trust ' + policyName, () => {
+      const data = readBytes(resolve(cwd, policyName), 'trust file');
+      seen.trust_digest = 'sha256:' + sha256hex(data);
+      policy = loadDeliveryPolicy(data);
+      seen.site = policy.audience;
+    });
+    out.push('Trust ' + policyName + ' | site ' + policy.audience + ' | ' + seen.trust_digest);
+    const key = step('Key ' + keyName, () => keyFromPem(decodeUtf8(readBytes(resolve(cwd, keyName), 'trusted key file'))));
+    seen.key_fingerprint = key.fingerprint;
+    out.push('Key ' + keyName + ' | ' + key.fingerprint);
+    step(packageName, () => {
+      const data = readBytes(resolve(cwd, packageName), 'package');
+      seen.package_digest = 'sha256:' + sha256hex(data);
+      record = loadDeliveryPackage(data);
+      seen.capability_revision = record.manifest.capability_revision;
+      verifyDelivery(record, policy, key, at);
+    });
+  } catch (error) {
+    if (!(error instanceof Refusal)) throw error;
+    reason = error.message;
+  }
+  let ok = reason === null;
+  if (ok) {
+    const m = record.manifest;
+    out.push(packageName + ' PASS | ' + DELIVERY + ' | ed25519 | site ' + m.audience + ' | capability ' + m.capability_id +
+      ' | revision ' + m.capability_revision + ' | ' + seen.package_digest);
+    for (const name of Object.keys(m.expected_files).sort(compareCodePoints)) out.push('File ' + name + ' | ' + m.expected_files[name]);
+  }
+  if (arrival !== null) {
+    const mine = { ...seen, verdict: ok ? 'accepted' : 'refused', reason };
+    const differ = ARRIVAL_FIELDS.slice(3).filter(k => arrival[k] !== mine[k]);
+    if (differ.length) {
+      out.push('Arrival ' + extras.arrival.name + ' FAIL | its ' + differ[0] + ' differs from this check');
+      ok = false;
+    } else {
+      out.push('Arrival ' + extras.arrival.name + ' MATCH | ' + arrival.verdict + ' at ' + arrival.checked_at_ms + ' | sha256:' +
+        sha256hex(extras.arrival.data));
+    }
+  }
+  if (extras.result) {
+    const name = extras.result.name;
+    if (record === null || policy === null || reason !== null) {
+      out.push('Retest ' + name + ' FAIL | not checked, because the package was refused');
+      ok = false;
+    } else {
+      try {
+        const r = checkDeliveryResult(extras.result.data, record.manifest, seen.package_digest, seen.trust_digest);
+        out.push('Retest ' + name + ' | ' + r.status + ' | bound to this package and trust file | target ' + r.plan.target_digest +
+          ' | result ' + r.result_digest);
+      } catch (error) {
+        if (!(error instanceof Refusal)) throw error;
+        out.push('Retest ' + name + ' FAIL | ' + error.message);
+        ok = false;
+      }
+    }
+  }
+  if (ok) {
+    // Only a delivery that passed every check gets the commands that apply it.
+    const base = [packageName, '--policy', policyName, '--key', keyName].map(shellQuote).join(' ');
+    out.push('Apply 1 | atlas-delivery plan ' + base + ' --target RELEASE_ARCHIVE');
+    out.push('Apply 2 | atlas-delivery check ' + base + ' --target RELEASE_ARCHIVE --approve-plan PLAN_DIGEST');
+    out.push('Verdict PASS (delivery: genuine under the trusted key and for site ' + policy.audience + ' at ' +
+      isoSeconds(Math.floor(at / 1000)) + ')');
+  } else {
+    out.push('Verdict FAIL');
+  }
+  return { code: ok ? 0 : 1, out };
+}
+
 // ---------- commands ----------
 
 function cmdReceipt(opts, cwd) {
@@ -2188,7 +2589,7 @@ function cmdFixtures() {
 
 // ---------- argument parsing ----------
 
-const COMMANDS = ['receipt', 'chain', 'repo', 'fixtures', 'blu4', 'blu4-why', 'blu4-incident', 'catalog'];
+const COMMANDS = ['receipt', 'chain', 'repo', 'fixtures', 'blu4', 'blu4-why', 'blu4-incident', 'catalog', 'delivery'];
 
 function usageError(message) {
   return { code: 2, out: [], err: ['Usage error: ' + message, ...USAGE] };
@@ -2251,13 +2652,20 @@ export function run(argv, { cwd = process.cwd() } = {}) {
   if (c === 'fixtures' && (opts.positional.length || hasTrust || opts.legacy || opts.staged)) {
     return usageError('fixtures takes no arguments');
   }
+  if (c === 'delivery') {
+    if (opts.trusted !== undefined || opts.legacy || opts.staged || opts.minGeneration !== undefined) {
+      return usageError('delivery takes --trust and --trusted-key, not --trusted, --legacy-ed25519, --staged or --min-generation');
+    }
+    if (opts.trust === undefined || opts.trustedKey === undefined || opts.positional.length < 1 || opts.positional.length > 3) {
+      return usageError('delivery needs one package, at most an arrival receipt and a retest record, --trust and --trusted-key');
+    }
+  }
   if ((c === 'receipt' || c === 'chain') && !hasTrust) return usageError(c + ' needs --trusted-key or --trusted');
-  if (opts.trust !== undefined && c !== 'blu4' && c !== 'blu4-why' && c !== 'blu4-incident' && c !== 'catalog') {
-    return usageError('--trust applies to blu4, blu4-why, blu4-incident and catalog only');
+  if (opts.trust !== undefined && !['blu4', 'blu4-why', 'blu4-incident', 'catalog', 'delivery'].includes(c)) {
+    return usageError('--trust applies to blu4, blu4-why, blu4-incident, catalog and delivery only');
   }
-  if ((opts.at !== undefined || opts.minGeneration !== undefined) && c !== 'catalog') {
-    return usageError('--at and --min-generation apply to catalog only');
-  }
+  if (opts.at !== undefined && c !== 'catalog' && c !== 'delivery') return usageError('--at applies to catalog and delivery only');
+  if (opts.minGeneration !== undefined && c !== 'catalog') return usageError('--min-generation applies to catalog only');
   if (c === 'catalog' && (hasTrust || opts.legacy || opts.staged)) {
     return usageError('catalog takes --trust, not --trusted-key, --trusted, --legacy-ed25519 or --staged');
   }
@@ -2284,6 +2692,7 @@ export function run(argv, { cwd = process.cwd() } = {}) {
     if (c === 'blu4-why') return cmdBlu4Why(opts, cwd);
     if (c === 'blu4-incident') return cmdBlu4Incident(opts, cwd);
     if (c === 'catalog') return cmdCatalog(opts, cwd, Date.now());
+    if (c === 'delivery') return cmdDelivery(opts, cwd, Date.now());
     return cmdFixtures();
   } catch (error) {
     if (error instanceof Refusal) return { code: 1, out: ['Verdict FAIL (' + error.message + ')'] };

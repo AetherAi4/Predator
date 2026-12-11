@@ -1,0 +1,22 @@
+{
+ "action": "Run files.write",
+ "argument_digest": "sha256:e913208498408a9fc1b3f16751ce3f51962ddcf90a4218ecefda24da63f6ca1e",
+ "asked_at_ms": 1796947320000,
+ "asked_by": "fixture-agent",
+ "card_id": "gate-fx2_Hold",
+ "kind": "gate-hold",
+ "lapses_at_ms": 1796947440000,
+ "rule": "unmatched: ask",
+ "schema": "predator.approval-card/v1",
+ "scope": {
+  "engagement_id": "fixture-range-engagement",
+  "receipt_digest": "sha256:5f161c9149882e0e10124bc5dd5c11f0fbe8ec452edd52bcec76b01e9252cb33"
+ },
+ "subject": {
+  "arguments_preview": "argv=[\"hold-2.txt\"] cwd=\".\"",
+  "arguments_shortened": false,
+  "challenge_id": "fx2_Hold",
+  "request_id": "fixture-run-2",
+  "tool": "files.write"
+ }
+}

@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="@@CSP@@">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Field check: is this delivery genuine and for this site?</title>
+<style>@@STYLE@@</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Field check</h1>
+    <p class="lede">Is this delivery genuine, and is it for this site? Give the page the package and the trust file
+      you were handed. It checks them here, on this machine. Nothing leaves it: the page cannot reach any network.</p>
+  </header>
+
+  <p id="unsupported" class="result refused" hidden>This browser cannot check Ed25519 signatures, so the page cannot
+    check anything. Use Chrome 137, Firefox 129, Safari 17 or newer, or run <code>predator-verify delivery</code>.</p>
+
+  <section id="drop" class="drop" aria-labelledby="drop-title">
+    <h2 id="drop-title" class="big">Drop the package and the trust folder here</h2>
+    <p>You need three files: the package (<code>.json</code>), the trust file (<code>policy.json</code>) and the
+      key that came with it (<code>atlas.pub</code>).</p>
+    <p class="picks">
+      <input id="files" type="file" multiple><label class="pick" for="files">Choose files</label>
+      <input id="folder" type="file" webkitdirectory><label class="pick" for="folder">Choose a folder</label>
+    </p>
+    <p id="have" class="have" aria-live="polite"></p>
+  </section>
+
+  <section id="result" class="result" tabindex="-1" aria-live="assertive" hidden></section>
+
+  <details>
+    <summary>What does a yes mean?</summary>
+    <p>A yes means three things, all checked on this machine: the package is signed by the key in your trust folder
+      and was not changed after signing; it names this site, the same site as your trust file; and neither the
+      package nor the trust file has expired, and the trust file has not withdrawn it.</p>
+    <p>It does not say the repair is right for this system. Step 1 of the apply command shows you the plan before
+      anything changes, and nothing is applied until you approve that plan in step 2.</p>
+  </details>
+
+  <details>
+    <summary>Can I trust this page?</summary>
+    <p>Check this file's SHA-256 against <code>packages/SHA256SUMS.txt</code> in AetherAi4/Predator before you rely
+      on it. Then run the self-test, which checks the <span id="case-count"></span> recorded cases that the
+      command-line verifiers are held to.</p>
+    <p><button id="selftest" class="act" type="button">Run the self-test</button></p>
+    <pre id="selftest-out" class="lines" hidden></pre>
+    <p>Signatures are checked with your browser's own Ed25519. The page's Content-Security-Policy forbids every
+      request: no fetch, no images, fonts or scripts from anywhere, no forms, no frames.</p>
+  </details>
+
+  <footer>Predator field check. Built from AetherAi4/Predator <span id="build"></span>.</footer>
+</main>
+<script>@@SCRIPT@@</script>
+</body>
+</html>

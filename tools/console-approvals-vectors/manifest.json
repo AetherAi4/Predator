@@ -1,0 +1,190 @@
+{
+  "schema": "predator.console-approval-vectors-manifest/v1",
+  "producer": "AETHER-PREDATOR-M scripts/console_approvals_vectors.py",
+  "digests": {
+    "docs/research/console-approvals-v1.md": "sha256:98a0768563be5c6d89609e1e1b23bf6432ebdb5c22fe1a757b2b9acee37cb99a",
+    "tools/console-approvals-vectors/approvals/approve-1-after-lapse.json": "sha256:1303e8e4396f34f7b6c9e358615cf0d7a8c0171128af0b72b4922a03a13369e1",
+    "tools/console-approvals-vectors/approvals/approve-1-again.json": "sha256:256a7d666eff641a93637497efaa0afd1867fa0c8e6c5fdf307b23240e734671",
+    "tools/console-approvals-vectors/approvals/approve-1-altered.json": "sha256:50eb56e29e6ff1f8e675113efaca7e58c962897ee0c1777066249df478c596a1",
+    "tools/console-approvals-vectors/approvals/approve-1-by-receiver.json": "sha256:658b4dfe43e923688bf7e9b748db0440c80f2a7bc8dd372ed6b31c4a5a7a36f7",
+    "tools/console-approvals-vectors/approvals/approve-1-impostor.json": "sha256:398b9ee42ad19b89a51853f63f46f8fc5451ac3b14ff1789e8cb5381748e990b",
+    "tools/console-approvals-vectors/approvals/approve-1-noncanonical.json": "sha256:dde48a447ce9215deb5ed7b1da9e9967cc1ebf657284235230e260ed808330bd",
+    "tools/console-approvals-vectors/approvals/approve-1-stranger.json": "sha256:e4098e16aec8ad690d09a487378750de73d617043d2785bd8f13efcbd20eacbd",
+    "tools/console-approvals-vectors/approvals/approve-1.json": "sha256:44fd34c1c57a43c8fc48ce91c655a3f645e6edacad005b792153295ee18b3f14",
+    "tools/console-approvals-vectors/approvals/deny-2-reused-nonce.json": "sha256:0c782d7105c3ab9a2054225c90bb7858fb721e118341a0b441050e17acb406aa",
+    "tools/console-approvals-vectors/approvals/deny-2.json": "sha256:12a7b00d9e35a93336894fb2b1836397494a2ef223277d15a5b3487782eae415",
+    "tools/console-approvals-vectors/cards/gate-1-edited.json": "sha256:ad6610f663fdf439edb58e55a7d32c55495da9c9e570445dbb7012d1e71b3a96",
+    "tools/console-approvals-vectors/cards/gate-1-no-rule.json": "sha256:ba82ba43c933f824c70a34d43b57a1bd8be76de4c27a734ecd0f6bf11efdc27a",
+    "tools/console-approvals-vectors/cards/gate-1.json": "sha256:a0795fe1eb3aadc50708ca419f19e322f8906b2a10a5ad31820560e250519546",
+    "tools/console-approvals-vectors/cards/gate-2.json": "sha256:0d178d9ff35d6be876356bd286d9ecb4821531da76a6063812fe7e6620d78b4c",
+    "tools/console-approvals-vectors/cases.json": "sha256:14c4d76216327c0fcc6c569143348915166ddc5f23103750f8a6264ff8520b74",
+    "tools/console-approvals-vectors/starts/start-A04-altered.json": "sha256:d94703594514a477362945ec36f64426cbf21fc55515351b347253309a47daf8",
+    "tools/console-approvals-vectors/starts/start-A04-reused-nonce.json": "sha256:49f0e5d763cb42dcded0694674735a6d3dec61622758dc40af3abe76f337c594",
+    "tools/console-approvals-vectors/starts/start-A04.json": "sha256:847838ee75fb355a0d7480e54e6982d0426ad9e28397c4a9e9b2db0d8517a5c8",
+    "tools/console-approvals-vectors/trust.json": "sha256:fc8ff288f337e4697a71f26eb7c59ccac3b350b0af37d2afd9219b99ee446ac6"
+  },
+  "matrix": [
+    {
+      "name": "approve-with-its-card",
+      "expected": 0,
+      "python": 0,
+      "node": 0,
+      "web": 0,
+      "equal": true,
+      "last": "Heads sha256:44fd34c1c57a43c8fc48ce91c655a3f645e6edacad005b792153295ee18b3f14"
+    },
+    {
+      "name": "deny-with-its-card",
+      "expected": 0,
+      "python": 0,
+      "node": 0,
+      "web": 0,
+      "equal": true,
+      "last": "Heads sha256:12a7b00d9e35a93336894fb2b1836397494a2ef223277d15a5b3487782eae415"
+    },
+    {
+      "name": "approval-card-not-given",
+      "expected": 0,
+      "python": 0,
+      "node": 0,
+      "web": 0,
+      "equal": true,
+      "last": "Heads sha256:44fd34c1c57a43c8fc48ce91c655a3f645e6edacad005b792153295ee18b3f14"
+    },
+    {
+      "name": "two-cards-two-answers-and-a-start",
+      "expected": 0,
+      "python": 0,
+      "node": 0,
+      "web": 0,
+      "equal": true,
+      "last": "Heads sha256:44fd34c1c57a43c8fc48ce91c655a3f645e6edacad005b792153295ee18b3f14 sha256:12a7b00d9e35a93336894fb2b1836397494a2ef223277d15a5b3487782eae415 sha256:847838ee75fb355a0d7480e54e6982d0426ad9e28397c4a9e9b2db0d8517a5c8"
+    },
+    {
+      "name": "start",
+      "expected": 0,
+      "python": 0,
+      "node": 0,
+      "web": 0,
+      "equal": true,
+      "last": "Heads sha256:847838ee75fb355a0d7480e54e6982d0426ad9e28397c4a9e9b2db0d8517a5c8"
+    },
+    {
+      "name": "approval-altered",
+      "expected": 1,
+      "python": 1,
+      "node": 1,
+      "web": 1,
+      "equal": true,
+      "last": "tools/console-approvals-vectors/approvals/approve-1-altered.json FAIL | Ed25519 signature does not verify"
+    },
+    {
+      "name": "approval-for-an-edited-card",
+      "expected": 1,
+      "python": 1,
+      "node": 1,
+      "web": 1,
+      "equal": true,
+      "last": "tools/console-approvals-vectors/approvals/approve-1.json FAIL | card_digest is not the digest of the card in this run"
+    },
+    {
+      "name": "approval-replayed",
+      "expected": 1,
+      "python": 1,
+      "node": 1,
+      "web": 1,
+      "equal": true,
+      "last": "tools/console-approvals-vectors/approvals/approve-1.json FAIL | object appears twice in this run"
+    },
+    {
+      "name": "card-answered-twice",
+      "expected": 1,
+      "python": 1,
+      "node": 1,
+      "web": 1,
+      "equal": true,
+      "last": "tools/console-approvals-vectors/approvals/approve-1-again.json FAIL | card already answered in this run"
+    },
+    {
+      "name": "nonce-reused",
+      "expected": 1,
+      "python": 1,
+      "node": 1,
+      "web": 1,
+      "equal": true,
+      "last": "tools/console-approvals-vectors/approvals/deny-2-reused-nonce.json FAIL | nonce already used in this run (replay)"
+    },
+    {
+      "name": "answer-after-lapse",
+      "expected": 1,
+      "python": 1,
+      "node": 1,
+      "web": 1,
+      "equal": true,
+      "last": "tools/console-approvals-vectors/approvals/approve-1-after-lapse.json FAIL | the answer is dated at or after the card lapsed"
+    },
+    {
+      "name": "approval-by-an-unenrolled-key",
+      "expected": 1,
+      "python": 1,
+      "node": 1,
+      "web": 1,
+      "equal": true,
+      "last": "tools/console-approvals-vectors/approvals/approve-1-stranger.json FAIL | unknown signer \"fixture-console-stranger\""
+    },
+    {
+      "name": "approval-by-an-enrolled-name-with-another-key",
+      "expected": 1,
+      "python": 1,
+      "node": 1,
+      "web": 1,
+      "equal": true,
+      "last": "tools/console-approvals-vectors/approvals/approve-1-impostor.json FAIL | signer key fingerprint does not match the trusted key"
+    },
+    {
+      "name": "approval-by-the-receiver",
+      "expected": 1,
+      "python": 1,
+      "node": 1,
+      "web": 1,
+      "equal": true,
+      "last": "tools/console-approvals-vectors/approvals/approve-1-by-receiver.json FAIL | signer role receiver may not sign predator.operator-approval/v1"
+    },
+    {
+      "name": "approval-noncanonical",
+      "expected": 1,
+      "python": 1,
+      "node": 1,
+      "web": 1,
+      "equal": true,
+      "last": "tools/console-approvals-vectors/approvals/approve-1-noncanonical.json FAIL | noncanonical JSON"
+    },
+    {
+      "name": "card-missing-a-member",
+      "expected": 1,
+      "python": 1,
+      "node": 1,
+      "web": 1,
+      "equal": true,
+      "last": "tools/console-approvals-vectors/cards/gate-1-no-rule.json FAIL | not a predator.approval-card/v1 (unexpected or missing members)"
+    },
+    {
+      "name": "start-altered",
+      "expected": 1,
+      "python": 1,
+      "node": 1,
+      "web": 1,
+      "equal": true,
+      "last": "tools/console-approvals-vectors/starts/start-A04-altered.json FAIL | Ed25519 signature does not verify"
+    },
+    {
+      "name": "start-nonce-reused",
+      "expected": 1,
+      "python": 1,
+      "node": 1,
+      "web": 1,
+      "equal": true,
+      "last": "tools/console-approvals-vectors/starts/start-A04-reused-nonce.json FAIL | nonce already used in this run (replay)"
+    }
+  ]
+}

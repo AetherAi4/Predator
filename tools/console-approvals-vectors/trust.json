@@ -1,0 +1,23 @@
+{
+ "keys": [
+  {
+   "id": "fixture-console-operator-01",
+   "key_fingerprint": "sha256:ef5d73c7ff4e3eb090ca9b115672eecec3ed7b92c91dd0b04350f5c33c8179bc",
+   "plane": null,
+   "public_keys": {
+    "Ed25519": "MCowBQYDK2VwAyEARf_qHVJzgVRuJQl_sWS9tfTIqVh2XjPQWgK5lk_sUN0"
+   },
+   "role": "operator"
+  },
+  {
+   "id": "fixture-console-rx-01",
+   "key_fingerprint": "sha256:5a444d2a02c78a5894ac55da9bb0b3896e9295c77c640f6c549c65ce86353f34",
+   "plane": null,
+   "public_keys": {
+    "Ed25519": "MCowBQYDK2VwAyEAKCdpamnQO0TWv9-X3h1Kab2-5lqNWF02T7yqJ_fmA0w"
+   },
+   "role": "receiver"
+  }
+ ],
+ "schema": "blu4.trust/v1"
+}

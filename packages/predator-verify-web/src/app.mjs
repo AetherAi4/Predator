@@ -3,7 +3,7 @@
 // that is, run it, and say PASS or FAIL with the reason. build.mjs inlines this after core.mjs and
 // the vendored ML-DSA-65 bundle, inside one function, so the names below are the core's.
 /* global BUILD, DATA, PredatorMlDsa, run, memoryFs, setCrypto, normalizePath, sha256hex, bytesToHex,
-   compareCodePoints, looksLikeEnvelope, TRUST_SCHEMA, BLU4_TRUST, LEGACY_REASON */
+   compareCodePoints, looksLikeEnvelope, TRUST_SCHEMA, BLU4_TRUST, LEGACY_REASON, shellQuote */
 
 const BUILTIN = '(built-in)/trusted-keys.json';
 const MAX_FILE = 4 * 1024 * 1024;
@@ -12,6 +12,8 @@ const MAX_FILE = 4 * 1024 * 1024;
 const CATALOG = 'atlas.delivery-catalog/v1';
 const CATALOG_TRUST = 'atlas.delivery-catalog-trust/v1';
 const INCIDENT = 'blu4.incident-bundle/v1';
+const APPROVAL_CARD = 'predator.approval-card/v1';
+const CONSOLE_RECORDS = ['predator.operator-approval/v1', 'predator.task-start/v1'];
 const $ = id => document.getElementById(id);
 
 function fromBase64(b64) {
@@ -48,10 +50,14 @@ function classify(path, bytes) {
   if (v.schema === BLU4_TRUST) return { kind: 'blu4trust' };
   if (v.schema === CATALOG_TRUST) return { kind: 'catalogtrust' };
   if (v.schema === INCIDENT || v.schema === 'blu4.incident-bundle/v2') return { kind: 'incident' };
-  if (obj(v.statement) && typeof v.statement.schema === 'string' && v.statement.schema.startsWith('blu4.')) {
+  if (obj(v.statement) && typeof v.statement.schema === 'string' && (v.statement.schema.startsWith('blu4.') ||
+      CONSOLE_RECORDS.includes(v.statement.schema))) {
     return { kind: 'blu4', statement: v.statement };
   }
+  // Lane 134: an unsigned approval card goes in the same run, so an approval can be bound to it.
+  if (v.schema === APPROVAL_CARD && !('statement' in v)) return { kind: 'blu4', card: true };
   if (obj(v.statement) && v.statement.schema === CATALOG) return { kind: 'catalog' };
+  if (obj(v.manifest) && v.manifest.schema === 'atlas.delivery/v1') return { kind: 'delivery' };
   if (obj(v.statement) && obj(v.signatures)) return { kind: 'receipt' };
   if (looksLikeEnvelope(v)) {
     return { kind: obj(v.statement) && v.statement.schema === 'predator.chain-link/v1' ? 'link' : 'receipt',
@@ -77,7 +83,8 @@ async function orderBlu4(items) {
   };
   const done = new Set();
   const out = [];
-  const pending = [...items].sort(byName);
+  // Approval cards first: an approval is checked against a card already read in the run.
+  const pending = [...items].sort((a, b) => (b.card ? 1 : 0) - (a.card ? 1 : 0) || byName(a, b));
   while (out.length < items.length) {
     const next = pending.find(it => !done.has(it) && deps(it).every(d => done.has(d))) ||
       pending.find(it => !done.has(it));
@@ -178,6 +185,11 @@ async function plan(items, { legacy }) {
     fail(it.path, 'an ATL4S catalog; this page does not check catalogs, and the key built into it is for receipts ' +
       'only. Run: predator-verify catalog ' + shellQuote(it.path) + ' --trust <catalog trust file>');
   }
+  for (const it of items.filter(i => i.kind === 'delivery')) {
+    fail(it.path, 'an ATL4S delivery package; this page does not check those. Use the field check page ' +
+      '(packages/predator-field-check/field-check.html) or run: predator-verify delivery ' + shellQuote(it.path) +
+      ' --trust <policy.json> --trusted-key <atlas.pub>');
+  }
   for (const it of items.filter(i => i.kind === 'catalogtrust')) {
     skip(it.path, 'an ATL4S catalog trust file; this page does not check catalogs');
   }
@@ -202,10 +214,6 @@ function reasonOf(result) {
   const v = result.out.find(l => l.startsWith('Verdict FAIL ('));
   if (v) return v.slice('Verdict FAIL ('.length, -1);
   return (result.err && result.err[0]) || 'the check did not pass';
-}
-
-function shellQuote(arg) {
-  return /^[A-Za-z0-9_./@:=+-]+$/.test(arg) ? arg : "'" + arg.replace(/'/g, "'\\''") + "'";
 }
 
 function commandLine(argv) {
