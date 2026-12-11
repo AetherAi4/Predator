@@ -1,0 +1,9 @@
+{
+ "driver_id": "scripted-1",
+ "endpoint_class": "in-process",
+ "kind": "offline",
+ "model_id": "scripted/fixture-v1",
+ "schema": "predator.driver/v1",
+ "secret_ref": null,
+ "sends_data_off_machine": false
+}

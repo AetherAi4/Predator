@@ -1,0 +1,9 @@
+{
+ "driver_id": "api-1",
+ "endpoint_class": "anthropic-api",
+ "kind": "api",
+ "model_id": "anthropic/claude-opus-5-5",
+ "schema": "predator.driver/v1",
+ "secret_ref": "env:sk-ant-api03-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+ "sends_data_off_machine": true
+}

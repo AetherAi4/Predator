@@ -1,0 +1,9 @@
+{
+ "driver_id": "router-1",
+ "endpoint_class": "anthropic-api",
+ "kind": "api",
+ "model_id": "openrouter/claude-opus",
+ "schema": "predator.driver/v1",
+ "secret_ref": "env:ANTHROPIC_API_KEY",
+ "sends_data_off_machine": true
+}

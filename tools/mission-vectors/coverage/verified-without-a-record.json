@@ -1,0 +1,27 @@
+{
+ "chains": [
+  {
+   "chain_id": "A04",
+   "reason": null,
+   "records": [],
+   "state": "verified"
+  },
+  {
+   "chain_id": "E05",
+   "reason": null,
+   "records": [
+    "sha256:8153775b7bf9f4540afef97bc7fd71498ce1c8c47b6b1ef05c33af2191c2ce61"
+   ],
+   "state": "tried_nothing"
+  },
+  {
+   "chain_id": "R01",
+   "reason": null,
+   "records": [],
+   "state": "not_tried"
+  }
+ ],
+ "mission_digest": "sha256:6e15334a5c39a5fac9b44ea6fde91b07180bafe9c91bbf9f28ff4c72d32cb687",
+ "mission_id": "m-fixture-1",
+ "schema": "predator.mission-coverage/v1"
+}
