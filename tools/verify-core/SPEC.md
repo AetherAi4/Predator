@@ -86,6 +86,12 @@ Rules 6–8 (sender pin, package generation, downloaded bytes) need a receiver's
 
 A PASS prints `<file> PASS | atlas.delivery-catalog/v1 | ed25519+ml-dsa-65 | issuer <issuer> | generation <n> | <k> packages | <snapshot digest>`, one `Package <name> | <suite> | generation <n> | <size> bytes | <digest>` line per package, then the verdict. ML-DSA-65 needs the same runtimes as a BLU4 capability, and without them both shells print the same refusal. `node tools/atl4s-catalog-vectors/crosscheck.mjs` runs both shells on every case.
 
+## ATL4S delivery packages: `delivery <package> [arrival] [retest] --trust POLICY --trusted-key PEM [--at MS]`
+
+The field check of [ATL4S field check and arrival receipt v1](../../docs/research/atl4s-field-arrival-v1.md). It checks one merged AETHER-ATLAS `atlas.delivery/v1` package against the site's `atlas.delivery-local-policy/v1` trust file and its Ed25519 key, following ATLAS `verify_package()` rule for rule and in its order: package and trust file shape and canonical bytes, the signature over the canonical manifest, the trust file's expiry, the package's expiry, the site, the evidence kind, revocation. Times are whole seconds at `--at` (default: now, or the arrival receipt's `checked_at_ms` when one is given).
+
+It prints `Trust <file> | site <site> | <digest>`, `Key <file> | <fingerprint>`, then `<package> PASS | atlas.delivery/v1 | ed25519 | site <site> | capability <id> | revision <digest> | <package digest>` and one `File <name> | <digest>` line per release file, or `<file> FAIL | <reason>`. An `atlas.delivery-arrival/v1` receipt prints `Arrival <file> MATCH | …` when every member it records is what this check gives, and an `atlas.delivery-result/v1` retest prints `Retest <file> | MATCH or MISMATCH | bound to this package and trust file | …` when it is bound to this package and trust file. Only when everything passes come the two `Apply` lines with the ATLAS commands, then the verdict. `node tools/atl4s-field-vectors/crosscheck.mjs` runs the Python shell, the Node shell and the web core on every case.
+
 ## Output and exit codes
 
 Every result is one line: `<name> PASS | <schema> | <alg> | key <name> <fingerprint>`, `<name> FAIL | <reason>` or `<name> SKIP | not a receipt`. The last line is `Verdict PASS (...)` or `Verdict FAIL`. Exit 0 only when everything passed, 1 when a check failed, 2 for a malformed command (usage goes to stderr, stdout stays empty).
