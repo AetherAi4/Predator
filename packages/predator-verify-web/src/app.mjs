@@ -13,7 +13,8 @@ const CATALOG = 'atlas.delivery-catalog/v1';
 const CATALOG_TRUST = 'atlas.delivery-catalog-trust/v1';
 const INCIDENT = 'blu4.incident-bundle/v1';
 const APPROVAL_CARD = 'predator.approval-card/v1';
-const CONSOLE_RECORDS = ['predator.operator-approval/v1', 'predator.task-start/v1'];
+const CONSOLE_RECORDS = ['predator.operator-approval/v1', 'predator.task-start/v1', 'predator.mission/v1',
+  'predator.mission-steer/v1'];
 const $ = id => document.getElementById(id);
 
 function fromBase64(b64) {
@@ -56,6 +57,11 @@ function classify(path, bytes) {
   }
   // Lane 134: an unsigned approval card goes in the same run, so an approval can be bound to it.
   if (v.schema === APPROVAL_CARD && !('statement' in v)) return { kind: 'blu4', card: true };
+  // Lane 164: a driver goes first like a card; mission coverage goes after the mission it names.
+  if (v.schema === 'predator.driver/v1' && !('statement' in v)) return { kind: 'blu4', card: true };
+  if (v.schema === 'predator.mission-coverage/v1' && !('statement' in v)) {
+    return { kind: 'blu4', statement: { mission_digest: v.mission_digest } };
+  }
   if (obj(v.statement) && v.statement.schema === CATALOG) return { kind: 'catalog' };
   if (obj(v.manifest) && v.manifest.schema === 'atlas.delivery/v1') return { kind: 'delivery' };
   if (obj(v.statement) && obj(v.signatures)) return { kind: 'receipt' };
@@ -78,7 +84,7 @@ async function orderBlu4(items) {
   for (const it of items) digests.set('sha256:' + await sha256hex(it.bytes), it);
   const deps = it => {
     const s = it.statement || {};
-    const named = [s.parent, s.capability, ...(Array.isArray(s.evidence) ? s.evidence : [])];
+    const named = [s.parent, s.capability, s.mission_digest, ...(Array.isArray(s.evidence) ? s.evidence : [])];
     return named.filter(d => typeof d === 'string' && digests.has(d) && digests.get(d) !== it).map(d => digests.get(d));
   };
   const done = new Set();

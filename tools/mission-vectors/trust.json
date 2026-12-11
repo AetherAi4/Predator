@@ -1,0 +1,23 @@
+{
+ "keys": [
+  {
+   "id": "fixture-mission-operator-01",
+   "key_fingerprint": "sha256:8510595fe00554c90ae9531d529631a315c3e4ae2f6f9ca1582b8ee50d2df446",
+   "plane": null,
+   "public_keys": {
+    "Ed25519": "MCowBQYDK2VwAyEAjih5o7eTUaCfuhEToNoc1JycI3e-vyBMkT3ner-EwS4"
+   },
+   "role": "operator"
+  },
+  {
+   "id": "fixture-mission-rx-01",
+   "key_fingerprint": "sha256:d0fd41957d38c4cd623f0b42a4e43a61c1b8849062cc1f6dffd1db379ca5aa70",
+   "plane": null,
+   "public_keys": {
+    "Ed25519": "MCowBQYDK2VwAyEANf23qnyV9HFgK4PiWzeBJeQxme-p2qiDAAC_QEDlxBM"
+   },
+   "role": "receiver"
+  }
+ ],
+ "schema": "blu4.trust/v1"
+}

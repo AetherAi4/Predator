@@ -366,7 +366,32 @@ const SENSOR_STOP_RULE = 'blu4.sensor-stop';
 const CARD = 'predator.approval-card/v1';
 const APPR = 'predator.operator-approval/v1';
 const TSTART = 'predator.task-start/v1';
-const CONSOLE = [APPR, TSTART];
+// R4D missions (docs/research/r4d-mission-v1.md, Lane 164). Additive: nothing above changes. A mission and a steer
+// are operator-signed with the same byte rules; a driver and a coverage record are unsigned and read like cards.
+const MISSION = 'predator.mission/v1';
+const STEER = 'predator.mission-steer/v1';
+const DRIVER = 'predator.driver/v1';
+const MCOV = 'predator.mission-coverage/v1';
+const MISSION_ROLES = ['SCOUT', 'TRACE', 'FIXER', 'SKEPTIC', 'CLASSICAL_AUDITOR', 'QUANTUM_PLANNER', 'AQRC'];
+const MISSION_MODES = ['full', 'category', 'picked', 'suggested'];
+const MISSION_SPEEDS = ['step', 'to_finding', 'to_budget'];
+const STEER_ACTIONS = ['advance', 'branch', 'hold', 'prune', 'stop'];
+const DRIVER_KINDS = ['api', 'local', 'offline'];
+const MCOV_STATES = ['not_tried', 'tried_nothing', 'hypothesis', 'verified', 'not_applicable'];
+const DRIVER_FIELDS = ['schema', 'driver_id', 'kind', 'model_id', 'endpoint_class', 'sends_data_off_machine',
+  'secret_ref'];
+const MCOV_FIELDS = ['schema', 'mission_id', 'mission_digest', 'chains'];
+const MISSION_SAFE = /^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/;
+const MISSION_REPO = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
+const MISSION_SHA = /^[0-9a-f]{40}$/;
+const MISSION_USD = /^(0|[1-9][0-9]{0,6})\.[0-9]{2}$/;
+const MISSION_PATH = /^[A-Za-z0-9_.@+-][A-Za-z0-9_.@+/-]{0,255}$/;
+const DRIVER_MODEL = /^[a-z0-9][a-z0-9_.-]{0,63}\/[A-Za-z0-9][A-Za-z0-9_.-]{0,134}$/;
+const DRIVER_ALIASES = ['auto', 'default', 'best', 'fast', 'cheap', 'flash', 'sol', 'master', 'captain', 'router',
+  'latest'];
+const SECRET_REF = /^(env|keychain|file):[A-Za-z0-9_.@/-]{1,128}$/;
+const SECRET_LIKE = /(sk-|sk_|ghp_|gho_|ghs_|ghu_|github_pat_|xox[abpr]-|AKIA|AIza|glpat-|hf_|eyJ)|[A-Za-z0-9+_-]{40,}/;
+const CONSOLE = [APPR, TSTART, MISSION, STEER];
 const CARD_FIELDS = ['schema', 'card_id', 'kind', 'asked_by', 'action', 'argument_digest', 'rule', 'scope', 'asked_at_ms',
   'lapses_at_ms', 'subject'];
 const CARD_KINDS = ['gate-hold', 'blu4-answer', 'waiver', 'promotion'];
@@ -418,10 +443,15 @@ const BLU4_FIELDS = {
     'produced', 'nonce', 'shown_at_ms', 'at_ms', 'lapses_at_ms'],
   [TSTART]: ['schema', 'signer', 'signer_key_fingerprint', 'chain_id', 'catalog_digest', 'target', 'action',
     'scope_receipt_digest', 'engagement_id', 'nonce', 'shown_at_ms', 'at_ms'],
+  [MISSION]: ['schema', 'signer', 'signer_key_fingerprint', 'mission_id', 'where', 'what', 'who', 'limits',
+    'data_leaves_machine', 'scope_receipt_digest', 'brief', 'nonce', 'at_ms'],
+  [STEER]: ['schema', 'signer', 'signer_key_fingerprint', 'mission_id', 'mission_digest', 'node_id', 'action', 'with',
+    'speed', 'nonce', 'at_ms'],
 };
 const BLU4_ROLE = { [OBS]: 'sensor', [HOLD]: 'receiver', [WOULD]: 'receiver', [CAP]: 'owner',
   [ACT]: 'receiver', [REC]: 'receiver', [ANS]: 'operator', [GANS]: 'operator', [POLICY]: 'owner', [PROMO]: 'owner', [DEMO]: 'receiver',
-  [LSTOP]: 'receiver', [LRES]: 'receiver', [APPR]: 'operator', [TSTART]: 'operator' };
+  [LSTOP]: 'receiver', [LRES]: 'receiver', [APPR]: 'operator', [TSTART]: 'operator',
+  [MISSION]: 'operator', [STEER]: 'operator' };
 const BLU4_PARENTS = { [OBS]: [OBS], [HOLD]: [OBS], [WOULD]: [OBS], [CAP]: [CAP], [ACT]: [HOLD, REC],
   [REC]: [ACT], [ANS]: [HOLD, WOULD], [POLICY]: [POLICY], [PROMO]: [PROMO, DEMO], [DEMO]: [PROMO],
   [LSTOP]: [LSTOP, LRES], [LRES]: [LSTOP] };
@@ -707,6 +737,10 @@ function isConsoleText(v, limit) {
 const isNonce = v => typeof v === 'string' && NONCE.test(v);
 
 function checkConsoleStatement(s, bad) {
+  if (s.schema === MISSION || s.schema === STEER) {
+    checkMissionStatement(s, bad);
+    return;
+  }
   if (s.schema === APPR) {
     if (!isConsoleId(s.card_id)) bad('card_id');
     if (!isDigest(s.card_digest)) bad('card_digest');
@@ -772,6 +806,7 @@ function checkApprovalCard(card) {
 function checkConsoleLinks(r, cards, used) {
   const s = r.statement;
   if (used.nonces.has(s.nonce)) refuse('nonce already used in this run (replay)');
+  if (s.schema === MISSION || s.schema === STEER) checkMissionLinks(r, used);
   if (s.schema === APPR) {
     if (used.cards.has(s.card_id)) refuse('card already answered in this run');
     const c = cards.get(s.card_id);
@@ -787,8 +822,248 @@ function checkConsoleLinks(r, cards, used) {
   used.nonces.add(s.nonce);
 }
 
-function consoleNote(r, cards) {
+// ---------- R4D missions (Lane 164) ----------
+// docs/research/r4d-mission-v1.md. The brief is rebuilt here from the mission's own members, exactly as the
+// signer builds it, so what the operator read is what was signed.
+
+// Contract v1 text a person reads: printable ASCII, no double quote, no backslash, not only spaces.
+function missionText(v, limit) {
+  if (typeof v !== 'string' || v.length === 0 || v.length > limit || v.replaceAll(' ', '') === '') return false;
+  for (let i = 0; i < v.length; i++) {
+    const n = v.charCodeAt(i);
+    if (n < 0x20 || n > 0x7e || n === 0x22 || n === 0x5c) return false;
+  }
+  return true;
+}
+const missionSafe = v => typeof v === 'string' && MISSION_SAFE.test(v);
+
+// Exact USD text as integer cents, or null.
+function cents(v) {
+  if (typeof v !== 'string' || !MISSION_USD.test(v)) return null;
+  const [whole, frac] = v.split('.');
+  return Number(whole) * 100 + Number(frac);
+}
+
+const sortedDistinct = (v, test, limit) => Array.isArray(v) && v.length <= limit && v.every(test) &&
+  v.every((x, i) => i === 0 || v[i - 1] < x);
+
+function some(items) {
+  const more = items.length - 6;
+  return items.slice(0, 6).join(', ') + (more > 0 ? ' and ' + more + ' more' : '');
+}
+
+function missionBrief(s) {
+  const { where, what, limits } = s;
+  const ids = what.chain_ids;
+  let chains;
+  if (what.mode === 'full') {
+    chains = where.kind === 'target' ? 'every preregistered range chain that is not held out' : 'every chain in the library';
+  } else if (what.mode === 'category') {
+    chains = 'every chain in ' + (ids.length === 1 ? 'category ' : 'categories ') + some(ids);
+  } else {
+    chains = ids.length + ' ' + what.mode + (ids.length === 1 ? ' chain' : ' chains') + ' (' + some(ids) + ')';
+  }
+  const groups = [];
+  for (const role of MISSION_ROLES) {
+    const ds = s.who.roles[role];
+    const g = groups.find(x => x[0].length === ds.length && x[0].every((d, i) => d === ds[i]));
+    if (g) g[1].push(role);
+    else groups.push([ds, [role]]);
+  }
+  const chain = ds => ds.length === 1 ? ds[0] : ds[0] + ' falling back to ' + ds.slice(1).join(' then ');
+  const drivers = groups.length === 1 ? 'driver ' + chain(groups[0][0]) + ' for all seven roles'
+    : 'drivers ' + groups.map(([ds, rs]) => chain(ds) + ' for ' + rs.join(' and ')).join(', ');
+  let place, leaves;
+  if (where.kind === 'repo') {
+    place = 'analyzes a local clone of ' + where.repo + ' at commit ' + where.commit + ', ' +
+      (where.paths.length === 0 ? 'the whole tree' : 'paths ' + some(where.paths));
+    leaves = s.data_leaves_machine ? 'code may leave this machine for its off-machine drivers' : 'no code leaves this machine';
+  } else {
+    place = 'runs against owned guest ' + where.target;
+    leaves = s.data_leaves_machine ? 'run data may leave this machine for its off-machine drivers'
+      : 'no run data leaves this machine';
+  }
+  const goal = what.goal ? ' toward the goal: ' + what.goal : '';
+  const stops = { step: 'it stops after every step for you to steer',
+    to_finding: 'it runs until its first hypothesis, or until only the wrap-up reserve is left',
+    to_budget: 'it runs until only the wrap-up reserve is left' }[limits.speed];
+  const caps = 'capped at $' + limits.usd_per_role + ' per role and $' + limits.usd_total + ' in all with $' +
+    limits.wrap_up_reserve_usd + ' kept to wrap up, fan-out ' + limits.fanout_width + ', depth ' + limits.max_depth;
+  return 'Mission ' + s.mission_id + ' ' + place + ', with ' + chains + goal + '; ' + drivers + '; ' + caps + '; ' +
+    stops + '; ' + leaves + '.';
+}
+
+const missionPath = p => typeof p === 'string' && MISSION_PATH.test(p) && !p.split('/').includes('..');
+
+function checkMissionStatement(s, bad) {
+  if (s.schema === STEER) {
+    if (!missionSafe(s.mission_id)) bad('mission_id');
+    if (!isDigest(s.mission_digest)) bad('mission_digest');
+    if (!missionSafe(s.node_id)) bad('node_id');
+    if (!STEER_ACTIONS.includes(s.action)) bad('action');
+    const w = s.with;
+    if (!sameMembers(w, ['chain_id', 'driver_id']) ||
+        (w.chain_id !== null && !isConsoleId(w.chain_id)) ||
+        (w.driver_id !== null && !missionSafe(w.driver_id)) ||
+        (s.action === 'branch') !== (w.chain_id !== null) ||
+        (w.driver_id !== null && !['advance', 'branch'].includes(s.action))) bad('with');
+    if (s.speed !== null && !MISSION_SPEEDS.includes(s.speed)) bad('speed');
+    if (!isNonce(s.nonce)) bad('nonce');
+    if (!isTime(s.at_ms)) bad('at_ms');
+    return;
+  }
+  if (!missionSafe(s.mission_id)) bad('mission_id');
+  const where = s.where;
+  if (!isObject(where) || !['repo', 'target'].includes(where.kind)) bad('where');
+  if (where.kind === 'repo') {
+    if (!sameMembers(where, ['kind', 'repo', 'commit', 'paths']) ||
+        typeof where.repo !== 'string' || !MISSION_REPO.test(where.repo) ||
+        typeof where.commit !== 'string' || !MISSION_SHA.test(where.commit) ||
+        !sortedDistinct(where.paths, missionPath, 64)) bad('where');
+  } else if (!sameMembers(where, ['kind', 'target']) || !missionSafe(where.target)) {
+    bad('where');
+  }
+  const what = s.what;
+  if (!sameMembers(what, ['mode', 'chain_ids', 'goal']) || !MISSION_MODES.includes(what.mode) ||
+      !sortedDistinct(what.chain_ids, isConsoleId, 512) || (what.mode === 'full') !== (what.chain_ids.length === 0) ||
+      (what.goal !== null && !missionText(what.goal, 200))) bad('what');
+  const who = s.who;
+  if (!sameMembers(who, ['roles']) || !sameMembers(who.roles, MISSION_ROLES)) bad('who');
+  for (const role of MISSION_ROLES) {
+    const ds = who.roles[role];
+    if (!Array.isArray(ds) || ds.length < 1 || ds.length > 5 || !ds.every(missionSafe) ||
+        new Set(ds).size !== ds.length) bad('who');
+  }
+  const limits = s.limits;
+  if (!sameMembers(limits, ['usd_per_role', 'usd_total', 'wrap_up_reserve_usd', 'fanout_width', 'max_depth', 'speed'])) {
+    bad('limits');
+  }
+  const [perRole, total, reserve] = ['usd_per_role', 'usd_total', 'wrap_up_reserve_usd'].map(m => cents(limits[m]));
+  if (perRole === null || total === null || reserve === null || perRole === 0 || total === 0 ||
+      total < 7 * perRole + reserve ||
+      !Number.isSafeInteger(limits.fanout_width) || limits.fanout_width < 1 || limits.fanout_width > 32 ||
+      !Number.isSafeInteger(limits.max_depth) || limits.max_depth < 1 || limits.max_depth > 32 ||
+      !MISSION_SPEEDS.includes(limits.speed)) bad('limits');
+  if (typeof s.data_leaves_machine !== 'boolean') bad('data_leaves_machine');
+  if (!isDigest(s.scope_receipt_digest)) bad('scope_receipt_digest');
+  if (!missionText(s.brief, 2048)) bad('brief');
+  if (!isNonce(s.nonce)) bad('nonce');
+  if (!isTime(s.at_ms)) bad('at_ms');
+  if (s.brief !== missionBrief(s)) refuse('the brief is not the sentence this mission makes');
+}
+
+// A driver or coverage record in these bytes, or null (they are then checked as an envelope).
+function missionUnsigned(bytes) {
+  if (bytes.length > BLU4_LIMIT) return null;
+  let value;
+  try {
+    value = parseStrict(decodeUtf8(bytes));
+  } catch (error) {
+    if (!(error instanceof Refusal)) throw error;
+    return null;
+  }
+  if (!isObject(value) || ![DRIVER, MCOV].includes(value.schema) || Object.hasOwn(value, 'statement')) return null;
+  return value;
+}
+
+// Shape of an unsigned predator.driver/v1.
+function checkDriver(d) {
+  if (!sameMembers(d, DRIVER_FIELDS)) refuse('not a ' + DRIVER + ' (unexpected or missing members)');
+  if (!missionSafe(d.driver_id)) refuse('invalid driver driver_id');
+  if (!DRIVER_KINDS.includes(d.kind)) refuse('invalid driver kind');
+  const m = d.model_id;
+  if (typeof m !== 'string' || !DRIVER_MODEL.test(m) || m.split('/')[0] === 'openrouter' ||
+      DRIVER_ALIASES.includes(m.slice(m.indexOf('/') + 1).toLowerCase())) {
+    refuse('invalid driver model_id (one exact provider/model id, not a router or alias)');
+  }
+  if (!missionSafe(d.endpoint_class)) refuse('invalid driver endpoint_class');
+  const off = d.sends_data_off_machine;
+  if (typeof off !== 'boolean' || (d.kind === 'api' && !off) || (d.kind === 'offline' && off)) {
+    refuse('invalid driver sends_data_off_machine');
+  }
+  const ref = d.secret_ref;
+  if (ref !== null && (typeof ref !== 'string' || !SECRET_REF.test(ref) || d.kind === 'offline')) {
+    refuse('invalid driver secret_ref');
+  }
+  if (ref !== null && SECRET_LIKE.test(ref.slice(ref.indexOf(':') + 1))) refuse('driver secret_ref looks like a key itself');
+}
+
+// Shape of an unsigned predator.mission-coverage/v1, and its tie to a mission given earlier in the run.
+function checkMissionCoverage(c, missions) {
+  if (!sameMembers(c, MCOV_FIELDS)) refuse('not a ' + MCOV + ' (unexpected or missing members)');
+  if (!missionSafe(c.mission_id) || !isDigest(c.mission_digest)) refuse('invalid coverage mission');
+  const rows = c.chains;
+  if (!Array.isArray(rows) || rows.length === 0) refuse('invalid coverage chains');
+  const counts = new Map();
+  rows.forEach((row, i) => {
+    if (!sameMembers(row, ['chain_id', 'state', 'reason', 'records']) || !isConsoleId(row.chain_id) ||
+        !MCOV_STATES.includes(row.state) || !sortedDistinct(row.records, isDigest, 64) ||
+        (i > 0 && !(rows[i - 1].chain_id < row.chain_id))) refuse('invalid coverage row');
+    if ((row.state === 'not_applicable') !== (row.reason !== null) ||
+        (row.reason !== null && !missionText(row.reason, 256))) {
+      refuse('invalid coverage reason (only not_applicable carries one)');
+    }
+    if (row.state === 'verified' && row.records.length === 0) {
+      refuse("coverage says verified with no record: verified needs the native check's receipt");
+    }
+    if (row.state === 'not_tried' && row.records.length > 0) refuse('coverage says not_tried but cites records');
+    counts.set(row.state, (counts.get(row.state) ?? 0) + 1);
+  });
+  const m = missions.get(c.mission_digest);
+  let note = ' | mission not given';
+  if (m !== undefined) {
+    if (m.mission_id !== c.mission_id) refuse("coverage mission_id is not its mission's");
+    if (['picked', 'suggested'].includes(m.what.mode) &&
+        JSON.stringify(rows.map(r => r.chain_id)) !== JSON.stringify(m.what.chain_ids)) {
+      refuse("coverage rows are not its mission's chains");
+    }
+    note = '';
+  }
+  return MCOV_STATES.filter(k => counts.has(k)).map(k => counts.get(k) + ' ' + k).join(', ') + note;
+}
+
+// A mission's drivers, and a steer's mission, when they are given earlier in the run.
+function checkMissionLinks(r, used) {
   const s = r.statement;
+  if (s.schema === MISSION) {
+    const named = [...new Set(Object.values(s.who.roles).flat())].sort();
+    for (const d of named) {
+      const g = used.drivers.get(d);
+      if (g && g.sends_data_off_machine && !s.data_leaves_machine) {
+        refuse('driver ' + d + ' sends data off the machine and the mission says none leaves');
+      }
+    }
+    used.missions.set(r.digest, s);
+    return;
+  }
+  const m = used.missions.get(s.mission_digest);
+  if (m === undefined) return;
+  if (m.mission_id !== s.mission_id) refuse("steer mission_id is not its mission's");
+  const w = s.with;
+  if (w.chain_id !== null && ['picked', 'suggested'].includes(m.what.mode) && !m.what.chain_ids.includes(w.chain_id)) {
+    refuse('steer opens a chain outside its mission');
+  }
+  if (w.driver_id !== null && !Object.values(m.who.roles).some(ds => ds.includes(w.driver_id))) {
+    refuse('steer names a driver its mission does not');
+  }
+}
+
+function missionNote(r, used) {
+  const s = r.statement;
+  if (s.schema === MISSION) {
+    const w = s.where;
+    const place = w.kind === 'repo' ? w.repo + '@' + w.commit.slice(0, 12) : 'guest ' + w.target;
+    const missing = [...new Set(Object.values(s.who.roles).flat())].sort().filter(d => !used.drivers.has(d));
+    return ' | mission ' + s.mission_id + ' ' + place + ' ' + s.what.mode +
+      (missing.length ? ' | drivers not given: ' + missing.join(', ') : ' | drivers given');
+  }
+  return ' | steer ' + s.action + ' ' + s.node_id + ' of ' + s.mission_id +
+    (used.missions.has(s.mission_digest) ? '' : ' | mission not given');
+}
+
+function consoleNote(r, cards, used) {
+  const s = r.statement;
+  if (s.schema === MISSION || s.schema === STEER) return missionNote(r, used);
   if (s.schema === APPR) return ' | ' + s.answer + ' card ' + s.card_id + (cards.has(s.card_id) ? '' : ' | card not given');
   return ' | start ' + s.chain_id + ' on ' + s.target;
 }
@@ -975,7 +1250,7 @@ function blu4Run(opts, cwd) {
   const seen = new Map();
   const order = [];
   const cards = new Map();
-  const used = { nonces: new Set(), cards: new Set() };
+  const used = { nonces: new Set(), cards: new Set(), drivers: new Map(), missions: new Map() };
   for (const name of opts.positional) {
     try {
       let bytes;
@@ -992,6 +1267,21 @@ function blu4Run(opts, cwd) {
         out.push(name + ' CARD | ' + CARD + ' | ' + card.kind + ' ' + card.card_id + ' | ' + digest);
         continue;
       }
+      const extra = missionUnsigned(bytes);
+      if (extra !== null && extra.schema === DRIVER) {
+        checkDriver(extra);
+        const digest = 'sha256:' + sha256hex(Buffer.from(canonicalJson(extra), 'ascii'));
+        if (used.drivers.has(extra.driver_id)) refuse('driver appears twice in this run');
+        used.drivers.set(extra.driver_id, extra);
+        out.push(name + ' DRIVER | ' + DRIVER + ' | ' + extra.kind + ' ' + extra.driver_id + ' ' + extra.model_id +
+          (extra.sends_data_off_machine ? ' | sends data off the machine' : '') + ' | ' + digest);
+        continue;
+      }
+      if (extra !== null) {
+        const summary = checkMissionCoverage(extra, used.missions);
+        out.push(name + ' COVERAGE | ' + MCOV + ' | ' + extra.mission_id + ' | ' + summary + ' | ' + 'sha256:' + sha256hex(Buffer.from(canonicalJson(extra), 'ascii')));
+        continue;
+      }
       const r = verifyBlu4Bytes(bytes, trust);
       checkBlu4Links(r, seen);
       if (CONSOLE.includes(r.schema)) checkConsoleLinks(r, cards, used);
@@ -999,7 +1289,7 @@ function blu4Run(opts, cwd) {
       seen.set(r.digest, r);
       order.push(r);
       const note = r.schema === OBS && r.statement.rule_id === SENSOR_STOP_RULE ? ' | sensor stopped cleanly'
-        : CONSOLE.includes(r.schema) ? consoleNote(r, cards) : '';
+        : CONSOLE.includes(r.schema) ? consoleNote(r, cards, used) : '';
       out.push(name + ' PASS | ' + r.schema + ' | ' + r.profile + ' | ' + r.role + ' ' + r.signer + ' | ' + r.digest +
         note);
     } catch (error) {
