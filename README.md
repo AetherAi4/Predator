@@ -485,7 +485,15 @@ Sensors cover the network route, web edge, host, and agent tool calls. A silent 
 
 #### AntiFlock · Signed route observations
 
-AntiFlock is Aether AI LLC's open-source route verification tool. Its agent compares the observed network route with the owner-approved route and signs the result. A service can still return a healthy HTTP response while its traffic takes an unexpected path. BLU4 can use that discrepancy alongside independent evidence and check the route again during recovery. [AntiFlock repository and demo](https://github.com/AetherAi4/AntiFlock#run-the-demo) · [Route-hold walkthrough](docs/research/blu4-route-hold-demo.md)
+<p align="center">
+  <a href="https://github.com/AetherAi4/AntiFlock"><img src="docs/assets/antiflock-readme-badge.png" height="144" alt="Open the AntiFlock repository"></a>
+</p>
+
+AntiFlock is Aether AI LLC’s open-source tool for understanding how devices on an owner-controlled network reach their destinations. Its Linux agent observes the interface and gateway selected by the kernel. AntiFlock can also read mesh peer information from Tailscale or Headscale. Its local audit log keeps signed, hash-linked records so an operator can review what was observed and why a policy allowed or held a sensitive action. [AntiFlock project and simulated demo](https://github.com/AetherAi4/AntiFlock#run-the-demo)
+
+**What it contributes to BLU4.** An HTTPS probe can confirm that an application answered. AntiFlock checks whether the host selected the route the owner approved. BLU4 uses the signed route observation alongside independent edge or host evidence when evaluating a service-wide hold. Scrambler carries out an authorized traffic change. A fresh route observation and an independent application check let the receiver assess recovery. [BLU4 decision contract](docs/research/blu4-contract-v1.md)
+
+**What a route mismatch looks like.** In a recorded Gen3 BLU3 walkthrough, HTTPS still returned `204` while a signed test observation named a different gateway from the one the owner approved. The receiver held the protected operation across a restart. It released the hold after fresh owner intent, matching route evidence, and a new HTTPS check. A separate P-BOX pilot exercised the Linux observation path during three live Scrambler cutovers on an Aether-owned guest. [Signed-fixture walkthrough](docs/research/blu4-route-hold-demo.md) · [Recorded P-BOX cutovers](docs/research/blu3-watchdog-validation.md#live-scrambler-rotation-in-p-box)
 
 <a id="scrambler"></a>
 <a id="blu4-automatic-response"></a>
