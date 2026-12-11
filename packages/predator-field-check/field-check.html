@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-qneSECpUy7WFVk1G2dIxzaetA0LigmV8+vdZOJN4eo0='; style-src 'sha256-shYFKX4qMQJUcfPrx7NWfTHLajVLVOtNyrTnvD1W7QU='; img-src data:; connect-src 'none'; font-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; manifest-src 'none'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-GVhNuxfxJPtt3XpeuDUTu7uCdmPEbRlwpS5v5pJeX1A='; style-src 'sha256-shYFKX4qMQJUcfPrx7NWfTHLajVLVOtNyrTnvD1W7QU='; img-src data:; connect-src 'none'; font-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; manifest-src 'none'; form-action 'none'; base-uri 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" href="data:,">
@@ -586,7 +586,32 @@ const GROUP_MAX = 256;
 const CARD = 'predator.approval-card/v1';
 const APPR = 'predator.operator-approval/v1';
 const TSTART = 'predator.task-start/v1';
-const CONSOLE = [APPR, TSTART];
+// R4D missions (docs/research/r4d-mission-v1.md, Lane 164). Additive: nothing above changes. A mission and a steer
+// are operator-signed with the same byte rules; a driver and a coverage record are unsigned and read like cards.
+const MISSION = 'predator.mission/v1';
+const STEER = 'predator.mission-steer/v1';
+const DRIVER = 'predator.driver/v1';
+const MCOV = 'predator.mission-coverage/v1';
+const MISSION_ROLES = ['SCOUT', 'TRACE', 'FIXER', 'SKEPTIC', 'CLASSICAL_AUDITOR', 'QUANTUM_PLANNER', 'AQRC'];
+const MISSION_MODES = ['full', 'category', 'picked', 'suggested'];
+const MISSION_SPEEDS = ['step', 'to_finding', 'to_budget'];
+const STEER_ACTIONS = ['advance', 'branch', 'hold', 'prune', 'stop'];
+const DRIVER_KINDS = ['api', 'local', 'offline'];
+const MCOV_STATES = ['not_tried', 'tried_nothing', 'hypothesis', 'verified', 'not_applicable'];
+const DRIVER_FIELDS = ['schema', 'driver_id', 'kind', 'model_id', 'endpoint_class', 'sends_data_off_machine',
+  'secret_ref'];
+const MCOV_FIELDS = ['schema', 'mission_id', 'mission_digest', 'chains'];
+const MISSION_SAFE = /^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/;
+const MISSION_REPO = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
+const MISSION_SHA = /^[0-9a-f]{40}$/;
+const MISSION_USD = /^(0|[1-9][0-9]{0,6})\.[0-9]{2}$/;
+const MISSION_PATH = /^[A-Za-z0-9_.@+-][A-Za-z0-9_.@+/-]{0,255}$/;
+const DRIVER_MODEL = /^[a-z0-9][a-z0-9_.-]{0,63}\/[A-Za-z0-9][A-Za-z0-9_.-]{0,134}$/;
+const DRIVER_ALIASES = ['auto', 'default', 'best', 'fast', 'cheap', 'flash', 'sol', 'master', 'captain', 'router',
+  'latest'];
+const SECRET_REF = /^(env|keychain|file):[A-Za-z0-9_.@/-]{1,128}$/;
+const SECRET_LIKE = /(sk-|sk_|ghp_|gho_|ghs_|ghu_|github_pat_|xox[abpr]-|AKIA|AIza|glpat-|hf_|eyJ)|[A-Za-z0-9+_-]{40,}/;
+const CONSOLE = [APPR, TSTART, MISSION, STEER];
 const CARD_FIELDS = ['schema', 'card_id', 'kind', 'asked_by', 'action', 'argument_digest', 'rule', 'scope', 'asked_at_ms',
   'lapses_at_ms', 'subject'];
 const CARD_KINDS = ['gate-hold', 'blu4-answer', 'waiver', 'promotion'];
@@ -628,11 +653,16 @@ const BLU4_FIELDS = {
     'produced', 'nonce', 'shown_at_ms', 'at_ms', 'lapses_at_ms'],
   [TSTART]: ['schema', 'signer', 'signer_key_fingerprint', 'chain_id', 'catalog_digest', 'target', 'action',
     'scope_receipt_digest', 'engagement_id', 'nonce', 'shown_at_ms', 'at_ms'],
+  [MISSION]: ['schema', 'signer', 'signer_key_fingerprint', 'mission_id', 'where', 'what', 'who', 'limits',
+    'data_leaves_machine', 'scope_receipt_digest', 'brief', 'nonce', 'at_ms'],
+  [STEER]: ['schema', 'signer', 'signer_key_fingerprint', 'mission_id', 'mission_digest', 'node_id', 'action', 'with',
+    'speed', 'nonce', 'at_ms'],
 };
 const BLU4_SCHEMAS = Object.keys(BLU4_FIELDS);
 const BLU4_ROLE = { [OBS]: 'sensor', [HOLD]: 'receiver', [WOULD]: 'receiver', [CAP]: 'owner',
   [ACT]: 'receiver', [REC]: 'receiver', [ANS]: 'operator', [GANS]: 'operator', [LSTOP]: 'receiver',
-  [LRES]: 'receiver', [APPR]: 'operator', [TSTART]: 'operator' };
+  [LRES]: 'receiver', [APPR]: 'operator', [TSTART]: 'operator',
+  [MISSION]: 'operator', [STEER]: 'operator' };
 const BLU4_PARENTS = { [OBS]: [OBS], [HOLD]: [OBS], [WOULD]: [OBS], [CAP]: [CAP], [ACT]: [HOLD, REC],
   [REC]: [ACT], [ANS]: [HOLD, WOULD], [LSTOP]: [LSTOP, LRES], [LRES]: [LSTOP] };
 const CONTRACT_KINDS = [OBS, HOLD, WOULD, CAP, ACT, REC];
@@ -873,6 +903,10 @@ function isConsoleText(v, limit) {
 const isNonce = v => typeof v === 'string' && NONCE.test(v);
 
 function checkConsoleStatement(s, bad) {
+  if (s.schema === MISSION || s.schema === STEER) {
+    checkMissionStatement(s, bad);
+    return;
+  }
   if (s.schema === APPR) {
     if (!isConsoleId(s.card_id)) bad('card_id');
     if (!isDigest(s.card_digest)) bad('card_digest');
@@ -938,6 +972,7 @@ async function checkApprovalCard(card) {
 function checkConsoleLinks(r, cards, used) {
   const s = r.statement;
   if (used.nonces.has(s.nonce)) refuse('nonce already used in this run (replay)');
+  if (s.schema === MISSION || s.schema === STEER) checkMissionLinks(r, used);
   if (s.schema === APPR) {
     if (used.cards.has(s.card_id)) refuse('card already answered in this run');
     const c = cards.get(s.card_id);
@@ -953,8 +988,248 @@ function checkConsoleLinks(r, cards, used) {
   used.nonces.add(s.nonce);
 }
 
-function consoleNote(r, cards) {
+// ---------- R4D missions (Lane 164) ----------
+// docs/research/r4d-mission-v1.md. The brief is rebuilt here from the mission's own members, exactly as the
+// signer builds it, so what the operator read is what was signed.
+
+// Contract v1 text a person reads: printable ASCII, no double quote, no backslash, not only spaces.
+function missionText(v, limit) {
+  if (typeof v !== 'string' || v.length === 0 || v.length > limit || v.replaceAll(' ', '') === '') return false;
+  for (let i = 0; i < v.length; i++) {
+    const n = v.charCodeAt(i);
+    if (n < 0x20 || n > 0x7e || n === 0x22 || n === 0x5c) return false;
+  }
+  return true;
+}
+const missionSafe = v => typeof v === 'string' && MISSION_SAFE.test(v);
+
+// Exact USD text as integer cents, or null.
+function cents(v) {
+  if (typeof v !== 'string' || !MISSION_USD.test(v)) return null;
+  const [whole, frac] = v.split('.');
+  return Number(whole) * 100 + Number(frac);
+}
+
+const sortedDistinct = (v, test, limit) => Array.isArray(v) && v.length <= limit && v.every(test) &&
+  v.every((x, i) => i === 0 || v[i - 1] < x);
+
+function some(items) {
+  const more = items.length - 6;
+  return items.slice(0, 6).join(', ') + (more > 0 ? ' and ' + more + ' more' : '');
+}
+
+function missionBrief(s) {
+  const { where, what, limits } = s;
+  const ids = what.chain_ids;
+  let chains;
+  if (what.mode === 'full') {
+    chains = where.kind === 'target' ? 'every preregistered range chain that is not held out' : 'every chain in the library';
+  } else if (what.mode === 'category') {
+    chains = 'every chain in ' + (ids.length === 1 ? 'category ' : 'categories ') + some(ids);
+  } else {
+    chains = ids.length + ' ' + what.mode + (ids.length === 1 ? ' chain' : ' chains') + ' (' + some(ids) + ')';
+  }
+  const groups = [];
+  for (const role of MISSION_ROLES) {
+    const ds = s.who.roles[role];
+    const g = groups.find(x => x[0].length === ds.length && x[0].every((d, i) => d === ds[i]));
+    if (g) g[1].push(role);
+    else groups.push([ds, [role]]);
+  }
+  const chain = ds => ds.length === 1 ? ds[0] : ds[0] + ' falling back to ' + ds.slice(1).join(' then ');
+  const drivers = groups.length === 1 ? 'driver ' + chain(groups[0][0]) + ' for all seven roles'
+    : 'drivers ' + groups.map(([ds, rs]) => chain(ds) + ' for ' + rs.join(' and ')).join(', ');
+  let place, leaves;
+  if (where.kind === 'repo') {
+    place = 'analyzes a local clone of ' + where.repo + ' at commit ' + where.commit + ', ' +
+      (where.paths.length === 0 ? 'the whole tree' : 'paths ' + some(where.paths));
+    leaves = s.data_leaves_machine ? 'code may leave this machine for its off-machine drivers' : 'no code leaves this machine';
+  } else {
+    place = 'runs against owned guest ' + where.target;
+    leaves = s.data_leaves_machine ? 'run data may leave this machine for its off-machine drivers'
+      : 'no run data leaves this machine';
+  }
+  const goal = what.goal ? ' toward the goal: ' + what.goal : '';
+  const stops = { step: 'it stops after every step for you to steer',
+    to_finding: 'it runs until its first hypothesis, or until only the wrap-up reserve is left',
+    to_budget: 'it runs until only the wrap-up reserve is left' }[limits.speed];
+  const caps = 'capped at $' + limits.usd_per_role + ' per role and $' + limits.usd_total + ' in all with $' +
+    limits.wrap_up_reserve_usd + ' kept to wrap up, fan-out ' + limits.fanout_width + ', depth ' + limits.max_depth;
+  return 'Mission ' + s.mission_id + ' ' + place + ', with ' + chains + goal + '; ' + drivers + '; ' + caps + '; ' +
+    stops + '; ' + leaves + '.';
+}
+
+const missionPath = p => typeof p === 'string' && MISSION_PATH.test(p) && !p.split('/').includes('..');
+
+function checkMissionStatement(s, bad) {
+  if (s.schema === STEER) {
+    if (!missionSafe(s.mission_id)) bad('mission_id');
+    if (!isDigest(s.mission_digest)) bad('mission_digest');
+    if (!missionSafe(s.node_id)) bad('node_id');
+    if (!STEER_ACTIONS.includes(s.action)) bad('action');
+    const w = s.with;
+    if (!sameMembers(w, ['chain_id', 'driver_id']) ||
+        (w.chain_id !== null && !isConsoleId(w.chain_id)) ||
+        (w.driver_id !== null && !missionSafe(w.driver_id)) ||
+        (s.action === 'branch') !== (w.chain_id !== null) ||
+        (w.driver_id !== null && !['advance', 'branch'].includes(s.action))) bad('with');
+    if (s.speed !== null && !MISSION_SPEEDS.includes(s.speed)) bad('speed');
+    if (!isNonce(s.nonce)) bad('nonce');
+    if (!isTime(s.at_ms)) bad('at_ms');
+    return;
+  }
+  if (!missionSafe(s.mission_id)) bad('mission_id');
+  const where = s.where;
+  if (!isObject(where) || !['repo', 'target'].includes(where.kind)) bad('where');
+  if (where.kind === 'repo') {
+    if (!sameMembers(where, ['kind', 'repo', 'commit', 'paths']) ||
+        typeof where.repo !== 'string' || !MISSION_REPO.test(where.repo) ||
+        typeof where.commit !== 'string' || !MISSION_SHA.test(where.commit) ||
+        !sortedDistinct(where.paths, missionPath, 64)) bad('where');
+  } else if (!sameMembers(where, ['kind', 'target']) || !missionSafe(where.target)) {
+    bad('where');
+  }
+  const what = s.what;
+  if (!sameMembers(what, ['mode', 'chain_ids', 'goal']) || !MISSION_MODES.includes(what.mode) ||
+      !sortedDistinct(what.chain_ids, isConsoleId, 512) || (what.mode === 'full') !== (what.chain_ids.length === 0) ||
+      (what.goal !== null && !missionText(what.goal, 200))) bad('what');
+  const who = s.who;
+  if (!sameMembers(who, ['roles']) || !sameMembers(who.roles, MISSION_ROLES)) bad('who');
+  for (const role of MISSION_ROLES) {
+    const ds = who.roles[role];
+    if (!Array.isArray(ds) || ds.length < 1 || ds.length > 5 || !ds.every(missionSafe) ||
+        new Set(ds).size !== ds.length) bad('who');
+  }
+  const limits = s.limits;
+  if (!sameMembers(limits, ['usd_per_role', 'usd_total', 'wrap_up_reserve_usd', 'fanout_width', 'max_depth', 'speed'])) {
+    bad('limits');
+  }
+  const [perRole, total, reserve] = ['usd_per_role', 'usd_total', 'wrap_up_reserve_usd'].map(m => cents(limits[m]));
+  if (perRole === null || total === null || reserve === null || perRole === 0 || total === 0 ||
+      total < 7 * perRole + reserve ||
+      !Number.isSafeInteger(limits.fanout_width) || limits.fanout_width < 1 || limits.fanout_width > 32 ||
+      !Number.isSafeInteger(limits.max_depth) || limits.max_depth < 1 || limits.max_depth > 32 ||
+      !MISSION_SPEEDS.includes(limits.speed)) bad('limits');
+  if (typeof s.data_leaves_machine !== 'boolean') bad('data_leaves_machine');
+  if (!isDigest(s.scope_receipt_digest)) bad('scope_receipt_digest');
+  if (!missionText(s.brief, 2048)) bad('brief');
+  if (!isNonce(s.nonce)) bad('nonce');
+  if (!isTime(s.at_ms)) bad('at_ms');
+  if (s.brief !== missionBrief(s)) refuse('the brief is not the sentence this mission makes');
+}
+
+// A driver or coverage record in these bytes, or null (they are then checked as an envelope).
+function missionUnsigned(bytes) {
+  if (bytes.length > BLU4_LIMIT) return null;
+  let value;
+  try {
+    value = parseStrict(decodeUtf8(bytes));
+  } catch (error) {
+    if (!(error instanceof Refusal)) throw error;
+    return null;
+  }
+  if (!isObject(value) || ![DRIVER, MCOV].includes(value.schema) || Object.hasOwn(value, 'statement')) return null;
+  return value;
+}
+
+// Shape of an unsigned predator.driver/v1.
+function checkDriver(d) {
+  if (!sameMembers(d, DRIVER_FIELDS)) refuse('not a ' + DRIVER + ' (unexpected or missing members)');
+  if (!missionSafe(d.driver_id)) refuse('invalid driver driver_id');
+  if (!DRIVER_KINDS.includes(d.kind)) refuse('invalid driver kind');
+  const m = d.model_id;
+  if (typeof m !== 'string' || !DRIVER_MODEL.test(m) || m.split('/')[0] === 'openrouter' ||
+      DRIVER_ALIASES.includes(m.slice(m.indexOf('/') + 1).toLowerCase())) {
+    refuse('invalid driver model_id (one exact provider/model id, not a router or alias)');
+  }
+  if (!missionSafe(d.endpoint_class)) refuse('invalid driver endpoint_class');
+  const off = d.sends_data_off_machine;
+  if (typeof off !== 'boolean' || (d.kind === 'api' && !off) || (d.kind === 'offline' && off)) {
+    refuse('invalid driver sends_data_off_machine');
+  }
+  const ref = d.secret_ref;
+  if (ref !== null && (typeof ref !== 'string' || !SECRET_REF.test(ref) || d.kind === 'offline')) {
+    refuse('invalid driver secret_ref');
+  }
+  if (ref !== null && SECRET_LIKE.test(ref.slice(ref.indexOf(':') + 1))) refuse('driver secret_ref looks like a key itself');
+}
+
+// Shape of an unsigned predator.mission-coverage/v1, and its tie to a mission given earlier in the run.
+function checkMissionCoverage(c, missions) {
+  if (!sameMembers(c, MCOV_FIELDS)) refuse('not a ' + MCOV + ' (unexpected or missing members)');
+  if (!missionSafe(c.mission_id) || !isDigest(c.mission_digest)) refuse('invalid coverage mission');
+  const rows = c.chains;
+  if (!Array.isArray(rows) || rows.length === 0) refuse('invalid coverage chains');
+  const counts = new Map();
+  rows.forEach((row, i) => {
+    if (!sameMembers(row, ['chain_id', 'state', 'reason', 'records']) || !isConsoleId(row.chain_id) ||
+        !MCOV_STATES.includes(row.state) || !sortedDistinct(row.records, isDigest, 64) ||
+        (i > 0 && !(rows[i - 1].chain_id < row.chain_id))) refuse('invalid coverage row');
+    if ((row.state === 'not_applicable') !== (row.reason !== null) ||
+        (row.reason !== null && !missionText(row.reason, 256))) {
+      refuse('invalid coverage reason (only not_applicable carries one)');
+    }
+    if (row.state === 'verified' && row.records.length === 0) {
+      refuse("coverage says verified with no record: verified needs the native check's receipt");
+    }
+    if (row.state === 'not_tried' && row.records.length > 0) refuse('coverage says not_tried but cites records');
+    counts.set(row.state, (counts.get(row.state) ?? 0) + 1);
+  });
+  const m = missions.get(c.mission_digest);
+  let note = ' | mission not given';
+  if (m !== undefined) {
+    if (m.mission_id !== c.mission_id) refuse("coverage mission_id is not its mission's");
+    if (['picked', 'suggested'].includes(m.what.mode) &&
+        JSON.stringify(rows.map(r => r.chain_id)) !== JSON.stringify(m.what.chain_ids)) {
+      refuse("coverage rows are not its mission's chains");
+    }
+    note = '';
+  }
+  return MCOV_STATES.filter(k => counts.has(k)).map(k => counts.get(k) + ' ' + k).join(', ') + note;
+}
+
+// A mission's drivers, and a steer's mission, when they are given earlier in the run.
+function checkMissionLinks(r, used) {
   const s = r.statement;
+  if (s.schema === MISSION) {
+    const named = [...new Set(Object.values(s.who.roles).flat())].sort();
+    for (const d of named) {
+      const g = used.drivers.get(d);
+      if (g && g.sends_data_off_machine && !s.data_leaves_machine) {
+        refuse('driver ' + d + ' sends data off the machine and the mission says none leaves');
+      }
+    }
+    used.missions.set(r.digest, s);
+    return;
+  }
+  const m = used.missions.get(s.mission_digest);
+  if (m === undefined) return;
+  if (m.mission_id !== s.mission_id) refuse("steer mission_id is not its mission's");
+  const w = s.with;
+  if (w.chain_id !== null && ['picked', 'suggested'].includes(m.what.mode) && !m.what.chain_ids.includes(w.chain_id)) {
+    refuse('steer opens a chain outside its mission');
+  }
+  if (w.driver_id !== null && !Object.values(m.who.roles).some(ds => ds.includes(w.driver_id))) {
+    refuse('steer names a driver its mission does not');
+  }
+}
+
+function missionNote(r, used) {
+  const s = r.statement;
+  if (s.schema === MISSION) {
+    const w = s.where;
+    const place = w.kind === 'repo' ? w.repo + '@' + w.commit.slice(0, 12) : 'guest ' + w.target;
+    const missing = [...new Set(Object.values(s.who.roles).flat())].sort().filter(d => !used.drivers.has(d));
+    return ' | mission ' + s.mission_id + ' ' + place + ' ' + s.what.mode +
+      (missing.length ? ' | drivers not given: ' + missing.join(', ') : ' | drivers given');
+  }
+  return ' | steer ' + s.action + ' ' + s.node_id + ' of ' + s.mission_id +
+    (used.missions.has(s.mission_digest) ? '' : ' | mission not given');
+}
+
+function consoleNote(r, cards, used) {
+  const s = r.statement;
+  if (s.schema === MISSION || s.schema === STEER) return missionNote(r, used);
   if (s.schema === APPR) return ' | ' + s.answer + ' card ' + s.card_id + (cards.has(s.card_id) ? '' : ' | card not given');
   return ' | start ' + s.chain_id + ' on ' + s.target;
 }
@@ -1085,7 +1360,7 @@ async function cmdBlu4(opts, cwd, fs) {
   const seen = new Map();
   const order = [];
   const cards = new Map();
-  const used = { nonces: new Set(), cards: new Set() };
+  const used = { nonces: new Set(), cards: new Set(), drivers: new Map(), missions: new Map() };
   for (const name of opts.positional) {
     try {
       const bytes = fs.read(resolvePath(cwd, name));
@@ -1096,6 +1371,21 @@ async function cmdBlu4(opts, cwd, fs) {
         if (cards.has(card.card_id)) refuse('card appears twice in this run');
         cards.set(card.card_id, { card, digest });
         out.push(name + ' CARD | ' + CARD + ' | ' + card.kind + ' ' + card.card_id + ' | ' + digest);
+        continue;
+      }
+      const extra = missionUnsigned(bytes);
+      if (extra !== null && extra.schema === DRIVER) {
+        checkDriver(extra);
+        const digest = 'sha256:' + await sha256hex(utf8(canonicalJson(extra)));
+        if (used.drivers.has(extra.driver_id)) refuse('driver appears twice in this run');
+        used.drivers.set(extra.driver_id, extra);
+        out.push(name + ' DRIVER | ' + DRIVER + ' | ' + extra.kind + ' ' + extra.driver_id + ' ' + extra.model_id +
+          (extra.sends_data_off_machine ? ' | sends data off the machine' : '') + ' | ' + digest);
+        continue;
+      }
+      if (extra !== null) {
+        const summary = checkMissionCoverage(extra, used.missions);
+        out.push(name + ' COVERAGE | ' + MCOV + ' | ' + extra.mission_id + ' | ' + summary + ' | ' + 'sha256:' + await sha256hex(utf8(canonicalJson(extra))));
         continue;
       }
       const r = await verifyBlu4Bytes(bytes, trust);
@@ -1109,7 +1399,7 @@ async function cmdBlu4(opts, cwd, fs) {
       seen.set(r.digest, r);
       order.push(r);
       const note = r.schema === OBS && r.statement.rule_id === SENSOR_STOP_RULE ? ' | sensor stopped cleanly'
-        : CONSOLE.includes(r.schema) ? consoleNote(r, cards) : '';
+        : CONSOLE.includes(r.schema) ? consoleNote(r, cards, used) : '';
       out.push(name + ' PASS | ' + r.schema + ' | ' + r.profile + ' | ' + r.role + ' ' + r.signer + ' | ' + r.digest +
         note);
     } catch (error) {
@@ -2658,7 +2948,7 @@ async function run(argv, { fs, cwd = '' } = {}) {
   }
 }
 
-const BUILD = {"commit":"61526d9fbea124e0efedede90b4f55a2cf4426cb"};
+const BUILD = {"commit":"9a3dfcdbedd209c441f0b7fa99d52b44a6370627"};
 const DATA = {"vectors":{"refusals/arrival-wrong-package.json":"eyJjYXBhYmlsaXR5X3JldmlzaW9uIjoic2hhMjU2OjRiZGVhZmQ2MWU1MjI0MmNhMzBiYTFmMzRlMGViZjE3N2NlNWU5MWVmMTI1NzA1MDJiODgwYTQzNWU0YmYyMWIiLCJjaGVja2VkX2F0X21zIjoxNzk2MzQ2MDAwMDAwLCJjaGVja2VyIjoicHJlZGF0b3ItZmllbGQtY2hlY2sgMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCIsImtleV9maW5nZXJwcmludCI6InNoYTI1Njo1MDNkOGVlNDZkNTgxYzY0OTk2NjU2OWFlMDk1ZTI3MDQxZGU4MzMyMmU4ZTA0ODBlNTUzOWUwMGQyZDVkODc0IiwicGFja2FnZV9kaWdlc3QiOiJzaGEyNTY6ZDZmNDE3OTU1OWI1Yzk5YmQ4NjhkOGQyYzAyNGVjNTJiMmIzMDg0NDAyMzQ4OGQ5MWFjY2Y1YmZmNmZhZmI5YSIsInJlYXNvbiI6bnVsbCwic2NoZW1hIjoiYXRsYXMuZGVsaXZlcnktYXJyaXZhbC92MSIsInNpdGUiOiJzaXRlLWEiLCJ0cnVzdF9kaWdlc3QiOiJzaGEyNTY6ZjBiOTM4ZTFhYTU0NzEwNzViZWU3OTE1MzY4MWY0MjIwOTVkMDIwY2Y3NTU2MTQyOTQwNTU2ZmE5YWRhNGE5MSIsInZlcmRpY3QiOiJhY2NlcHRlZCJ9","refusals/expired-package.json":"eyJtYW5pZmVzdCI6eyJhdWRpZW5jZSI6InNpdGUtYSIsImNhcGFiaWxpdHlfaWQiOiJhdGxhcy5wYWNrYWdlLW1hbmlmZXN0LWludGVncml0eTozMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzIiwiY2FwYWJpbGl0eV9yZXZpc2lvbiI6InNoYTI1Njo0YmRlYWZkNjFlNTIyNDJjYTMwYmExZjM0ZTBlYmYxNzdjZTVlOTFlZjEyNTcwNTAyYjg4MGE0MzVlNGJmMjFiIiwiZXZpZGVuY2Vfa2luZCI6InN5bnRoZXRpYyIsImV4cGVjdGVkX2ZpbGVzIjp7Ik1BTklGRVNULmpzb24iOiJzaGEyNTY6OWM1MDhlZmVjYWY0ZWU4ZjdkZTZmMmU3ODNiNzdhM2QzZjkzM2UzODE5OTEwOWY2MTRiZDliMGRkYTM2ZjU3ZCIsInJlbGVhc2UudGFyIjoic2hhMjU2OjVhZDVlNTU5NmJmMDFiOGQ2YzNkZGQxOWQxYmU1NjZiZGU5NjRjOGRkMWQ5NjI3ODQ5N2VmYTg4YWZlYWNhY2QifSwiZXhwaXJlc19hdCI6MTc5MDAwMDAwMCwibWF4X2FyY2hpdmVfYnl0ZXMiOjEwNDg1NzYsIm9wZXJhdGlvbiI6InZlcmlmeS1yZWxlYXNlLXppcC1zaGEyNTYvdjEiLCJzY2hlbWEiOiJhdGxhcy5kZWxpdmVyeS92MSIsInNvdXJjZV92ZXJpZmllciI6InNoYTI1Njo3YTQ1YzlkNDQ0ZTNmNGYxYmE4ZjcxMTZmYjYwMTlmM2VkMjkwNTFkZjZkZDQ1NGI2OTYzN2Y1N2YxOGYxNjkwIiwidHJ1c3RfcmVjZWlwdCI6InNoYTI1Njo4MDk3N2Y4MDk3MzkxYTg5MWU2NTU1N2ZlNzI0YjE5Njc1ZTU5ODJjMjYwN2Q3NzZkYTYzYmViYjQ4YmVhNTMyIn0sInNpZ25hdHVyZSI6IjA2YjYyYTA0NDc0ZGQyMjE1YTk4YmU0MDc3OGI0NjVhMWIxN2Q1MDg5NzdlMjJlNjY0MGViOTRlNzc4ZDBkYWUwZjVhMDA4NDMzMzljMjZiNzI4Zjc5Zjk4ZGJkNjQxNzk0YTI1NTVkZTUxZDE5Yjg3ZmVkZjMzYjUzNWI2ZjBlIn0=","refusals/noncanonical.json":"ewogIm1hbmlmZXN0IjogewogICJzY2hlbWEiOiAiYXRsYXMuZGVsaXZlcnkvdjEiLAogICJvcGVyYXRpb24iOiAidmVyaWZ5LXJlbGVhc2UtemlwLXNoYTI1Ni92MSIsCiAgImF1ZGllbmNlIjogInNpdGUtYSIsCiAgImV2aWRlbmNlX2tpbmQiOiAic3ludGhldGljIiwKICAiY2FwYWJpbGl0eV9pZCI6ICJhdGxhcy5wYWNrYWdlLW1hbmlmZXN0LWludGVncml0eTozMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzIiwKICAiY2FwYWJpbGl0eV9yZXZpc2lvbiI6ICJzaGEyNTY6NGJkZWFmZDYxZTUyMjQyY2EzMGJhMWYzNGUwZWJmMTc3Y2U1ZTkxZWYxMjU3MDUwMmI4ODBhNDM1ZTRiZjIxYiIsCiAgInRydXN0X3JlY2VpcHQiOiAic2hhMjU2OjgwOTc3ZjgwOTczOTFhODkxZTY1NTU3ZmU3MjRiMTk2NzVlNTk4MmMyNjA3ZDc3NmRhNjNiZWJiNDhiZWE1MzIiLAogICJzb3VyY2VfdmVyaWZpZXIiOiAic2hhMjU2OjdhNDVjOWQ0NDRlM2Y0ZjFiYThmNzExNmZiNjAxOWYzZWQyOTA1MWRmNmRkNDU0YjY5NjM3ZjU3ZjE4ZjE2OTAiLAogICJleHBlY3RlZF9maWxlcyI6IHsKICAgIk1BTklGRVNULmpzb24iOiAic2hhMjU2OjljNTA4ZWZlY2FmNGVlOGY3ZGU2ZjJlNzgzYjc3YTNkM2Y5MzNlMzgxOTkxMDlmNjE0YmQ5YjBkZGEzNmY1N2QiLAogICAicmVsZWFzZS50YXIiOiAic2hhMjU2OjVhZDVlNTU5NmJmMDFiOGQ2YzNkZGQxOWQxYmU1NjZiZGU5NjRjOGRkMWQ5NjI3ODQ5N2VmYTg4YWZlYWNhY2QiCiAgfSwKICAiZXhwaXJlc19hdCI6IDE4MzAyOTc2MDAsCiAgIm1heF9hcmNoaXZlX2J5dGVzIjogMTA0ODU3NgogfSwKICJzaWduYXR1cmUiOiAiMzZiMzZjYzU1NWE5YTg5MGU1ZmQ3NTYyMWQ1MmRhMjMyZTgwNDc3ZmUyZmZiYzg3YmNlOWIzYzlmYjkwYTJhNWU2N2VjZTFmNDI3ODQ3NjM1ZGE0NjY5N2E1MmMyOTAyNGZlODVhYjU1ZTVhOGVmMGYzZjdhY2IyNjQ3OGViMDkiCn0=","refusals/other-key.json":"eyJtYW5pZmVzdCI6eyJhdWRpZW5jZSI6InNpdGUtYSIsImNhcGFiaWxpdHlfaWQiOiJhdGxhcy5wYWNrYWdlLW1hbmlmZXN0LWludGVncml0eTozMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzIiwiY2FwYWJpbGl0eV9yZXZpc2lvbiI6InNoYTI1Njo0YmRlYWZkNjFlNTIyNDJjYTMwYmExZjM0ZTBlYmYxNzdjZTVlOTFlZjEyNTcwNTAyYjg4MGE0MzVlNGJmMjFiIiwiZXZpZGVuY2Vfa2luZCI6InN5bnRoZXRpYyIsImV4cGVjdGVkX2ZpbGVzIjp7Ik1BTklGRVNULmpzb24iOiJzaGEyNTY6OWM1MDhlZmVjYWY0ZWU4ZjdkZTZmMmU3ODNiNzdhM2QzZjkzM2UzODE5OTEwOWY2MTRiZDliMGRkYTM2ZjU3ZCIsInJlbGVhc2UudGFyIjoic2hhMjU2OjVhZDVlNTU5NmJmMDFiOGQ2YzNkZGQxOWQxYmU1NjZiZGU5NjRjOGRkMWQ5NjI3ODQ5N2VmYTg4YWZlYWNhY2QifSwiZXhwaXJlc19hdCI6MTgzMDI5NzYwMCwibWF4X2FyY2hpdmVfYnl0ZXMiOjEwNDg1NzYsIm9wZXJhdGlvbiI6InZlcmlmeS1yZWxlYXNlLXppcC1zaGEyNTYvdjEiLCJzY2hlbWEiOiJhdGxhcy5kZWxpdmVyeS92MSIsInNvdXJjZV92ZXJpZmllciI6InNoYTI1Njo3YTQ1YzlkNDQ0ZTNmNGYxYmE4ZjcxMTZmYjYwMTlmM2VkMjkwNTFkZjZkZDQ1NGI2OTYzN2Y1N2YxOGYxNjkwIiwidHJ1c3RfcmVjZWlwdCI6InNoYTI1Njo4MDk3N2Y4MDk3MzkxYTg5MWU2NTU1N2ZlNzI0YjE5Njc1ZTU5ODJjMjYwN2Q3NzZkYTYzYmViYjQ4YmVhNTMyIn0sInNpZ25hdHVyZSI6IjA3MDZiZGYzYzUxODdiYjVhYTMzZjgzZTU5YWFhZWQ5OWNmM2M0ODEyYmUyN2Y5YzBlYjcxZDRkYmI3M2YzMzdlZjM4NmI5OGU2OTg2NDBkZDQ2NGEwY2QwOTg1OTdkNTI4MzZmMjBkZWExNTA2NzAyMjM1ZGZiYTBlYTI0NTBmIn0=","refusals/other-site.json":"eyJtYW5pZmVzdCI6eyJhdWRpZW5jZSI6InNpdGUtYiIsImNhcGFiaWxpdHlfaWQiOiJhdGxhcy5wYWNrYWdlLW1hbmlmZXN0LWludGVncml0eTozMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzIiwiY2FwYWJpbGl0eV9yZXZpc2lvbiI6InNoYTI1Njo0YmRlYWZkNjFlNTIyNDJjYTMwYmExZjM0ZTBlYmYxNzdjZTVlOTFlZjEyNTcwNTAyYjg4MGE0MzVlNGJmMjFiIiwiZXZpZGVuY2Vfa2luZCI6InN5bnRoZXRpYyIsImV4cGVjdGVkX2ZpbGVzIjp7Ik1BTklGRVNULmpzb24iOiJzaGEyNTY6OWM1MDhlZmVjYWY0ZWU4ZjdkZTZmMmU3ODNiNzdhM2QzZjkzM2UzODE5OTEwOWY2MTRiZDliMGRkYTM2ZjU3ZCIsInJlbGVhc2UudGFyIjoic2hhMjU2OjVhZDVlNTU5NmJmMDFiOGQ2YzNkZGQxOWQxYmU1NjZiZGU5NjRjOGRkMWQ5NjI3ODQ5N2VmYTg4YWZlYWNhY2QifSwiZXhwaXJlc19hdCI6MTgzMDI5NzYwMCwibWF4X2FyY2hpdmVfYnl0ZXMiOjEwNDg1NzYsIm9wZXJhdGlvbiI6InZlcmlmeS1yZWxlYXNlLXppcC1zaGEyNTYvdjEiLCJzY2hlbWEiOiJhdGxhcy5kZWxpdmVyeS92MSIsInNvdXJjZV92ZXJpZmllciI6InNoYTI1Njo3YTQ1YzlkNDQ0ZTNmNGYxYmE4ZjcxMTZmYjYwMTlmM2VkMjkwNTFkZjZkZDQ1NGI2OTYzN2Y1N2YxOGYxNjkwIiwidHJ1c3RfcmVjZWlwdCI6InNoYTI1Njo4MDk3N2Y4MDk3MzkxYTg5MWU2NTU1N2ZlNzI0YjE5Njc1ZTU5ODJjMjYwN2Q3NzZkYTYzYmViYjQ4YmVhNTMyIn0sInNpZ25hdHVyZSI6IjRkY2E2ODEzZmZhMjZlNDEwMTQ4ZGRhNTkyM2ViOGU3ZWFkMDM5MDZlYjlkNjU3ODcwOTRkMjE0ZDBiYjI5ZDM5OGJhYWNmMTdjZGE4Yzc1Y2Y5MjJhYThkZjFhMTZmNTZiYWJkZGNmZWY5NjU3ZmJiNjYzMjdiOGIyOTU0OTA5In0=","refusals/result-status-forged.json":"eyJjYXBhYmlsaXR5X3JldmlzaW9uIjoic2hhMjU2OjRiZGVhZmQ2MWU1MjI0MmNhMzBiYTFmMzRlMGViZjE3N2NlNWU5MWVmMTI1NzA1MDJiODgwYTQzNWU0YmYyMWIiLCJjb21wYXJpc29ucyI6W3siZXhwZWN0ZWQiOiJzaGEyNTY6OWM1MDhlZmVjYWY0ZWU4ZjdkZTZmMmU3ODNiNzdhM2QzZjkzM2UzODE5OTEwOWY2MTRiZDliMGRkYTM2ZjU3ZCIsImZpbGUiOiJNQU5JRkVTVC5qc29uIiwibWF0Y2hlcyI6dHJ1ZSwib2JzZXJ2ZWQiOiJzaGEyNTY6OWM1MDhlZmVjYWY0ZWU4ZjdkZTZmMmU3ODNiNzdhM2QzZjkzM2UzODE5OTEwOWY2MTRiZDliMGRkYTM2ZjU3ZCJ9LHsiZXhwZWN0ZWQiOiJzaGEyNTY6NWFkNWU1NTk2YmYwMWI4ZDZjM2RkZDE5ZDFiZTU2NmJkZTk2NGM4ZGQxZDk2Mjc4NDk3ZWZhODhhZmVhY2FjZCIsImZpbGUiOiJyZWxlYXNlLnRhciIsIm1hdGNoZXMiOnRydWUsIm9ic2VydmVkIjoic2hhMjU2OjVhZDVlNTU5NmJmMDFiOGQ2YzNkZGQxOWQxYmU1NjZiZGU5NjRjOGRkMWQ5NjI3ODQ5N2VmYTg4YWZlYWNhY2QifV0sIm9wZXJhdGlvbiI6InZlcmlmeS1yZWxlYXNlLXppcC1zaGEyNTYvdjEiLCJwbGFuIjp7ImZpbGVfc2l6ZXMiOnsiTUFOSUZFU1QuanNvbiI6NTEyLCJyZWxlYXNlLnRhciI6NDA5NjB9LCJvcGVyYXRpb24iOiJ2ZXJpZnktcmVsZWFzZS16aXAtc2hhMjU2L3YxIiwicGFja2FnZV9kaWdlc3QiOiJzaGEyNTY6NTU5NzVkNmU3MjI5ODhkYmI0NjNjYTE0OGNlZjVlMWFiM2FkYzUyNTYxYjczMDc1ODAzNjllYmFiMmJkZDkzNiIsInBsYW5fZGlnZXN0Ijoic2hhMjU2OjJjZmQ0ZmZkNWZkMWQ2M2E2ZDI3N2M2Y2Q1M2Q4YjY4OWYzMDlkN2Y4YTk3MTI0ZDQ1ZGViMjZhYjJkNDFhMGIiLCJwb2xpY3lfZGlnZXN0Ijoic2hhMjU2OmYwYjkzOGUxYWE1NDcxMDc1YmVlNzkxNTM2ODFmNDIyMDk1ZDAyMGNmNzU1NjE0Mjk0MDU1NmZhOWFkYTRhOTEiLCJzY2hlbWEiOiJhdGxhcy5kZWxpdmVyeS1wbGFuL3YxIiwidGFyZ2V0X2RpZ2VzdCI6InNoYTI1NjpjYzllMzgyMmU3YmM3NjRkMTUzZDk2Y2FjZTQ2MjBiNTY1NGUxY2NlNTY4ZjMxYjcyZWVjMjUzMWE1YzY3NWFkIn0sInJlc3VsdF9kaWdlc3QiOiJzaGEyNTY6ZmE5ZWJhZDE4Y2YwZTY4OGNmYmJlNTgwYjE4MzA0OTA5Yzg0N2E3YjliMjY5MDMyNGE3MzBiZDE1ZGM4YjlkZSIsInNjaGVtYSI6ImF0bGFzLmRlbGl2ZXJ5LXJlc3VsdC92MSIsInN0YXR1cyI6Ik1JU01BVENIIn0K","refusals/tampered.json":"eyJtYW5pZmVzdCI6eyJhdWRpZW5jZSI6InNpdGUtYSIsImNhcGFiaWxpdHlfaWQiOiJhdGxhcy5wYWNrYWdlLW1hbmlmZXN0LWludGVncml0eTozMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzIiwiY2FwYWJpbGl0eV9yZXZpc2lvbiI6InNoYTI1Njo0YmRlYWZkNjFlNTIyNDJjYTMwYmExZjM0ZTBlYmYxNzdjZTVlOTFlZjEyNTcwNTAyYjg4MGE0MzVlNGJmMjFiIiwiZXZpZGVuY2Vfa2luZCI6InN5bnRoZXRpYyIsImV4cGVjdGVkX2ZpbGVzIjp7Ik1BTklGRVNULmpzb24iOiJzaGEyNTY6OWM1MDhlZmVjYWY0ZWU4ZjdkZTZmMmU3ODNiNzdhM2QzZjkzM2UzODE5OTEwOWY2MTRiZDliMGRkYTM2ZjU3ZCIsInJlbGVhc2UudGFyIjoic2hhMjU2OmNjNzQzMzE3MjE2ZmVjOWFkMTNkNjc1NTQzZjVlZjliMzU4NmJiYzBlZjUxODJlODE1NzYyODFhMTQzZmQ5NDgifSwiZXhwaXJlc19hdCI6MTgzMDI5NzYwMCwibWF4X2FyY2hpdmVfYnl0ZXMiOjEwNDg1NzYsIm9wZXJhdGlvbiI6InZlcmlmeS1yZWxlYXNlLXppcC1zaGEyNTYvdjEiLCJzY2hlbWEiOiJhdGxhcy5kZWxpdmVyeS92MSIsInNvdXJjZV92ZXJpZmllciI6InNoYTI1Njo3YTQ1YzlkNDQ0ZTNmNGYxYmE4ZjcxMTZmYjYwMTlmM2VkMjkwNTFkZjZkZDQ1NGI2OTYzN2Y1N2YxOGYxNjkwIiwidHJ1c3RfcmVjZWlwdCI6InNoYTI1Njo4MDk3N2Y4MDk3MzkxYTg5MWU2NTU1N2ZlNzI0YjE5Njc1ZTU5ODJjMjYwN2Q3NzZkYTYzYmViYjQ4YmVhNTMyIn0sInNpZ25hdHVyZSI6IjM2YjM2Y2M1NTVhOWE4OTBlNWZkNzU2MjFkNTJkYTIzMmU4MDQ3N2ZlMmZmYmM4N2JjZTliM2M5ZmI5MGEyYTVlNjdlY2UxZjQyNzg0NzYzNWRhNDY2OTdhNTJjMjkwMjRmZTg1YWI1NWU1YThlZjBmM2Y3YWNiMjY0NzhlYjA5In0=","refusals/unknown-member.json":"eyJtYW5pZmVzdCI6eyJhdWRpZW5jZSI6InNpdGUtYSIsImNhcGFiaWxpdHlfaWQiOiJhdGxhcy5wYWNrYWdlLW1hbmlmZXN0LWludGVncml0eTozMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzIiwiY2FwYWJpbGl0eV9yZXZpc2lvbiI6InNoYTI1Njo0YmRlYWZkNjFlNTIyNDJjYTMwYmExZjM0ZTBlYmYxNzdjZTVlOTFlZjEyNTcwNTAyYjg4MGE0MzVlNGJmMjFiIiwiZXZpZGVuY2Vfa2luZCI6InN5bnRoZXRpYyIsImV4cGVjdGVkX2ZpbGVzIjp7Ik1BTklGRVNULmpzb24iOiJzaGEyNTY6OWM1MDhlZmVjYWY0ZWU4ZjdkZTZmMmU3ODNiNzdhM2QzZjkzM2UzODE5OTEwOWY2MTRiZDliMGRkYTM2ZjU3ZCIsInJlbGVhc2UudGFyIjoic2hhMjU2OjVhZDVlNTU5NmJmMDFiOGQ2YzNkZGQxOWQxYmU1NjZiZGU5NjRjOGRkMWQ5NjI3ODQ5N2VmYTg4YWZlYWNhY2QifSwiZXhwaXJlc19hdCI6MTgzMDI5NzYwMCwibWF4X2FyY2hpdmVfYnl0ZXMiOjEwNDg1NzYsIm9wZXJhdGlvbiI6InZlcmlmeS1yZWxlYXNlLXppcC1zaGEyNTYvdjEiLCJzY2hlbWEiOiJhdGxhcy5kZWxpdmVyeS92MSIsInNvdXJjZV92ZXJpZmllciI6InNoYTI1Njo3YTQ1YzlkNDQ0ZTNmNGYxYmE4ZjcxMTZmYjYwMTlmM2VkMjkwNTFkZjZkZDQ1NGI2OTYzN2Y1N2YxOGYxNjkwIiwidHJ1c3RfcmVjZWlwdCI6InNoYTI1Njo4MDk3N2Y4MDk3MzkxYTg5MWU2NTU1N2ZlNzI0YjE5Njc1ZTU5ODJjMjYwN2Q3NzZkYTYzYmViYjQ4YmVhNTMyIn0sIm5vdGUiOiJ4Iiwic2lnbmF0dXJlIjoiMzZiMzZjYzU1NWE5YTg5MGU1ZmQ3NTYyMWQ1MmRhMjMyZTgwNDc3ZmUyZmZiYzg3YmNlOWIzYzlmYjkwYTJhNWU2N2VjZTFmNDI3ODQ3NjM1ZGE0NjY5N2E1MmMyOTAyNGZlODVhYjU1ZTVhOGVmMGYzZjdhY2IyNjQ3OGViMDkifQ==","trust/atlas.pub":"LS0tLS1CRUdJTiBQVUJMSUMgS0VZLS0tLS0KTUNvd0JRWURLMlZ3QXlFQTBFcXlNblFydEtzNkUyaTlSaFhrNXRBaVNyY2FBV3V2aFNDak1zbDNoemM9Ci0tLS0tRU5EIFBVQkxJQyBLRVktLS0tLQo=","trust/other.pub":"LS0tLS1CRUdJTiBQVUJMSUMgS0VZLS0tLS0KTUNvd0JRWURLMlZ3QXlFQW9KcWw5SHBuV1lBditWWDQzQzBxRktYSm5TTytsL2hrRW4vNU9EUlZwUEE9Ci0tLS0tRU5EIFBVQkxJQyBLRVktLS0tLQo=","trust/policy-expired.json":"eyJhdWRpZW5jZSI6InNpdGUtYSIsImV2aWRlbmNlX2tpbmQiOiJzeW50aGV0aWMiLCJleHBpcmVzX2F0IjoxNzkwMDAwMDAwLCJtYXhfYXJjaGl2ZV9ieXRlcyI6MTA0ODU3NiwicmV2b2tlZF9yZXZpc2lvbnMiOltdLCJzY2hlbWEiOiJhdGxhcy5kZWxpdmVyeS1sb2NhbC1wb2xpY3kvdjEifQ==","trust/policy-historical.json":"eyJhdWRpZW5jZSI6InNpdGUtYSIsImV2aWRlbmNlX2tpbmQiOiJoaXN0b3JpY2FsIiwiZXhwaXJlc19hdCI6MTgzMDI5NzYwMCwibWF4X2FyY2hpdmVfYnl0ZXMiOjEwNDg1NzYsInJldm9rZWRfcmV2aXNpb25zIjpbXSwic2NoZW1hIjoiYXRsYXMuZGVsaXZlcnktbG9jYWwtcG9saWN5L3YxIn0=","trust/policy-revoked.json":"eyJhdWRpZW5jZSI6InNpdGUtYSIsImV2aWRlbmNlX2tpbmQiOiJzeW50aGV0aWMiLCJleHBpcmVzX2F0IjoxODMwMjk3NjAwLCJtYXhfYXJjaGl2ZV9ieXRlcyI6MTA0ODU3NiwicmV2b2tlZF9yZXZpc2lvbnMiOlsic2hhMjU2OjRiZGVhZmQ2MWU1MjI0MmNhMzBiYTFmMzRlMGViZjE3N2NlNWU5MWVmMTI1NzA1MDJiODgwYTQzNWU0YmYyMWIiXSwic2NoZW1hIjoiYXRsYXMuZGVsaXZlcnktbG9jYWwtcG9saWN5L3YxIn0=","trust/policy-site-b.json":"eyJhdWRpZW5jZSI6InNpdGUtYiIsImV2aWRlbmNlX2tpbmQiOiJzeW50aGV0aWMiLCJleHBpcmVzX2F0IjoxODMwMjk3NjAwLCJtYXhfYXJjaGl2ZV9ieXRlcyI6MTA0ODU3NiwicmV2b2tlZF9yZXZpc2lvbnMiOltdLCJzY2hlbWEiOiJhdGxhcy5kZWxpdmVyeS1sb2NhbC1wb2xpY3kvdjEifQ==","trust/policy.json":"eyJhdWRpZW5jZSI6InNpdGUtYSIsImV2aWRlbmNlX2tpbmQiOiJzeW50aGV0aWMiLCJleHBpcmVzX2F0IjoxODMwMjk3NjAwLCJtYXhfYXJjaGl2ZV9ieXRlcyI6MTA0ODU3NiwicmV2b2tlZF9yZXZpc2lvbnMiOltdLCJzY2hlbWEiOiJhdGxhcy5kZWxpdmVyeS1sb2NhbC1wb2xpY3kvdjEifQ==","valid/arrival-accepted.json":"eyJjYXBhYmlsaXR5X3JldmlzaW9uIjoic2hhMjU2OjRiZGVhZmQ2MWU1MjI0MmNhMzBiYTFmMzRlMGViZjE3N2NlNWU5MWVmMTI1NzA1MDJiODgwYTQzNWU0YmYyMWIiLCJjaGVja2VkX2F0X21zIjoxNzk2MzQ2MDAwMDAwLCJjaGVja2VyIjoicHJlZGF0b3ItZmllbGQtY2hlY2sgMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCIsImtleV9maW5nZXJwcmludCI6InNoYTI1Njo1MDNkOGVlNDZkNTgxYzY0OTk2NjU2OWFlMDk1ZTI3MDQxZGU4MzMyMmU4ZTA0ODBlNTUzOWUwMGQyZDVkODc0IiwicGFja2FnZV9kaWdlc3QiOiJzaGEyNTY6NTU5NzVkNmU3MjI5ODhkYmI0NjNjYTE0OGNlZjVlMWFiM2FkYzUyNTYxYjczMDc1ODAzNjllYmFiMmJkZDkzNiIsInJlYXNvbiI6bnVsbCwic2NoZW1hIjoiYXRsYXMuZGVsaXZlcnktYXJyaXZhbC92MSIsInNpdGUiOiJzaXRlLWEiLCJ0cnVzdF9kaWdlc3QiOiJzaGEyNTY6ZjBiOTM4ZTFhYTU0NzEwNzViZWU3OTE1MzY4MWY0MjIwOTVkMDIwY2Y3NTU2MTQyOTQwNTU2ZmE5YWRhNGE5MSIsInZlcmRpY3QiOiJhY2NlcHRlZCJ9","valid/arrival-refused.json":"eyJjYXBhYmlsaXR5X3JldmlzaW9uIjoic2hhMjU2OjRiZGVhZmQ2MWU1MjI0MmNhMzBiYTFmMzRlMGViZjE3N2NlNWU5MWVmMTI1NzA1MDJiODgwYTQzNWU0YmYyMWIiLCJjaGVja2VkX2F0X21zIjoxNzk2MzQ2MDAwMDAwLCJjaGVja2VyIjoicHJlZGF0b3ItZmllbGQtY2hlY2sgMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCIsImtleV9maW5nZXJwcmludCI6InNoYTI1Njo1MDNkOGVlNDZkNTgxYzY0OTk2NjU2OWFlMDk1ZTI3MDQxZGU4MzMyMmU4ZTA0ODBlNTUzOWUwMGQyZDVkODc0IiwicGFja2FnZV9kaWdlc3QiOiJzaGEyNTY6OTRlY2U3YzFkMzVmMWY1ZTMzNzc3YTBmYjkyYWM0MTgyYzU1NjgxYTNmOGNiMWZkOGQ1OTJmM2ViMjkwNjU4OCIsInJlYXNvbiI6InRoZSBwYWNrYWdlIHNpZ25hdHVyZSBkb2VzIG5vdCB2ZXJpZnkgdW5kZXIgdGhlIHRydXN0ZWQga2V5Iiwic2NoZW1hIjoiYXRsYXMuZGVsaXZlcnktYXJyaXZhbC92MSIsInNpdGUiOiJzaXRlLWEiLCJ0cnVzdF9kaWdlc3QiOiJzaGEyNTY6ZjBiOTM4ZTFhYTU0NzEwNzViZWU3OTE1MzY4MWY0MjIwOTVkMDIwY2Y3NTU2MTQyOTQwNTU2ZmE5YWRhNGE5MSIsInZlcmRpY3QiOiJyZWZ1c2VkIn0=","valid/package.json":"eyJtYW5pZmVzdCI6eyJhdWRpZW5jZSI6InNpdGUtYSIsImNhcGFiaWxpdHlfaWQiOiJhdGxhcy5wYWNrYWdlLW1hbmlmZXN0LWludGVncml0eTozMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzIiwiY2FwYWJpbGl0eV9yZXZpc2lvbiI6InNoYTI1Njo0YmRlYWZkNjFlNTIyNDJjYTMwYmExZjM0ZTBlYmYxNzdjZTVlOTFlZjEyNTcwNTAyYjg4MGE0MzVlNGJmMjFiIiwiZXZpZGVuY2Vfa2luZCI6InN5bnRoZXRpYyIsImV4cGVjdGVkX2ZpbGVzIjp7Ik1BTklGRVNULmpzb24iOiJzaGEyNTY6OWM1MDhlZmVjYWY0ZWU4ZjdkZTZmMmU3ODNiNzdhM2QzZjkzM2UzODE5OTEwOWY2MTRiZDliMGRkYTM2ZjU3ZCIsInJlbGVhc2UudGFyIjoic2hhMjU2OjVhZDVlNTU5NmJmMDFiOGQ2YzNkZGQxOWQxYmU1NjZiZGU5NjRjOGRkMWQ5NjI3ODQ5N2VmYTg4YWZlYWNhY2QifSwiZXhwaXJlc19hdCI6MTgzMDI5NzYwMCwibWF4X2FyY2hpdmVfYnl0ZXMiOjEwNDg1NzYsIm9wZXJhdGlvbiI6InZlcmlmeS1yZWxlYXNlLXppcC1zaGEyNTYvdjEiLCJzY2hlbWEiOiJhdGxhcy5kZWxpdmVyeS92MSIsInNvdXJjZV92ZXJpZmllciI6InNoYTI1Njo3YTQ1YzlkNDQ0ZTNmNGYxYmE4ZjcxMTZmYjYwMTlmM2VkMjkwNTFkZjZkZDQ1NGI2OTYzN2Y1N2YxOGYxNjkwIiwidHJ1c3RfcmVjZWlwdCI6InNoYTI1Njo4MDk3N2Y4MDk3MzkxYTg5MWU2NTU1N2ZlNzI0YjE5Njc1ZTU5ODJjMjYwN2Q3NzZkYTYzYmViYjQ4YmVhNTMyIn0sInNpZ25hdHVyZSI6IjM2YjM2Y2M1NTVhOWE4OTBlNWZkNzU2MjFkNTJkYTIzMmU4MDQ3N2ZlMmZmYmM4N2JjZTliM2M5ZmI5MGEyYTVlNjdlY2UxZjQyNzg0NzYzNWRhNDY2OTdhNTJjMjkwMjRmZTg1YWI1NWU1YThlZjBmM2Y3YWNiMjY0NzhlYjA5In0=","valid/result-match.json":"eyJjYXBhYmlsaXR5X3JldmlzaW9uIjoic2hhMjU2OjRiZGVhZmQ2MWU1MjI0MmNhMzBiYTFmMzRlMGViZjE3N2NlNWU5MWVmMTI1NzA1MDJiODgwYTQzNWU0YmYyMWIiLCJjb21wYXJpc29ucyI6W3siZXhwZWN0ZWQiOiJzaGEyNTY6OWM1MDhlZmVjYWY0ZWU4ZjdkZTZmMmU3ODNiNzdhM2QzZjkzM2UzODE5OTEwOWY2MTRiZDliMGRkYTM2ZjU3ZCIsImZpbGUiOiJNQU5JRkVTVC5qc29uIiwibWF0Y2hlcyI6dHJ1ZSwib2JzZXJ2ZWQiOiJzaGEyNTY6OWM1MDhlZmVjYWY0ZWU4ZjdkZTZmMmU3ODNiNzdhM2QzZjkzM2UzODE5OTEwOWY2MTRiZDliMGRkYTM2ZjU3ZCJ9LHsiZXhwZWN0ZWQiOiJzaGEyNTY6NWFkNWU1NTk2YmYwMWI4ZDZjM2RkZDE5ZDFiZTU2NmJkZTk2NGM4ZGQxZDk2Mjc4NDk3ZWZhODhhZmVhY2FjZCIsImZpbGUiOiJyZWxlYXNlLnRhciIsIm1hdGNoZXMiOnRydWUsIm9ic2VydmVkIjoic2hhMjU2OjVhZDVlNTU5NmJmMDFiOGQ2YzNkZGQxOWQxYmU1NjZiZGU5NjRjOGRkMWQ5NjI3ODQ5N2VmYTg4YWZlYWNhY2QifV0sIm9wZXJhdGlvbiI6InZlcmlmeS1yZWxlYXNlLXppcC1zaGEyNTYvdjEiLCJwbGFuIjp7ImZpbGVfc2l6ZXMiOnsiTUFOSUZFU1QuanNvbiI6NTEyLCJyZWxlYXNlLnRhciI6NDA5NjB9LCJvcGVyYXRpb24iOiJ2ZXJpZnktcmVsZWFzZS16aXAtc2hhMjU2L3YxIiwicGFja2FnZV9kaWdlc3QiOiJzaGEyNTY6NTU5NzVkNmU3MjI5ODhkYmI0NjNjYTE0OGNlZjVlMWFiM2FkYzUyNTYxYjczMDc1ODAzNjllYmFiMmJkZDkzNiIsInBsYW5fZGlnZXN0Ijoic2hhMjU2OjJjZmQ0ZmZkNWZkMWQ2M2E2ZDI3N2M2Y2Q1M2Q4YjY4OWYzMDlkN2Y4YTk3MTI0ZDQ1ZGViMjZhYjJkNDFhMGIiLCJwb2xpY3lfZGlnZXN0Ijoic2hhMjU2OmYwYjkzOGUxYWE1NDcxMDc1YmVlNzkxNTM2ODFmNDIyMDk1ZDAyMGNmNzU1NjE0Mjk0MDU1NmZhOWFkYTRhOTEiLCJzY2hlbWEiOiJhdGxhcy5kZWxpdmVyeS1wbGFuL3YxIiwidGFyZ2V0X2RpZ2VzdCI6InNoYTI1NjpjYzllMzgyMmU3YmM3NjRkMTUzZDk2Y2FjZTQ2MjBiNTY1NGUxY2NlNTY4ZjMxYjcyZWVjMjUzMWE1YzY3NWFkIn0sInJlc3VsdF9kaWdlc3QiOiJzaGEyNTY6ZmE5ZWJhZDE4Y2YwZTY4OGNmYmJlNTgwYjE4MzA0OTA5Yzg0N2E3YjliMjY5MDMyNGE3MzBiZDE1ZGM4YjlkZSIsInNjaGVtYSI6ImF0bGFzLmRlbGl2ZXJ5LXJlc3VsdC92MSIsInN0YXR1cyI6Ik1BVENIIn0K","valid/result-mismatch.json":"eyJjYXBhYmlsaXR5X3JldmlzaW9uIjoic2hhMjU2OjRiZGVhZmQ2MWU1MjI0MmNhMzBiYTFmMzRlMGViZjE3N2NlNWU5MWVmMTI1NzA1MDJiODgwYTQzNWU0YmYyMWIiLCJjb21wYXJpc29ucyI6W3siZXhwZWN0ZWQiOiJzaGEyNTY6OWM1MDhlZmVjYWY0ZWU4ZjdkZTZmMmU3ODNiNzdhM2QzZjkzM2UzODE5OTEwOWY2MTRiZDliMGRkYTM2ZjU3ZCIsImZpbGUiOiJNQU5JRkVTVC5qc29uIiwibWF0Y2hlcyI6dHJ1ZSwib2JzZXJ2ZWQiOiJzaGEyNTY6OWM1MDhlZmVjYWY0ZWU4ZjdkZTZmMmU3ODNiNzdhM2QzZjkzM2UzODE5OTEwOWY2MTRiZDliMGRkYTM2ZjU3ZCJ9LHsiZXhwZWN0ZWQiOiJzaGEyNTY6NWFkNWU1NTk2YmYwMWI4ZDZjM2RkZDE5ZDFiZTU2NmJkZTk2NGM4ZGQxZDk2Mjc4NDk3ZWZhODhhZmVhY2FjZCIsImZpbGUiOiJyZWxlYXNlLnRhciIsIm1hdGNoZXMiOmZhbHNlLCJvYnNlcnZlZCI6InNoYTI1NjowZjk0OTMxYjNjYzRlOGJiMWM5ZjM0N2ZkNjU3ODFkZmFhZTcxYjEzOTExYzExMzI4YTc5NzdhZDg0YzQ3N2UxIn1dLCJvcGVyYXRpb24iOiJ2ZXJpZnktcmVsZWFzZS16aXAtc2hhMjU2L3YxIiwicGxhbiI6eyJmaWxlX3NpemVzIjp7Ik1BTklGRVNULmpzb24iOjUxMiwicmVsZWFzZS50YXIiOjQwOTYwfSwib3BlcmF0aW9uIjoidmVyaWZ5LXJlbGVhc2UtemlwLXNoYTI1Ni92MSIsInBhY2thZ2VfZGlnZXN0Ijoic2hhMjU2OjU1OTc1ZDZlNzIyOTg4ZGJiNDYzY2ExNDhjZWY1ZTFhYjNhZGM1MjU2MWI3MzA3NTgwMzY5ZWJhYjJiZGQ5MzYiLCJwbGFuX2RpZ2VzdCI6InNoYTI1NjoyY2ZkNGZmZDVmZDFkNjNhNmQyNzdjNmNkNTNkOGI2ODlmMzA5ZDdmOGE5NzEyNGQ0NWRlYjI2YWIyZDQxYTBiIiwicG9saWN5X2RpZ2VzdCI6InNoYTI1NjpmMGI5MzhlMWFhNTQ3MTA3NWJlZTc5MTUzNjgxZjQyMjA5NWQwMjBjZjc1NTYxNDI5NDA1NTZmYTlhZGE0YTkxIiwic2NoZW1hIjoiYXRsYXMuZGVsaXZlcnktcGxhbi92MSIsInRhcmdldF9kaWdlc3QiOiJzaGEyNTY6Y2M5ZTM4MjJlN2JjNzY0ZDE1M2Q5NmNhY2U0NjIwYjU2NTRlMWNjZTU2OGYzMWI3MmVlYzI1MzFhNWM2NzVhZCJ9LCJyZXN1bHRfZGlnZXN0Ijoic2hhMjU2OmNlZGUyNTllMWY1ZWM4MWNlZjFhZjRmMDBhZjFjMTg0Zjc4YzViZDM5ODA0MmI1ODc4MDlmZWE3YjAyNTViODMiLCJzY2hlbWEiOiJhdGxhcy5kZWxpdmVyeS1yZXN1bHQvdjEiLCJzdGF0dXMiOiJNSVNNQVRDSCJ9Cg=="},"cases":[{"name":"genuine","argv":["delivery","valid/package.json","--trust","trust/policy.json","--trusted-key","trust/atlas.pub","--at","1796346000000"],"exit":0,"out":["Trust trust/policy.json | site site-a | sha256:f0b938e1aa5471075bee79153681f422095d020cf7556142940556fa9ada4a91","Key trust/atlas.pub | sha256:503d8ee46d581c649966569ae095e27041de83322e8e0480e5539e00d2d5d874","valid/package.json PASS | atlas.delivery/v1 | ed25519 | site site-a | capability atlas.package-manifest-integrity:3333333333333333333333333333333333333333333333333333333333333333 | revision sha256:4bdeafd61e52242ca30ba1f34e0ebf177ce5e91ef12570502b880a435e4bf21b | sha256:55975d6e722988dbb463ca148cef5e1ab3adc52561b7307580369ebab2bdd936","File MANIFEST.json | sha256:9c508efecaf4ee8f7de6f2e783b77a3d3f933e38199109f614bd9b0dda36f57d","File release.tar | sha256:5ad5e5596bf01b8d6c3ddd19d1be566bde964c8dd1d96278497efa88afeacacd","Apply 1 | atlas-delivery plan valid/package.json --policy trust/policy.json --key trust/atlas.pub --target RELEASE_ARCHIVE","Apply 2 | atlas-delivery check valid/package.json --policy trust/policy.json --key trust/atlas.pub --target RELEASE_ARCHIVE --approve-plan PLAN_DIGEST","Verdict PASS (delivery: genuine under the trusted key and for site site-a at 2026-12-04T01:00:00Z)"]},{"name":"genuine-with-arrival-and-retest","argv":["delivery","valid/package.json","valid/arrival-accepted.json","valid/result-match.json","--trust","trust/policy.json","--trusted-key","trust/atlas.pub"],"exit":0,"out":["Trust trust/policy.json | site site-a | sha256:f0b938e1aa5471075bee79153681f422095d020cf7556142940556fa9ada4a91","Key trust/atlas.pub | sha256:503d8ee46d581c649966569ae095e27041de83322e8e0480e5539e00d2d5d874","valid/package.json PASS | atlas.delivery/v1 | ed25519 | site site-a | capability atlas.package-manifest-integrity:3333333333333333333333333333333333333333333333333333333333333333 | revision sha256:4bdeafd61e52242ca30ba1f34e0ebf177ce5e91ef12570502b880a435e4bf21b | sha256:55975d6e722988dbb463ca148cef5e1ab3adc52561b7307580369ebab2bdd936","File MANIFEST.json | sha256:9c508efecaf4ee8f7de6f2e783b77a3d3f933e38199109f614bd9b0dda36f57d","File release.tar | sha256:5ad5e5596bf01b8d6c3ddd19d1be566bde964c8dd1d96278497efa88afeacacd","Arrival valid/arrival-accepted.json MATCH | accepted at 1796346000000 | sha256:982a38a7f57d80ec4cddede28f04ea3c23c57844e1dd4a61415f39cc1fb3a051","Retest valid/result-match.json | MATCH | bound to this package and trust file | target sha256:cc9e3822e7bc764d153d96cace4620b5654e1cce568f31b72eec2531a5c675ad | result sha256:fa9ebad18cf0e688cfbbe580b18304909c847a7b9b2690324a730bd15dc8b9de","Apply 1 | atlas-delivery plan valid/package.json --policy trust/policy.json --key trust/atlas.pub --target RELEASE_ARCHIVE","Apply 2 | atlas-delivery check valid/package.json --policy trust/policy.json --key trust/atlas.pub --target RELEASE_ARCHIVE --approve-plan PLAN_DIGEST","Verdict PASS (delivery: genuine under the trusted key and for site site-a at 2026-12-04T01:00:00Z)"]},{"name":"retest-mismatch-is-reported","argv":["delivery","valid/package.json","valid/result-mismatch.json","--trust","trust/policy.json","--trusted-key","trust/atlas.pub","--at","1796346000000"],"exit":0,"out":["Trust trust/policy.json | site site-a | sha256:f0b938e1aa5471075bee79153681f422095d020cf7556142940556fa9ada4a91","Key trust/atlas.pub | sha256:503d8ee46d581c649966569ae095e27041de83322e8e0480e5539e00d2d5d874","valid/package.json PASS | atlas.delivery/v1 | ed25519 | site site-a | capability atlas.package-manifest-integrity:3333333333333333333333333333333333333333333333333333333333333333 | revision sha256:4bdeafd61e52242ca30ba1f34e0ebf177ce5e91ef12570502b880a435e4bf21b | sha256:55975d6e722988dbb463ca148cef5e1ab3adc52561b7307580369ebab2bdd936","File MANIFEST.json | sha256:9c508efecaf4ee8f7de6f2e783b77a3d3f933e38199109f614bd9b0dda36f57d","File release.tar | sha256:5ad5e5596bf01b8d6c3ddd19d1be566bde964c8dd1d96278497efa88afeacacd","Retest valid/result-mismatch.json | MISMATCH | bound to this package and trust file | target sha256:cc9e3822e7bc764d153d96cace4620b5654e1cce568f31b72eec2531a5c675ad | result sha256:cede259e1f5ec81cef1af4f00af1c184f78c5bd398042b587809fea7b0255b83","Apply 1 | atlas-delivery plan valid/package.json --policy trust/policy.json --key trust/atlas.pub --target RELEASE_ARCHIVE","Apply 2 | atlas-delivery check valid/package.json --policy trust/policy.json --key trust/atlas.pub --target RELEASE_ARCHIVE --approve-plan PLAN_DIGEST","Verdict PASS (delivery: genuine under the trusted key and for site site-a at 2026-12-04T01:00:00Z)"]},{"name":"tampered","argv":["delivery","refusals/tampered.json","--trust","trust/policy.json","--trusted-key","trust/atlas.pub","--at","1796346000000"],"exit":1,"out":["Trust trust/policy.json | site site-a | sha256:f0b938e1aa5471075bee79153681f422095d020cf7556142940556fa9ada4a91","Key trust/atlas.pub | sha256:503d8ee46d581c649966569ae095e27041de83322e8e0480e5539e00d2d5d874","refusals/tampered.json FAIL | the package signature does not verify under the trusted key","Verdict FAIL"]},{"name":"other-site","argv":["delivery","refusals/other-site.json","--trust","trust/policy.json","--trusted-key","trust/atlas.pub","--at","1796346000000"],"exit":1,"out":["Trust trust/policy.json | site site-a | sha256:f0b938e1aa5471075bee79153681f422095d020cf7556142940556fa9ada4a91","Key trust/atlas.pub | sha256:503d8ee46d581c649966569ae095e27041de83322e8e0480e5539e00d2d5d874","refusals/other-site.json FAIL | the package is for site \"site-b\"; this trust file is for site \"site-a\"","Verdict FAIL"]},{"name":"trust-file-for-another-site","argv":["delivery","valid/package.json","--trust","trust/policy-site-b.json","--trusted-key","trust/atlas.pub","--at","1796346000000"],"exit":1,"out":["Trust trust/policy-site-b.json | site site-b | sha256:3d7a88684e841e543e3ddc66872bf755e7b01e89863f7b51f54627fc388b20a1","Key trust/atlas.pub | sha256:503d8ee46d581c649966569ae095e27041de83322e8e0480e5539e00d2d5d874","valid/package.json FAIL | the package is for site \"site-a\"; this trust file is for site \"site-b\"","Verdict FAIL"]},{"name":"expired-trust-file","argv":["delivery","valid/package.json","--trust","trust/policy-expired.json","--trusted-key","trust/atlas.pub","--at","1796346000000"],"exit":1,"out":["Trust trust/policy-expired.json | site site-a | sha256:3c7938e99ba39d27dfc1f8065d30323bf160adec3ca67bddb1654bcc3e6cb57d","Key trust/atlas.pub | sha256:503d8ee46d581c649966569ae095e27041de83322e8e0480e5539e00d2d5d874","valid/package.json FAIL | the trust file expired at 2026-09-21T14:13:20Z","Verdict FAIL"]},{"name":"expired-package","argv":["delivery","refusals/expired-package.json","--trust","trust/policy.json","--trusted-key","trust/atlas.pub","--at","1796346000000"],"exit":1,"out":["Trust trust/policy.json | site site-a | sha256:f0b938e1aa5471075bee79153681f422095d020cf7556142940556fa9ada4a91","Key trust/atlas.pub | sha256:503d8ee46d581c649966569ae095e27041de83322e8e0480e5539e00d2d5d874","refusals/expired-package.json FAIL | the package expired at 2026-09-21T14:13:20Z","Verdict FAIL"]},{"name":"signed-by-another-key","argv":["delivery","refusals/other-key.json","--trust","trust/policy.json","--trusted-key","trust/atlas.pub","--at","1796346000000"],"exit":1,"out":["Trust trust/policy.json | site site-a | sha256:f0b938e1aa5471075bee79153681f422095d020cf7556142940556fa9ada4a91","Key trust/atlas.pub | sha256:503d8ee46d581c649966569ae095e27041de83322e8e0480e5539e00d2d5d874","refusals/other-key.json FAIL | the package signature does not verify under the trusted key","Verdict FAIL"]},{"name":"wrong-trusted-key","argv":["delivery","valid/package.json","--trust","trust/policy.json","--trusted-key","trust/other.pub","--at","1796346000000"],"exit":1,"out":["Trust trust/policy.json | site site-a | sha256:f0b938e1aa5471075bee79153681f422095d020cf7556142940556fa9ada4a91","Key trust/other.pub | sha256:744f36cca67eb1912cb282e08e86bd2fe0d09004a28cf6e7c6bd56cdd6bf65aa","valid/package.json FAIL | the package signature does not verify under the trusted key","Verdict FAIL"]},{"name":"revoked","argv":["delivery","valid/package.json","--trust","trust/policy-revoked.json","--trusted-key","trust/atlas.pub","--at","1796346000000"],"exit":1,"out":["Trust trust/policy-revoked.json | site site-a | sha256:1122de5cc4a5349757994190f28b068b123eb6e44f24f69274fa24d0b41578a1","Key trust/atlas.pub | sha256:503d8ee46d581c649966569ae095e27041de83322e8e0480e5539e00d2d5d874","valid/package.json FAIL | the trust file revokes this package's capability revision","Verdict FAIL"]},{"name":"evidence-kind","argv":["delivery","valid/package.json","--trust","trust/policy-historical.json","--trusted-key","trust/atlas.pub","--at","1796346000000"],"exit":1,"out":["Trust trust/policy-historical.json | site site-a | sha256:9075fc1242a4417e729bc6aa7f7bf40ca45e69e016247011fbc2d9a759d62754","Key trust/atlas.pub | sha256:503d8ee46d581c649966569ae095e27041de83322e8e0480e5539e00d2d5d874","valid/package.json FAIL | the package carries synthetic evidence; this trust file accepts historical","Verdict FAIL"]},{"name":"noncanonical","argv":["delivery","refusals/noncanonical.json","--trust","trust/policy.json","--trusted-key","trust/atlas.pub","--at","1796346000000"],"exit":1,"out":["Trust trust/policy.json | site site-a | sha256:f0b938e1aa5471075bee79153681f422095d020cf7556142940556fa9ada4a91","Key trust/atlas.pub | sha256:503d8ee46d581c649966569ae095e27041de83322e8e0480e5539e00d2d5d874","refusals/noncanonical.json FAIL | package is not canonical JSON","Verdict FAIL"]},{"name":"unknown-member","argv":["delivery","refusals/unknown-member.json","--trust","trust/policy.json","--trusted-key","trust/atlas.pub","--at","1796346000000"],"exit":1,"out":["Trust trust/policy.json | site site-a | sha256:f0b938e1aa5471075bee79153681f422095d020cf7556142940556fa9ada4a91","Key trust/atlas.pub | sha256:503d8ee46d581c649966569ae095e27041de83322e8e0480e5539e00d2d5d874","refusals/unknown-member.json FAIL | not an atlas.delivery/v1 package (expected exactly manifest and signature)","Verdict FAIL"]},{"name":"refused-arrival-reproduces","argv":["delivery","refusals/tampered.json","valid/arrival-refused.json","--trust","trust/policy.json","--trusted-key","trust/atlas.pub"],"exit":1,"out":["Trust trust/policy.json | site site-a | sha256:f0b938e1aa5471075bee79153681f422095d020cf7556142940556fa9ada4a91","Key trust/atlas.pub | sha256:503d8ee46d581c649966569ae095e27041de83322e8e0480e5539e00d2d5d874","refusals/tampered.json FAIL | the package signature does not verify under the trusted key","Arrival valid/arrival-refused.json MATCH | refused at 1796346000000 | sha256:48c16a79544cddfc90fbbd52a91fb46a739eb20309945e0d51f0f742c494f604","Verdict FAIL"]},{"name":"arrival-for-another-package","argv":["delivery","valid/package.json","refusals/arrival-wrong-package.json","--trust","trust/policy.json","--trusted-key","trust/atlas.pub"],"exit":1,"out":["Trust trust/policy.json | site site-a | sha256:f0b938e1aa5471075bee79153681f422095d020cf7556142940556fa9ada4a91","Key trust/atlas.pub | sha256:503d8ee46d581c649966569ae095e27041de83322e8e0480e5539e00d2d5d874","valid/package.json PASS | atlas.delivery/v1 | ed25519 | site site-a | capability atlas.package-manifest-integrity:3333333333333333333333333333333333333333333333333333333333333333 | revision sha256:4bdeafd61e52242ca30ba1f34e0ebf177ce5e91ef12570502b880a435e4bf21b | sha256:55975d6e722988dbb463ca148cef5e1ab3adc52561b7307580369ebab2bdd936","File MANIFEST.json | sha256:9c508efecaf4ee8f7de6f2e783b77a3d3f933e38199109f614bd9b0dda36f57d","File release.tar | sha256:5ad5e5596bf01b8d6c3ddd19d1be566bde964c8dd1d96278497efa88afeacacd","Arrival refusals/arrival-wrong-package.json FAIL | its package_digest differs from this check","Verdict FAIL"]},{"name":"retest-status-forged","argv":["delivery","valid/package.json","refusals/result-status-forged.json","--trust","trust/policy.json","--trusted-key","trust/atlas.pub","--at","1796346000000"],"exit":1,"out":["Trust trust/policy.json | site site-a | sha256:f0b938e1aa5471075bee79153681f422095d020cf7556142940556fa9ada4a91","Key trust/atlas.pub | sha256:503d8ee46d581c649966569ae095e27041de83322e8e0480e5539e00d2d5d874","valid/package.json PASS | atlas.delivery/v1 | ed25519 | site site-a | capability atlas.package-manifest-integrity:3333333333333333333333333333333333333333333333333333333333333333 | revision sha256:4bdeafd61e52242ca30ba1f34e0ebf177ce5e91ef12570502b880a435e4bf21b | sha256:55975d6e722988dbb463ca148cef5e1ab3adc52561b7307580369ebab2bdd936","File MANIFEST.json | sha256:9c508efecaf4ee8f7de6f2e783b77a3d3f933e38199109f614bd9b0dda36f57d","File release.tar | sha256:5ad5e5596bf01b8d6c3ddd19d1be566bde964c8dd1d96278497efa88afeacacd","Retest refusals/result-status-forged.json FAIL | the retest status does not follow from its comparisons","Verdict FAIL"]},{"name":"retest-not-checked-after-refusal","argv":["delivery","refusals/tampered.json","valid/result-match.json","--trust","trust/policy.json","--trusted-key","trust/atlas.pub","--at","1796346000000"],"exit":1,"out":["Trust trust/policy.json | site site-a | sha256:f0b938e1aa5471075bee79153681f422095d020cf7556142940556fa9ada4a91","Key trust/atlas.pub | sha256:503d8ee46d581c649966569ae095e27041de83322e8e0480e5539e00d2d5d874","refusals/tampered.json FAIL | the package signature does not verify under the trusted key","Retest valid/result-match.json FAIL | not checked, because the package was refused","Verdict FAIL"]}]};
 // SPDX-License-Identifier: MIT
 // The field check around the predator-verify core: take the package, the trust file and the key the operator was
