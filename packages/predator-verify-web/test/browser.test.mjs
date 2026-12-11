@@ -12,6 +12,7 @@
 //   2. all 17 BLU4 runs print exactly what the Python shell prints (and the Node shell, on Node 24.18+), and all
 //      16 incident bundle runs print exactly tools/blu4-incident-vectors/expected/, which both shells match;
 //      all 15 incident bundle v2 runs (swarm steps and budget breaches) print exactly what the Python shell prints;
+//      all 18 console approval runs print exactly what the Python shell prints, and a dropped card binds its approval;
 //   3. the page makes zero network requests while opening, checking files and self-testing, and its
 //      CSP blocks every request a script inside it tries to make;
 //   4. an unknown receipt type is refused and never shown as a pass, even when its signature verifies;
@@ -90,6 +91,21 @@ for (const r of blu4Runs) {
     const node = spawnSync(process.execPath, [join(repo, 'tools/verify-core/predator-verify.mjs'), ...r.argv], { cwd: repo, encoding: 'utf8' });
     assert.equal(node.stdout, py.stdout, r.name + ': the two shells already differ');
   }
+}
+
+// Lane 134b: console approval cards, operator approvals and task starts, held to the pinned three-shell results.
+const consoleDir = join(repo, 'tools', 'console-approvals-vectors');
+const consoleFiles = {};
+for (const [rel, data] of Object.entries(tree(consoleDir))) {
+  if (rel.endsWith('.json') && rel !== 'manifest.json') consoleFiles['tools/console-approvals-vectors/' + rel] = data;
+}
+const consoleRuns = JSON.parse(readFileSync(join(consoleDir, 'cases.json'), 'utf8')).cases.map(r => ({ name: r.name,
+  argv: ['blu4', ...r.files.map(f => 'tools/console-approvals-vectors/' + f), '--trust', 'tools/console-approvals-vectors/trust.json'] }));
+for (const r of consoleRuns) {
+  const py = spawnSync(python, ['-I', '-c',
+    'import sys; sys.path.insert(0, "tools"); from verify_core.cli import main; sys.exit(main(sys.argv[1:]))', ...r.argv],
+  { cwd: repo, encoding: 'utf8' });
+  r.expected = { code: py.status, stdout: py.stdout };
 }
 
 const incidentDir = join(repo, 'tools', 'blu4-incident-vectors');
@@ -313,6 +329,34 @@ for (const name of browsers) {
     assert.equal(v.word, 'FAIL', v.text);
     assert.match(v.reason, /^UNVERIFIED item \d+ \(blu4\.recovery\/v1\)/);
     assert.match(v.text, /MISSING +listed in the seal, not in this bundle/);
+    await s.context.close();
+  });
+
+  await check(name + ': 18 console approval runs match the pinned results, and a dropped card binds its approval', async () => {
+    const bad = [];
+    for (const r of consoleRuns) {
+      const got = await page.evaluate(([argv, files]) => window.predatorVerify.run(argv, files), [r.argv, consoleFiles]);
+      const stdout = got.out.join('\n') + '\n';
+      if (got.code !== r.expected.code || stdout !== r.expected.stdout) bad.push(r.name + '\n' + stdout + '---\n' + r.expected.stdout);
+    }
+    out.console = consoleRuns.length - bad.length + '/' + consoleRuns.length;
+    assert.deepEqual(bad, []);
+    const trust = readFileSync(join(consoleDir, 'trust.json'));
+    let s = await open(browser, fileUrl, record);
+    // Named so the approval sorts first: the page still reads the card before it.
+    await dropFiles(s.page, writeFiles(name + '-console', { 'a-approval.json': readFileSync(join(consoleDir, 'approvals', 'approve-1.json')),
+      'z-card.json': readFileSync(join(consoleDir, 'cards', 'gate-1.json')), 'trust.json': trust }));
+    let v = await verdictOf(s.page);
+    assert.equal(v.word, 'PASS', v.text);
+    assert.match(v.text, /z-card\.json CARD \| predator\.approval-card\/v1 \| gate-hold gate-fx1_Hold/);
+    assert.match(v.text, /a-approval\.json PASS \| predator\.operator-approval\/v1 \| ed25519 \| operator fixture-console-operator-01 \| sha256:[0-9a-f]{64} \| approve card gate-fx1_Hold\n/);
+    await s.context.close();
+    s = await open(browser, fileUrl, record);
+    await dropFiles(s.page, writeFiles(name + '-console-bad', { 'approval.json': readFileSync(join(consoleDir, 'approvals', 'approve-1.json')),
+      'card.json': readFileSync(join(consoleDir, 'cards', 'gate-1-edited.json')), 'trust.json': trust }));
+    v = await verdictOf(s.page);
+    assert.equal(v.word, 'FAIL', v.text);
+    assert.match(v.text, /card_digest is not the digest of the card in this run/);
     await s.context.close();
   });
 
