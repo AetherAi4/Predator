@@ -666,9 +666,40 @@ Gen3 records document the research missions, training fixtures, and hardware exp
 
 **Clients and design partners.** See the [Aether transition notice](https://aethersystems.net/) for current availability. [Contact Aether AI LLC](https://aethersystems.net/contact) to discuss scope, acceptance criteria, and handoff.
 
+**Gen3 engagements**
+
+<table>
+  <tr>
+    <td width="50%" valign="top"><a href="https://aethersystems.net/strikes/"><img src="docs/assets/card-strikes.svg" width="100%" alt="Predator Strikes: a focused CVE fix, discovery task, or repository repair."></a></td>
+    <td width="50%" valign="top"><a href="https://aethersystems.net/actions/design-partner"><img src="docs/assets/card-ci.svg" width="100%" alt="Predator CI: qualify a scoped profile and check one exact repository commit."></a></td>
+  </tr>
+</table>
+
 <a id="developers-join-the-research-program"></a>
 
-**Developers and research access.** The verifier packages and companion repositories are public. Aether reviews applications for the private operator software and research program. The Gen3 R3D and BLU3 CLI access gates each require separate approval. [Research inquiries](https://aethersystems.net/contact?intent=general&product=site_wide&cta=footer_updates_contact) · [Contribution guide](CONTRIBUTING.md)
+### Developers · Join the research program
+
+<table>
+  <tr><td>
+    <strong>Build with Aether AI LLC</strong><br>
+    Help develop the Predator CLI, repair workflows, verification tools, or classical and quantum comparisons. Tell us what you’ve built and where you’d like to contribute.<br><br>
+    <a href="https://aethersystems.net/contact?intent=general&amp;product=site_wide&amp;cta=footer_updates_contact"><strong>Apply to join the research program →</strong></a> · <a href="CONTRIBUTING.md">Public contribution guide</a>
+  </td></tr>
+</table>
+
+### Predator CLI console
+
+<table>
+  <tr><td align="center">
+    <a href="docs/assets/predator-cli-console-preview.png"><img src="docs/assets/predator-cli-console-preview.png" width="800" alt="Predator CLI console preview showing a mission label and context indicators."></a><br>
+    <sub>Private operator console · illustrative layout and counters</sub>
+  </td></tr>
+  <tr><td>
+    <img src="docs/assets/badge-predator-r3d.svg" height="32" alt="Predator R3D">
+    <img src="docs/assets/badge-predator-blu3.svg" height="32" alt="Predator BLU3"><br>
+    Operators request access to these Gen3 capabilities from the private CLI. Aether reviews each request separately from research-program applications. <a href="#the-private-cli-around-it">Read about the operator tools →</a>
+  </td></tr>
+</table>
 
 <a id="join-the-community"></a>
 
