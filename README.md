@@ -205,6 +205,11 @@ The [earlier Pwnbox console preview](docs/media/predator-pwnbox-ttl-preview.gif)
 
 The four pins show a **research design**, not four measured workers or native checks in every run. The [execution and evidence guide](docs/research/crucible-evidence-contract.md) separates the CFC selector, an admitted exploit ratchet and manual research, and defines the minimum candidate record and the native effect a zero-click claim needs. A model score, a worker proposal and a native result are different records.
 
+<a id="crucible-fan-out-depth"></a>
+![A task page in the console: the Crucible fan-out depth grid with one column per admitted step and seven roles in each, then the exploration graph of steps, facts and findings, with an unverified record drawn dashed.](docs/media/predator-console/r4d-crucible.gif)
+
+The console rebuilds two graphs from a task's own records. **Fan-out depth** has one column per admitted step and one cell per role, with the settled cost against its cap; held and over-budget roles are named at the top. **Exploration** links each step to the facts it yielded and the findings those facts prove. A record that fails verification is drawn dashed and listed, never dropped. The clip uses sample records: no task on the public record has been drawn this way yet.
+
 <details>
 <summary><strong>The lock, part by part</strong></summary>
 
@@ -326,6 +331,17 @@ The CVE library connects chain references to vulnerability records by CVE ID. Th
 **Drive** uses the approved mission's pinned evidence for investigation and validation. Coverage and freshness depend on completed imports and pinned snapshots.
 
 <a id="engineering-and-operator-tools"></a>
+
+<a id="r4d-console"></a>
+#### Console: approve, start, and read the results
+
+One console sits over R4D, BLU4 and ATL4S. A strip on every page says who the operator is, which scope receipt is in force and what may act. Reading needs nothing more. Every write is one record signed by a signer on the operator's own machine, and with that signer stopped the console draws no control that writes.
+
+![With the local signer stopped the console is read-only and a waiting hold says it will lapse. After pairing, chat drafts an answer, one click signs the approval, and the Start tab lists preregistered chains inside the scope receipt.](docs/media/predator-console/r4d-approvals.gif)
+
+The clip runs the console against its own sample records and a local signer started for the recording. A typed "yes" in chat approves nothing, and a hold nobody answers lapses closed. In a trial with a scripted model, an approved hold let one file write through and the denied, lapsed and signer-down holds wrote nothing. The times in that trial are machine times; nobody read a card. Live chat over a model has not been run. [Approval and task-start records](docs/research/console-approvals-v1.md)
+
+The Next tab reads signed range results and proposes up to five preregistered runs, each with its reason and the receipt it would need. It starts nothing. Its ranking rule was written before the code, and has only been measured on hand-written sample runs. [Next, on sample records](docs/media/predator-console/r4d-next.gif)
 
 #### Operator tools and coordination
 
@@ -528,6 +544,13 @@ ATL4S delivers signed repairs to disconnected machines. The operator approves th
 ![An operator applies a signed audit-logging repair on a disconnected Linux guest, reboots, and rolls back.](docs/media/predator-atlas-delivery.gif)
 
 Aether qualified one synthetic audit-logging repair on an owned Linux guest with no network adapter. The repair survived reboot, repeating the request produced one commit, and rollback restored the original settings. A signed revocation blocked a fresh apply. The published receipts use Ed25519. The newer dual-signature format adds ML-DSA-65 and has separate fixture evidence. [Qualification report](docs/research/atlas-delivery-qualification.md) · [Verify the receipts](docs/research/atlas-receipt-verification.md) · [Dual-signature format](docs/research/atlas-receipt-v2.md)
+
+<a id="atl4s-deliver-preview"></a>
+**Design preview: the Deliver workspace.** The console follows each repair package through Built, Signed, Carried, Verified on arrival, Applied and Retested, and shows a rollback when the retest fails. Each stage is a signed record checked in the page, and the first stage that fails stops the line.
+
+![Design preview on sample records: a software patch is followed stage by stage to a low-bandwidth site, its retest fails, and the site rolls it back.](docs/media/predator-console/atl4s-deliver.gif)
+
+This is a preview on sample records. No real package has been followed through the Deliver workspace yet, and its record shapes are assumed from the integration plan. The page checks each stage's Ed25519 record; it does not check the package's own Ed25519 and ML-DSA-87 signatures or its ML-KEM-1024 seal, which are checked at the site. [A package altered after signing](docs/media/predator-console/atl4s-tampered.gif) · [Field check and arrival receipt](docs/research/atl4s-field-arrival-v1.md)
 
 <a id="gen3-adaptive-training"></a>
 <a id="self-improvement-loop"></a>
