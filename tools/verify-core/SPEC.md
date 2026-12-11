@@ -99,3 +99,10 @@ Every result is one line: `<name> PASS | <schema> | <alg> | key <name> <fingerpr
 ## Vendoring
 
 `tools/verify-release/vendor.mjs` copies this core and the fixture set into a package tree and writes `vendor.json` with the Predator commit and the SHA-256 of every vendored file. `predator-verify fixtures` re-hashes those files, runs every case, prints the source commit, and fails on any digest difference. The single-file build embeds the same record and fixtures. The check catches drift and corruption; release checksums and registry provenance are what protect against a deliberate swap.
+
+## Mission report packs: `mission-pack <folder> [--trust JSON]`
+
+Checks one [mission report pack v1](../../docs/research/mission-pack-v1.md) folder, in this order: `manifest.json` (32,768-byte limit, strict canonical JSON, one Ed25519 signature by an `operator` in the trust file, the seven statement members, exactly the ten pack files in code point order), the folder holds exactly those files, each file's SHA-256, the mission record (signed by an enrolled operator, the mission the manifest names), coverage (that mission, five outcomes, a reason for every `not_applicable`, only selected chains), each finding receipt under the range key in `receipts.json`, each finding's proof word against Lane 172's rule, verified coverage cells against verified findings, and each operator approval as a `predator.operator-approval/v1`. Without `--trust` the trust file is the pack's own `trust.json`, and the `Trust` line says so.
+
+A PASS prints `Mission`, `Signed by`, `Files`, `Coverage`, `Findings`, `Approvals`, an optional `Receipts` line, `Trust`, then the verdict. The first failure prints `Verdict FAIL (<reason>)` naming the file. `node tools/mission-pack-vectors/crosscheck.mjs` runs the Python shell, the Node shell and the web core on every case.
+

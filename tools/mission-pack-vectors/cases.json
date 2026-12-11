@@ -1,0 +1,125 @@
+{
+ "cases": [
+  {
+   "argv": [
+    "mission-pack",
+    "valid"
+   ],
+   "exit": 0,
+   "last": "Verdict PASS (mission pack: the operator's signature, every file's digest, the mission record, each finding's proof and each approval verify)",
+   "name": "valid"
+  },
+  {
+   "argv": [
+    "mission-pack",
+    "valid",
+    "--trust",
+    "operator-trust.json"
+   ],
+   "exit": 0,
+   "last": "Verdict PASS (mission pack: the operator's signature, every file's digest, the mission record, each finding's proof and each approval verify)",
+   "name": "valid-pinned"
+  },
+  {
+   "argv": [
+    "mission-pack",
+    "refusals/altered-finding"
+   ],
+   "exit": 1,
+   "last": "Verdict FAIL (findings.json differs from the signed manifest: it was changed after the operator signed the pack)",
+   "name": "altered-finding"
+  },
+  {
+   "argv": [
+    "mission-pack",
+    "refusals/removed-approval"
+   ],
+   "exit": 1,
+   "last": "Verdict FAIL (approvals.json differs from the signed manifest: it was changed after the operator signed the pack (it holds 1 approvals, the operator signed 2: one was removed))",
+   "name": "removed-approval"
+  },
+  {
+   "argv": [
+    "mission-pack",
+    "refusals/swapped-coverage"
+   ],
+   "exit": 1,
+   "last": "Verdict FAIL (coverage.json differs from the signed manifest: it was changed after the operator signed the pack)",
+   "name": "swapped-coverage"
+  },
+  {
+   "argv": [
+    "mission-pack",
+    "refusals/missing-file"
+   ],
+   "exit": 1,
+   "last": "Verdict FAIL (cost.json is listed in the signed manifest but missing from the folder)",
+   "name": "missing-file"
+  },
+  {
+   "argv": [
+    "mission-pack",
+    "refusals/extra-file"
+   ],
+   "exit": 1,
+   "last": "Verdict FAIL (notes.txt is in the folder but not in the signed manifest)",
+   "name": "extra-file"
+  },
+  {
+   "argv": [
+    "mission-pack",
+    "refusals/forged-manifest"
+   ],
+   "exit": 1,
+   "last": "Verdict FAIL (manifest.json: signer key fingerprint does not match the trusted key)",
+   "name": "forged-manifest"
+  },
+  {
+   "argv": [
+    "mission-pack",
+    "refusals/wrong-trust",
+    "--trust",
+    "stranger-trust.json"
+   ],
+   "exit": 1,
+   "last": "Verdict FAIL (manifest.json: unknown signer \"fixture-mission-operator-01\")",
+   "name": "wrong-trust"
+  },
+  {
+   "argv": [
+    "mission-pack",
+    "refusals/rounded-up-proof"
+   ],
+   "exit": 1,
+   "last": "Verdict FAIL (finding f-96b9fca411d0aa5c is marked verified but its receipt and evidence make it claimed; proof is never rounded up)",
+   "name": "rounded-up-proof"
+  },
+  {
+   "argv": [
+    "mission-pack",
+    "refusals/swapped-coverage-resigned"
+   ],
+   "exit": 1,
+   "last": "Verdict FAIL (coverage.json is the coverage of mission \"m-lane164-workspace-02\", not \"m-lane164-workspace-01\")",
+   "name": "swapped-coverage-resigned"
+  },
+  {
+   "argv": [
+    "mission-pack",
+    "refusals/removed-approval-resigned"
+   ],
+   "exit": 0,
+   "last": "Verdict PASS (mission pack: the operator's signature, every file's digest, the mission record, each finding's proof and each approval verify)",
+   "name": "removed-approval-resigned"
+  },
+  {
+   "argv": [
+    "mission-pack",
+    "refusals/forged-approval"
+   ],
+   "exit": 1,
+   "last": "Verdict FAIL (an approval in approvals.json does not verify: Ed25519 signature does not verify)",
+   "name": "forged-approval"
+  }
+ ]
+}

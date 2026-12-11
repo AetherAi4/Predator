@@ -45,6 +45,7 @@ USAGE = [
     "  predator-verify blu4-incident <bundle> --trust JSON   (check one incident bundle and print its timeline)",
     "  predator-verify catalog <file> --trust JSON [--at MS] [--min-generation N]   (ATL4S catalog v1)",
     "  predator-verify delivery <package> [arrival] [retest] --trust POLICY --trusted-key PEM [--at MS]   (ATL4S field check)",
+    "  predator-verify mission-pack <folder> [--trust JSON]   (one R4D mission report pack)",
     "Every command also accepts --offline, which asserts what is always true: no network access.",
     "Exit 0 only when every check passes. 1 means a check failed. 2 means the command was malformed.",
     "PASS means signature and chain integrity under the keys you trust.",
@@ -3062,9 +3063,259 @@ def cmd_fixtures():
     return (0 if ok else 1), out
 
 
+# ---------- mission report packs (Lane 174) ----------
+# docs/research/mission-pack-v1.md. A folder: manifest.json (predator.mission-pack/v1, signed by an operator
+# under BLU4 contract v1 byte rules) and exactly the files it lists.
+
+PACK = "predator.mission-pack/v1"
+PACK_FIELDS = ["schema", "signer", "signer_key_fingerprint", "mission_id", "mission_digest", "task_id", "files"]
+PACK_FILES = ["approvals.json", "cost.json", "coverage.json", "drivers.json", "findings.json", "mission.json",
+              "receipts.json", "scope.json", "summary.html", "trust.json"]
+PACK_ITEMS = {"coverage.json": ("chains", "chains"), "findings.json": ("findings", "findings"),
+              "receipts.json": ("receipts", "receipts"), "approvals.json": ("approvals", "approvals"),
+              "drivers.json": ("drivers", "drivers")}
+PACK_MISSION = "predator.mission/v1"
+PACK_SCHEMAS = {"coverage.json": "predator.mission-coverage/v1", "findings.json": "predator.mission-pack.findings/v1",
+                "receipts.json": "predator.mission-pack.receipts/v1", "approvals.json": "predator.mission-pack.approvals/v1",
+                "drivers.json": "predator.mission-pack.drivers/v1", "cost.json": "predator.mission-pack.cost/v1",
+                "scope.json": "predator.mission-pack.scope/v1"}
+PACK_OUTCOMES = ["not_tried", "tried_nothing", "hypothesis", "verified", "not_applicable"]
+PACK_PROOF = ["verified", "supported", "claimed"]
+PACK_EVIDENCE = ["matched", "missing", "mismatch"]
+PACK_FILE_LIMIT = 4194304
+PACK_PASS = ("Verdict PASS (mission pack: the operator's signature, every file's digest, the mission record, "
+             "each finding's proof and each approval verify)")
+
+
+def pack_proof(evidence, receipt):
+    """Lane 172's rule, as the pack states it: never rounded up."""
+    if evidence == "matched" and receipt:
+        return "verified"
+    return "supported" if evidence == "matched" else "claimed"
+
+
+def _pack_bytes(base, name):
+    path = os.path.join(base, name)
+    if os.path.islink(path) or not os.path.isfile(path):
+        refuse(name + " is listed in the signed manifest but missing from the folder")
+    data = read_bytes(path, name)
+    if len(data) > PACK_FILE_LIMIT:
+        refuse(name + " is larger than 4194304 bytes")
+    return data
+
+
+def _pack_json(data, name):
+    try:
+        return parse_strict(decode_utf8(data))
+    except Refusal as error:
+        refuse(name + ": " + str(error))
+
+
+def _pack_operator_envelope(data, trust, schema, name):
+    env = _pack_json(data, name)
+    if (not _same_members(env, ["signatures", "statement"]) or not is_object(env["statement"])
+            or not is_object(env["signatures"])):
+        refuse(name + " is not a signed envelope")
+    if data != canonical_json(env).encode("ascii"):
+        refuse(name + " is not canonical JSON")
+    s = env["statement"]
+    if s.get("schema") != schema:
+        refuse(name + " is not a " + schema)
+    if not _same_members(env["signatures"], [ED]):
+        refuse(name + ": signatures must be exactly Ed25519")
+    try:
+        key = _trusted(trust, s.get("signer"), "operator", s.get("signer_key_fingerprint"))
+    except Refusal as error:
+        refuse(name + ": " + str(error))
+    try:
+        _ed_check(key, (schema + "\x00").encode("ascii") + canonical_json(s).encode("ascii"), env["signatures"][ED])
+    except Refusal:
+        refuse(name + ": the operator's signature does not verify")
+    return s, key
+
+
+def _pack_changed(name, data, signed):
+    reason = name + " differs from the signed manifest: it was changed after the operator signed the pack"
+    try:
+        doc = parse_strict(decode_utf8(data))
+    except Refusal:
+        return reason
+    if name in PACK_ITEMS and is_object(doc) and isinstance(doc.get(PACK_ITEMS[name][0]), list):
+        n = len(doc[PACK_ITEMS[name][0]])
+        if signed is not None and n != signed:
+            word = "removed" if n < signed else "added"
+            reason += " (it holds %d %s, the operator signed %d: one was %s)" % (n, PACK_ITEMS[name][1], signed, word)
+    return reason
+
+
+def _pack_check_coverage(cov, mission, signed_mission):
+    if not is_object(cov) or cov.get("schema") != PACK_SCHEMAS["coverage.json"]:
+        refuse("coverage.json is not a predator.mission-coverage/v1")
+    if cov.get("mission_id") != signed_mission:
+        refuse("coverage.json is the coverage of mission " + quote(cov.get("mission_id")) + ", not "
+               + quote(signed_mission))
+    selected = (mission.get("what") or {}).get("chain_ids") if is_object(mission.get("what")) else None
+    seen = set()
+    for c in cov["chains"] if isinstance(cov.get("chains"), list) else refuse("coverage.json has no chains list"):
+        if not is_object(c) or not _is_id(c.get("chain_id")) or c["chain_id"] in seen:
+            refuse("coverage.json has a cell with no chain id or a repeated one")
+        seen.add(c["chain_id"])
+        if c.get("outcome") not in PACK_OUTCOMES:
+            refuse("coverage.json: chain " + c["chain_id"] + " has an unknown outcome")
+        if c["outcome"] == "not_applicable" and not is_nonempty(c.get("reason")):
+            refuse("coverage.json: chain " + c["chain_id"] + " does not apply but gives no reason")
+        if isinstance(selected, list) and selected and c["chain_id"] not in selected:
+            refuse("coverage.json: chain " + c["chain_id"] + " was not selected by the signed mission")
+    return cov["chains"]
+
+
+def _pack_check_findings(fin, rec_doc, cells):
+    if not is_object(fin) or fin.get("schema") != PACK_SCHEMAS["findings.json"] or not isinstance(fin.get("findings"), list):
+        refuse("findings.json is not a predator.mission-pack.findings/v1")
+    if not is_object(rec_doc) or rec_doc.get("schema") != PACK_SCHEMAS["receipts.json"] or not isinstance(rec_doc.get("receipts"), list):
+        refuse("receipts.json is not a predator.mission-pack.receipts/v1")
+    by_id = {}
+    for f in fin["findings"]:
+        if not is_object(f) or not _is_id(f.get("finding_id")) or f["finding_id"] in by_id or not is_digest(f.get("finding_digest")):
+            refuse("findings.json has a finding with no id, a repeated id or no digest")
+        if f.get("evidence") not in PACK_EVIDENCE or f.get("proof") not in PACK_PROOF or not isinstance(f.get("receipt"), bool):
+            refuse("findings.json: finding " + f["finding_id"] + " has no evidence state, receipt flag or proof word")
+        by_id[f["finding_id"]] = f
+    key = None
+    if rec_doc["receipts"]:
+        if not isinstance(rec_doc.get("range_key_pem"), str):
+            refuse("receipts.json carries receipts but no range key")
+        key = key_from_pem(rec_doc["range_key_pem"])
+        key["name"] = "range key in receipts.json"
+    good = set()
+    for item in rec_doc["receipts"]:
+        if not _same_members(item, ["finding_id", "envelope"]) or item["finding_id"] not in by_id:
+            refuse("receipts.json has a receipt for a finding this pack does not list")
+        fid = item["finding_id"]
+        r = verify_receipt_bytes(canonical_json(item["envelope"]).encode("ascii"), {"keys": [key]})
+        if not r["ok"]:
+            refuse("the receipt for finding " + fid + " does not verify: " + r["reason"])
+        s = r["statement"]
+        if (s.get("chain_id") != "r4d-finding/" + fid or s.get("seq") != 0 or s.get("prev") is not None
+                or s.get("payload_digest") != by_id[fid]["finding_digest"]):
+            refuse("the receipt for finding " + fid + " signs a different finding")
+        good.add(fid)
+    counts = {p: 0 for p in PACK_PROOF}
+    for fid, f in sorted(by_id.items()):
+        has = fid in good
+        if f["receipt"] != has:
+            refuse("finding " + fid + (" says it has a signed receipt, but none in this pack verifies for it" if f["receipt"]
+                                       else " has a verified receipt the finding does not mention"))
+        want = pack_proof(f["evidence"], has)
+        if f["proof"] != want:
+            refuse("finding " + fid + " is marked " + f["proof"] + " but its receipt and evidence make it " + want
+                   + "; proof is never rounded up")
+        counts[f["proof"]] += 1
+    for c in cells:
+        if c["outcome"] == "verified" and c.get("unverified_reason") is None and not any(
+                f["proof"] == "verified" and f.get("chain_id") == c["chain_id"] for f in by_id.values()):
+            refuse("coverage.json says chain " + c["chain_id"] + " is verified, but no verified finding in this pack proves it")
+    return counts, key
+
+
+def _pack_check_approvals(doc, trust):
+    if not is_object(doc) or doc.get("schema") != PACK_SCHEMAS["approvals.json"] or not isinstance(doc.get("approvals"), list):
+        refuse("approvals.json is not a predator.mission-pack.approvals/v1")
+    seen = set()
+    for a in doc["approvals"]:
+        if not is_object(a) or not is_object(a.get("envelope")):
+            refuse("approvals.json has an approval with no signed record")
+        try:
+            r = verify_blu4_bytes(canonical_json(a["envelope"]).encode("ascii"), trust)
+        except Refusal as error:
+            refuse("an approval in approvals.json does not verify: " + str(error))
+        s = r["statement"]
+        if s["schema"] != APPR:
+            refuse("approvals.json holds a record that is not an operator approval")
+        if r["digest"] in seen:
+            refuse("approvals.json lists the same approval twice")
+        seen.add(r["digest"])
+        if (a.get("record_digest") != r["digest"] or a.get("card_id") != s["card_id"] or a.get("answer") != s["answer"]
+                or a.get("signer") != s["signer"] or a.get("at_ms") != s["at_ms"] or a.get("kind") != s["kind"]
+                or a.get("card_digest") != s["card_digest"]):
+            refuse("approvals.json says something about approval " + s["card_id"] + " that its signed record does not")
+    rules = doc.get("standing_rules") if isinstance(doc.get("standing_rules"), list) else []
+    return len(doc["approvals"]), len(rules)
+
+
+def cmd_mission_pack(opts, cwd):
+    base = os.path.join(cwd, opts["positional"][0])
+    if not os.path.isdir(base):
+        refuse("not a folder: " + opts["positional"][0])
+    names = sorted(os.listdir(base))
+    if "manifest.json" not in names:
+        refuse("no manifest.json: this folder is not a mission pack")
+    if opts["trust"] is not None:
+        trust = load_blu4_trust(opts["trust"], cwd)
+        basis = "operator keys in your " + opts["trust"]
+    else:
+        trust = load_blu4_trust(os.path.join(base, "trust.json"), cwd)
+        basis = "operator keys in the pack's own trust.json (pass --trust to rest the check on a key you hold)"
+    manifest = _pack_bytes(base, "manifest.json")
+    if len(manifest) > BLU4_LIMIT:
+        refuse("manifest.json exceeds 32768 bytes")
+    m, key = _pack_operator_envelope(manifest, trust, PACK, "manifest.json")
+    if not _same_members(m, PACK_FIELDS) or not _is_id(m["mission_id"]) or not is_digest(m["mission_digest"]) \
+            or not (m["task_id"] is None or _is_id(m["task_id"])) or not isinstance(m["files"], list):
+        refuse("manifest.json has unexpected or missing members")
+    listed = {}
+    for f in m["files"]:
+        if (not _same_members(f, ["path", "digest", "items"]) or not isinstance(f["path"], str)
+                or not is_digest(f["digest"]) or not (f["items"] is None or _is_time(f["items"]))):
+            refuse("manifest.json lists a file it does not describe")
+        listed[f["path"]] = f
+    if sorted(listed) != PACK_FILES or [f["path"] for f in m["files"]] != PACK_FILES:
+        refuse("manifest.json does not list exactly the files of a mission pack v1")
+    for name in names:
+        if name != "manifest.json" and name not in listed:
+            refuse(name + " is in the folder but not in the signed manifest")
+    data = {}
+    for name in PACK_FILES:
+        data[name] = _pack_bytes(base, name)
+        if "sha256:" + sha256hex(data[name]) != listed[name]["digest"]:
+            refuse(_pack_changed(name, data[name], listed[name]["items"]))
+    if "sha256:" + sha256hex(data["mission.json"]) != m["mission_digest"]:
+        refuse("the manifest names a different mission record")
+    mission, _k = _pack_operator_envelope(data["mission.json"], trust, PACK_MISSION, "mission.json")
+    if mission.get("mission_id") != m["mission_id"]:
+        refuse("mission.json is mission " + quote(mission.get("mission_id")) + ", the manifest says " + quote(m["mission_id"]))
+    docs = {}
+    for name, schema in PACK_SCHEMAS.items():
+        docs[name] = _pack_json(data[name], name)
+        if not is_object(docs[name]) or docs[name].get("schema") != schema:
+            refuse(name + " is not a " + schema)
+    cells = _pack_check_coverage(docs["coverage.json"], mission, m["mission_id"])
+    counts, range_key = _pack_check_findings(docs["findings.json"], docs["receipts.json"], cells)
+    n_approvals, n_rules = _pack_check_approvals(docs["approvals.json"], trust)
+    where = mission.get("where") if is_object(mission.get("where")) else {}
+    against = (str(where.get("repo")) + " at " + str(where.get("commit"))) if where.get("kind") == "repo" \
+        else "owned guest " + str(where.get("target"))
+    by_outcome = {o: sum(1 for c in cells if c["outcome"] == o) for o in PACK_OUTCOMES}
+    out = [
+        "Mission " + m["mission_id"] + " | " + against,
+        "Signed by operator " + m["signer"] + " key " + key["fingerprint"],
+        "Files %d of %d match the signed manifest" % (len(PACK_FILES), len(PACK_FILES)),
+        "Coverage %d chains | " % len(cells) + ", ".join("%s %d" % (o, by_outcome[o]) for o in PACK_OUTCOMES),
+        "Findings %d | verified %d, supported %d, claimed %d" % (sum(counts.values()), counts["verified"],
+                                                                 counts["supported"], counts["claimed"]),
+        "Approvals %d signed answers verify | standing rules used %d" % (n_approvals, n_rules),
+    ]
+    if range_key is not None:
+        out.append("Receipts checked under the range key in receipts.json " + range_key["fingerprint"])
+    out.append("Trust " + basis)
+    out.append(PACK_PASS)
+    return 0, out
+
+
 # ---------- argument parsing ----------
 
-COMMANDS = ["receipt", "chain", "repo", "fixtures", "blu4", "blu4-why", "blu4-incident", "catalog", "delivery"]
+COMMANDS = ["receipt", "chain", "repo", "fixtures", "blu4", "blu4-why", "blu4-incident", "catalog", "delivery",
+            "mission-pack"]
 
 
 def usage_error(message):
@@ -3156,8 +3407,10 @@ def run(argv, cwd=None):
             return usage_error("delivery needs one package, at most an arrival receipt and a retest record, --trust and --trusted-key")
     if c in ("receipt", "chain") and not has_trust:
         return usage_error(c + " needs --trusted-key or --trusted")
-    if opts["trust"] is not None and c not in ("blu4", "blu4-why", "blu4-incident", "catalog", "delivery"):
-        return usage_error("--trust applies to blu4, blu4-why, blu4-incident, catalog and delivery only")
+    if opts["trust"] is not None and c not in ("blu4", "blu4-why", "blu4-incident", "catalog", "delivery", "mission-pack"):
+        return usage_error("--trust applies to blu4, blu4-why, blu4-incident, catalog, delivery and mission-pack only")
+    if c == "mission-pack" and (has_trust or opts["legacy"] or opts["staged"] or len(opts["positional"]) != 1):
+        return usage_error("mission-pack takes exactly one folder and at most --trust")
     if opts["at"] is not None and c not in ("catalog", "delivery"):
         return usage_error("--at applies to catalog and delivery only")
     if opts["min_generation"] is not None and c != "catalog":
@@ -3191,6 +3444,8 @@ def run(argv, cwd=None):
             code, out = cmd_catalog(opts, cwd, int(time.time() * 1000))
         elif c == "delivery":
             code, out = cmd_delivery(opts, cwd, int(time.time() * 1000))
+        elif c == "mission-pack":
+            code, out = cmd_mission_pack(opts, cwd)
         else:
             code, out = cmd_fixtures()
     except Refusal as error:
