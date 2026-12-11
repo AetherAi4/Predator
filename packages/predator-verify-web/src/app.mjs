@@ -3,7 +3,7 @@
 // that is, run it, and say PASS or FAIL with the reason. build.mjs inlines this after core.mjs and
 // the vendored ML-DSA-65 bundle, inside one function, so the names below are the core's.
 /* global BUILD, DATA, PredatorMlDsa, run, memoryFs, setCrypto, normalizePath, sha256hex, bytesToHex,
-   compareCodePoints, looksLikeEnvelope, TRUST_SCHEMA, BLU4_TRUST, LEGACY_REASON */
+   compareCodePoints, looksLikeEnvelope, TRUST_SCHEMA, BLU4_TRUST, LEGACY_REASON, shellQuote */
 
 const BUILTIN = '(built-in)/trusted-keys.json';
 const MAX_FILE = 4 * 1024 * 1024;
@@ -208,10 +208,6 @@ function reasonOf(result) {
   const v = result.out.find(l => l.startsWith('Verdict FAIL ('));
   if (v) return v.slice('Verdict FAIL ('.length, -1);
   return (result.err && result.err[0]) || 'the check did not pass';
-}
-
-function shellQuote(arg) {
-  return /^[A-Za-z0-9_./@:=+-]+$/.test(arg) ? arg : "'" + arg.replace(/'/g, "'\\''") + "'";
 }
 
 function commandLine(argv) {
