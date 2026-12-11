@@ -12,6 +12,8 @@ const MAX_FILE = 4 * 1024 * 1024;
 const CATALOG = 'atlas.delivery-catalog/v1';
 const CATALOG_TRUST = 'atlas.delivery-catalog-trust/v1';
 const INCIDENT = 'blu4.incident-bundle/v1';
+const APPROVAL_CARD = 'predator.approval-card/v1';
+const CONSOLE_RECORDS = ['predator.operator-approval/v1', 'predator.task-start/v1'];
 const $ = id => document.getElementById(id);
 
 function fromBase64(b64) {
@@ -48,9 +50,12 @@ function classify(path, bytes) {
   if (v.schema === BLU4_TRUST) return { kind: 'blu4trust' };
   if (v.schema === CATALOG_TRUST) return { kind: 'catalogtrust' };
   if (v.schema === INCIDENT || v.schema === 'blu4.incident-bundle/v2') return { kind: 'incident' };
-  if (obj(v.statement) && typeof v.statement.schema === 'string' && v.statement.schema.startsWith('blu4.')) {
+  if (obj(v.statement) && typeof v.statement.schema === 'string' && (v.statement.schema.startsWith('blu4.') ||
+      CONSOLE_RECORDS.includes(v.statement.schema))) {
     return { kind: 'blu4', statement: v.statement };
   }
+  // Lane 134: an unsigned approval card goes in the same run, so an approval can be bound to it.
+  if (v.schema === APPROVAL_CARD && !('statement' in v)) return { kind: 'blu4', card: true };
   if (obj(v.statement) && v.statement.schema === CATALOG) return { kind: 'catalog' };
   if (obj(v.statement) && obj(v.signatures)) return { kind: 'receipt' };
   if (looksLikeEnvelope(v)) {
@@ -77,7 +82,8 @@ async function orderBlu4(items) {
   };
   const done = new Set();
   const out = [];
-  const pending = [...items].sort(byName);
+  // Approval cards first: an approval is checked against a card already read in the run.
+  const pending = [...items].sort((a, b) => (b.card ? 1 : 0) - (a.card ? 1 : 0) || byName(a, b));
   while (out.length < items.length) {
     const next = pending.find(it => !done.has(it) && deps(it).every(d => done.has(d))) ||
       pending.find(it => !done.has(it));

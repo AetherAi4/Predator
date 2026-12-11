@@ -464,6 +464,20 @@ const ANS = 'blu4.answer/v1';
 const GANS = 'blu4.group-answer/v1';
 const ANSWER_GROUP = 'blu4.answer-group/v1';
 const GROUP_MAX = 256;
+// Console approvals and task starts (docs/research/console-approvals-v1.md, Lane 134). Additive: nothing above
+// changes. Both are operator-signed with the contract's byte rules and carry no parent or generation. The approval
+// card they answer is unsigned; given in the same run, it is hashed and the approval must bind to it.
+const CARD = 'predator.approval-card/v1';
+const APPR = 'predator.operator-approval/v1';
+const TSTART = 'predator.task-start/v1';
+const CONSOLE = [APPR, TSTART];
+const CARD_FIELDS = ['schema', 'card_id', 'kind', 'asked_by', 'action', 'argument_digest', 'rule', 'scope', 'asked_at_ms',
+  'lapses_at_ms', 'subject'];
+const CARD_KINDS = ['gate-hold', 'blu4-answer', 'waiver', 'promotion'];
+const ANSWERED_KINDS = ['gate-hold', 'blu4-answer', 'waiver'];
+const CONSOLE_ID = /^[A-Za-z0-9][A-Za-z0-9._:/@_-]{0,127}$/;
+const NONCE = /^[0-9a-f]{32}$/;
+const MAX_PRODUCED = 256;
 const BLU4_LIMIT = 32768;
 const BLU4_ID = /^[A-Za-z0-9][A-Za-z0-9._:/@-]{0,127}$/;
 const BLU4_PAIR_DOMAIN = utf8('blu4.key-pair/v1\0');
@@ -494,11 +508,15 @@ const BLU4_FIELDS = {
   [ANS]: [...COMMON, 'incident_id', 'host_id', 'rule_id', 'answer', 'at_ms'],
   [GANS]: ['schema', 'signer', 'signer_key_fingerprint', 'generation', 'group', 'rule_id', 'rule_digest', 'decisions',
     'answer', 'at_ms'],
+  [APPR]: ['schema', 'signer', 'signer_key_fingerprint', 'card_id', 'card_digest', 'kind', 'argument_digest', 'answer',
+    'produced', 'nonce', 'shown_at_ms', 'at_ms', 'lapses_at_ms'],
+  [TSTART]: ['schema', 'signer', 'signer_key_fingerprint', 'chain_id', 'catalog_digest', 'target', 'action',
+    'scope_receipt_digest', 'engagement_id', 'nonce', 'shown_at_ms', 'at_ms'],
 };
 export const BLU4_SCHEMAS = Object.keys(BLU4_FIELDS);
 const BLU4_ROLE = { [OBS]: 'sensor', [HOLD]: 'receiver', [WOULD]: 'receiver', [CAP]: 'owner',
   [ACT]: 'receiver', [REC]: 'receiver', [ANS]: 'operator', [GANS]: 'operator', [LSTOP]: 'receiver',
-  [LRES]: 'receiver' };
+  [LRES]: 'receiver', [APPR]: 'operator', [TSTART]: 'operator' };
 const BLU4_PARENTS = { [OBS]: [OBS], [HOLD]: [OBS], [WOULD]: [OBS], [CAP]: [CAP], [ACT]: [HOLD, REC],
   [REC]: [ACT], [ANS]: [HOLD, WOULD], [LSTOP]: [LSTOP, LRES], [LRES]: [LSTOP] };
 const CONTRACT_KINDS = [OBS, HOLD, WOULD, CAP, ACT, REC];
@@ -584,6 +602,10 @@ function checkBlu4Statement(s) {
   const signerKey = s.schema === CAP ? 'issuer' : 'signer';
   if (!isId(s[signerKey])) bad(signerKey);
   if (!isDigest(s[signerKey + '_key_fingerprint'])) bad(signerKey + '_key_fingerprint');
+  if (CONSOLE.includes(s.schema)) {
+    checkConsoleStatement(s, bad);
+    return;
+  }
   if (s.schema !== GANS && !isDigestOrNull(s.parent)) bad('parent');
   if (!isGeneration(s.generation)) bad('generation');
   if (s.schema === GANS) {
@@ -724,6 +746,103 @@ export async function verifyBlu4Bytes(bytes, trust) {
     digest: 'sha256:' + await sha256hex(bytes) };
 }
 
+const isConsoleId = v => typeof v === 'string' && CONSOLE_ID.test(v);
+// 1 to limit characters, not only spaces, no C0 or C1 control character.
+function isConsoleText(v, limit) {
+  if (typeof v !== 'string') return false;
+  const chars = [...v];
+  return chars.length > 0 && chars.length <= limit && v.replaceAll(' ', '') !== '' &&
+    !chars.some(c => { const n = c.codePointAt(0); return n < 0x20 || (n >= 0x7f && n <= 0x9f); });
+}
+const isNonce = v => typeof v === 'string' && NONCE.test(v);
+
+function checkConsoleStatement(s, bad) {
+  if (s.schema === APPR) {
+    if (!isConsoleId(s.card_id)) bad('card_id');
+    if (!isDigest(s.card_digest)) bad('card_digest');
+    if (!ANSWERED_KINDS.includes(s.kind)) bad('kind');
+    if (!isDigest(s.argument_digest)) bad('argument_digest');
+    if (!['approve', 'deny'].includes(s.answer)) bad('answer');
+    const p = s.produced;
+    if (!Array.isArray(p) || p.length > MAX_PRODUCED || !p.every(isDigest) || !p.every((x, i) => i === 0 || p[i - 1] < x)) {
+      bad('produced');
+    }
+    if (!isNonce(s.nonce)) bad('nonce');
+    for (const m of ['shown_at_ms', 'at_ms', 'lapses_at_ms']) if (!isTime(s[m])) bad(m);
+    if (s.shown_at_ms > s.at_ms) refuse('the answer is dated before its card was shown');
+    if (s.at_ms >= s.lapses_at_ms) refuse('the answer is dated at or after the card lapsed');
+    return;
+  }
+  if (!isConsoleId(s.chain_id)) bad('chain_id');
+  if (!isDigest(s.catalog_digest)) bad('catalog_digest');
+  if (!isConsoleText(s.target, 253)) bad('target');
+  if (s.action !== 'execute_bounded') bad('action');
+  if (!isDigest(s.scope_receipt_digest)) bad('scope_receipt_digest');
+  if (!isConsoleText(s.engagement_id, 128)) bad('engagement_id');
+  if (!isNonce(s.nonce)) bad('nonce');
+  for (const m of ['shown_at_ms', 'at_ms']) if (!isTime(s[m])) bad(m);
+  if (s.shown_at_ms > s.at_ms) refuse('the start is dated before it was shown');
+}
+
+// The approval card in these bytes, or null when they are not one (they are then checked as an envelope).
+function approvalCard(bytes) {
+  if (bytes.length > BLU4_LIMIT) return null;
+  let value;
+  try {
+    value = parseStrict(decodeUtf8(bytes));
+  } catch (error) {
+    if (!(error instanceof Refusal)) throw error;
+    return null;
+  }
+  if (!isObject(value) || value.schema !== CARD || Object.hasOwn(value, 'statement')) return null;
+  return value;
+}
+
+// Shape of an unsigned predator.approval-card/v1. Returns its digest: sha256 over canonical JSON.
+async function checkApprovalCard(card) {
+  if (!sameMembers(card, CARD_FIELDS)) refuse('not a ' + CARD + ' (unexpected or missing members)');
+  if (!isConsoleId(card.card_id)) refuse('invalid card card_id');
+  if (!CARD_KINDS.includes(card.kind)) refuse('invalid card kind');
+  for (const [m, limit] of [['asked_by', 128], ['action', 512], ['rule', 256]]) {
+    if (!isConsoleText(card[m], limit)) refuse('invalid card ' + m);
+  }
+  if (!isDigest(card.argument_digest)) refuse('invalid card argument_digest');
+  const scope = card.scope;
+  if (scope !== null && (!sameMembers(scope, ['engagement_id', 'receipt_digest']) ||
+      !isConsoleText(scope.engagement_id, 128) || !isDigest(scope.receipt_digest))) {
+    refuse('invalid card scope');
+  }
+  if (!isTime(card.asked_at_ms)) refuse('invalid card asked_at_ms');
+  if (!isTime(card.lapses_at_ms) || card.lapses_at_ms <= card.asked_at_ms) refuse('invalid card lapses_at_ms');
+  if (!isObject(card.subject)) refuse('invalid card subject');
+  return 'sha256:' + await sha256hex(utf8(canonicalJson(card)));
+}
+
+// An approval binds to its card when the card is in this run; no nonce or card is answered twice.
+function checkConsoleLinks(r, cards, used) {
+  const s = r.statement;
+  if (used.nonces.has(s.nonce)) refuse('nonce already used in this run (replay)');
+  if (s.schema === APPR) {
+    if (used.cards.has(s.card_id)) refuse('card already answered in this run');
+    const c = cards.get(s.card_id);
+    if (c) {
+      if (s.card_digest !== c.digest) refuse('card_digest is not the digest of the card in this run');
+      if (s.argument_digest !== c.card.argument_digest) refuse("argument_digest is not the card's");
+      if (s.kind !== c.card.kind) refuse("kind is not the card's");
+      if (s.lapses_at_ms !== c.card.lapses_at_ms) refuse("lapses_at_ms is not the card's");
+      if (s.shown_at_ms < c.card.asked_at_ms) refuse('the answer says the card was shown before it was asked');
+    }
+    used.cards.add(s.card_id);
+  }
+  used.nonces.add(s.nonce);
+}
+
+function consoleNote(r, cards) {
+  const s = r.statement;
+  if (s.schema === APPR) return ' | ' + s.answer + ' card ' + s.card_id + (cards.has(s.card_id) ? '' : ' | card not given');
+  return ' | start ' + s.chain_id + ' on ' + s.target;
+}
+
 function capabilityAt(cap, at, label) {
   if (at < cap.not_before_ms) refuse('capability is not yet valid at the ' + label + ' time');
   if (at >= cap.expires_at_ms) refuse('capability expired before the ' + label + ' time');
@@ -760,6 +879,7 @@ async function checkGroupAnswerLinks(s, seen) {
 function checkBlu4Links(r, seen) {
   const s = r.statement;
   if (seen.has(r.digest)) refuse('object appears twice in this run');
+  if (CONSOLE.includes(s.schema)) return;
   if (s.parent === null) {
     if (s.schema === HOLD || s.schema === WOULD || s.schema === REC || s.schema === LRES || s.schema === ANS ||
         (s.schema === ACT && s.trigger !== 'operator')) {
@@ -848,10 +968,20 @@ async function cmdBlu4(opts, cwd, fs) {
   const out = ['Trusted BLU4 file ' + opts.trust + ' (' + trust.byId.size + (trust.byId.size === 1 ? ' key)' : ' keys)')];
   const seen = new Map();
   const order = [];
+  const cards = new Map();
+  const used = { nonces: new Set(), cards: new Set() };
   for (const name of opts.positional) {
     try {
       const bytes = fs.read(resolvePath(cwd, name));
       if (bytes === null) refuse('cannot read file');
+      const card = approvalCard(bytes);
+      if (card !== null) {
+        const digest = await checkApprovalCard(card);
+        if (cards.has(card.card_id)) refuse('card appears twice in this run');
+        cards.set(card.card_id, { card, digest });
+        out.push(name + ' CARD | ' + CARD + ' | ' + card.kind + ' ' + card.card_id + ' | ' + digest);
+        continue;
+      }
       const r = await verifyBlu4Bytes(bytes, trust);
       if (r.schema === GANS) {
         if (seen.has(r.digest)) refuse('object appears twice in this run');
@@ -859,9 +989,11 @@ async function cmdBlu4(opts, cwd, fs) {
       } else {
         checkBlu4Links(r, seen);
       }
+      if (CONSOLE.includes(r.schema)) checkConsoleLinks(r, cards, used);
       seen.set(r.digest, r);
       order.push(r);
-      const note = r.schema === OBS && r.statement.rule_id === SENSOR_STOP_RULE ? ' | sensor stopped cleanly' : '';
+      const note = r.schema === OBS && r.statement.rule_id === SENSOR_STOP_RULE ? ' | sensor stopped cleanly'
+        : CONSOLE.includes(r.schema) ? consoleNote(r, cards) : '';
       out.push(name + ' PASS | ' + r.schema + ' | ' + r.profile + ' | ' + r.role + ' ' + r.signer + ' | ' + r.digest +
         note);
     } catch (error) {
