@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-mYldWKEZEN8s2rTtKkVrxEvccyesgf96L6KEYXySfQo='; style-src 'sha256-shYFKX4qMQJUcfPrx7NWfTHLajVLVOtNyrTnvD1W7QU='; img-src data:; connect-src 'none'; font-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; manifest-src 'none'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-qneSECpUy7WFVk1G2dIxzaetA0LigmV8+vdZOJN4eo0='; style-src 'sha256-shYFKX4qMQJUcfPrx7NWfTHLajVLVOtNyrTnvD1W7QU='; img-src data:; connect-src 'none'; font-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; manifest-src 'none'; form-action 'none'; base-uri 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" href="data:,">
@@ -2269,9 +2269,283 @@ async function cmdDelivery(opts, cwd, fs, nowMs) {
   return { code: ok ? 0 : 1, out };
 }
 
+// ---------- mission report packs (Lane 174) ----------
+// docs/research/mission-pack-v1.md. A folder: manifest.json (predator.mission-pack/v1, signed by an operator
+// under BLU4 contract v1 byte rules) and exactly the files it lists.
+
+const PACK = 'predator.mission-pack/v1';
+const PACK_FIELDS = ['schema', 'signer', 'signer_key_fingerprint', 'mission_id', 'mission_digest', 'task_id', 'files'];
+const PACK_FILES = ['approvals.json', 'cost.json', 'coverage.json', 'drivers.json', 'findings.json', 'mission.json',
+  'receipts.json', 'scope.json', 'summary.html', 'trust.json'];
+const PACK_ITEMS = { 'coverage.json': 'chains', 'findings.json': 'findings', 'receipts.json': 'receipts',
+  'approvals.json': 'approvals', 'drivers.json': 'drivers' };
+const PACK_MISSION = 'predator.mission/v1';
+const PACK_SCHEMAS = { 'coverage.json': 'predator.mission-coverage/v1', 'findings.json': 'predator.mission-pack.findings/v1',
+  'receipts.json': 'predator.mission-pack.receipts/v1', 'approvals.json': 'predator.mission-pack.approvals/v1',
+  'drivers.json': 'predator.mission-pack.drivers/v1', 'cost.json': 'predator.mission-pack.cost/v1',
+  'scope.json': 'predator.mission-pack.scope/v1' };
+const PACK_OUTCOMES = ['not_tried', 'tried_nothing', 'hypothesis', 'verified', 'not_applicable'];
+const PACK_PROOF = ['verified', 'supported', 'claimed'];
+const PACK_EVIDENCE = ['matched', 'missing', 'mismatch'];
+const PACK_FILE_LIMIT = 4194304;
+const PACK_PASS = "Verdict PASS (mission pack: the operator's signature, every file's digest, the mission record, " +
+  "each finding's proof and each approval verify)";
+
+// Lane 172's rule, as the pack states it: never rounded up.
+function packProof(evidence, receipt) {
+  if (evidence === 'matched' && receipt) return 'verified';
+  return evidence === 'matched' ? 'supported' : 'claimed';
+}
+
+function packBytes(fs, base, name) {
+  const path = joinPath(base, name);
+  if (!fs.isFile(path)) refuse(name + ' is listed in the signed manifest but missing from the folder');
+  const data = readBytes(fs, path, name);
+  if (data.length > PACK_FILE_LIMIT) refuse(name + ' is larger than 4194304 bytes');
+  return data;
+}
+
+function packJson(data, name) {
+  try {
+    return parseStrict(decodeUtf8(data));
+  } catch (error) {
+    if (error instanceof Refusal) refuse(name + ': ' + error.message);
+    throw error;
+  }
+}
+
+async function packOperatorEnvelope(data, trust, schema, name) {
+  const env = packJson(data, name);
+  if (!sameMembers(env, ['signatures', 'statement']) || !isObject(env.statement) || !isObject(env.signatures)) {
+    refuse(name + ' is not a signed envelope');
+  }
+  if (!sameBytes(data, utf8(canonicalJson(env)))) refuse(name + ' is not canonical JSON');
+  const s = env.statement;
+  if (s.schema !== schema) refuse(name + ' is not a ' + schema);
+  if (!sameMembers(env.signatures, [ED])) refuse(name + ': signatures must be exactly Ed25519');
+  let key;
+  try {
+    key = trusted(trust, s.signer, 'operator', s.signer_key_fingerprint);
+  } catch (error) {
+    if (error instanceof Refusal) refuse(name + ': ' + error.message);
+    throw error;
+  }
+  try {
+    await edCheck(key, schemaMessage(schema, s), env.signatures[ED]);
+  } catch (error) {
+    if (error instanceof Refusal) refuse(name + ": the operator's signature does not verify");
+    throw error;
+  }
+  return { s, key };
+}
+
+function packChanged(name, data, signed) {
+  let reason = name + ' differs from the signed manifest: it was changed after the operator signed the pack';
+  let doc;
+  try {
+    doc = parseStrict(decodeUtf8(data));
+  } catch (error) {
+    if (error instanceof Refusal) return reason;
+    throw error;
+  }
+  const member = PACK_ITEMS[name];
+  if (member && isObject(doc) && Array.isArray(doc[member])) {
+    const n = doc[member].length;
+    if (signed !== null && n !== signed) {
+      reason += ' (it holds ' + n + ' ' + member + ', the operator signed ' + signed + ': one was ' +
+        (n < signed ? 'removed' : 'added') + ')';
+    }
+  }
+  return reason;
+}
+
+function packCheckCoverage(cov, mission, signedMission) {
+  if (!isObject(cov) || cov.schema !== PACK_SCHEMAS['coverage.json']) refuse('coverage.json is not a predator.mission-coverage/v1');
+  if (cov.mission_id !== signedMission) {
+    refuse('coverage.json is the coverage of mission ' + quote(cov.mission_id ?? null) + ', not ' + quote(signedMission));
+  }
+  const selected = isObject(mission.what) ? mission.what.chain_ids : undefined;
+  if (!Array.isArray(cov.chains)) refuse('coverage.json has no chains list');
+  const seen = new Set();
+  for (const c of cov.chains) {
+    if (!isObject(c) || !isId(c.chain_id) || seen.has(c.chain_id)) refuse('coverage.json has a cell with no chain id or a repeated one');
+    seen.add(c.chain_id);
+    if (!PACK_OUTCOMES.includes(c.outcome)) refuse('coverage.json: chain ' + c.chain_id + ' has an unknown outcome');
+    if (c.outcome === 'not_applicable' && !isNonempty(c.reason)) {
+      refuse('coverage.json: chain ' + c.chain_id + ' does not apply but gives no reason');
+    }
+    if (Array.isArray(selected) && selected.length && !selected.includes(c.chain_id)) {
+      refuse('coverage.json: chain ' + c.chain_id + ' was not selected by the signed mission');
+    }
+  }
+  return cov.chains;
+}
+
+async function packCheckFindings(fin, recDoc, cells) {
+  if (!isObject(fin) || fin.schema !== PACK_SCHEMAS['findings.json'] || !Array.isArray(fin.findings)) {
+    refuse('findings.json is not a predator.mission-pack.findings/v1');
+  }
+  if (!isObject(recDoc) || recDoc.schema !== PACK_SCHEMAS['receipts.json'] || !Array.isArray(recDoc.receipts)) {
+    refuse('receipts.json is not a predator.mission-pack.receipts/v1');
+  }
+  const byId = new Map();
+  for (const f of fin.findings) {
+    if (!isObject(f) || !isId(f.finding_id) || byId.has(f.finding_id) || !isDigest(f.finding_digest)) {
+      refuse('findings.json has a finding with no id, a repeated id or no digest');
+    }
+    if (!PACK_EVIDENCE.includes(f.evidence) || !PACK_PROOF.includes(f.proof) || typeof f.receipt !== 'boolean') {
+      refuse('findings.json: finding ' + f.finding_id + ' has no evidence state, receipt flag or proof word');
+    }
+    byId.set(f.finding_id, f);
+  }
+  let key = null;
+  if (recDoc.receipts.length) {
+    if (typeof recDoc.range_key_pem !== 'string') refuse('receipts.json carries receipts but no range key');
+    key = await keyFromPem(recDoc.range_key_pem);
+    key.name = 'range key in receipts.json';
+  }
+  const good = new Set();
+  for (const item of recDoc.receipts) {
+    if (!sameMembers(item, ['finding_id', 'envelope']) || !byId.has(item.finding_id)) {
+      refuse('receipts.json has a receipt for a finding this pack does not list');
+    }
+    const fid = item.finding_id;
+    const r = await verifyReceiptBytes(utf8(canonicalJson(item.envelope)), { keys: [key] });
+    if (!r.ok) refuse('the receipt for finding ' + fid + ' does not verify: ' + r.reason);
+    const s = r.statement;
+    if (s.chain_id !== 'r4d-finding/' + fid || s.seq !== 0 || s.prev !== null ||
+        s.payload_digest !== byId.get(fid).finding_digest) {
+      refuse('the receipt for finding ' + fid + ' signs a different finding');
+    }
+    good.add(fid);
+  }
+  const counts = { verified: 0, supported: 0, claimed: 0 };
+  for (const fid of [...byId.keys()].sort(compareCodePoints)) {
+    const f = byId.get(fid);
+    const has = good.has(fid);
+    if (f.receipt !== has) {
+      refuse('finding ' + fid + (f.receipt ? ' says it has a signed receipt, but none in this pack verifies for it'
+        : ' has a verified receipt the finding does not mention'));
+    }
+    const want = packProof(f.evidence, has);
+    if (f.proof !== want) {
+      refuse('finding ' + fid + ' is marked ' + f.proof + ' but its receipt and evidence make it ' + want +
+        '; proof is never rounded up');
+    }
+    counts[f.proof] += 1;
+  }
+  for (const c of cells) {
+    if (c.outcome === 'verified' && (c.unverified_reason === null || c.unverified_reason === undefined) &&
+        ![...byId.values()].some(f => f.proof === 'verified' && f.chain_id === c.chain_id)) {
+      refuse('coverage.json says chain ' + c.chain_id + ' is verified, but no verified finding in this pack proves it');
+    }
+  }
+  return { counts, key };
+}
+
+async function packCheckApprovals(doc, trust) {
+  if (!isObject(doc) || doc.schema !== PACK_SCHEMAS['approvals.json'] || !Array.isArray(doc.approvals)) {
+    refuse('approvals.json is not a predator.mission-pack.approvals/v1');
+  }
+  const seen = new Set();
+  for (const a of doc.approvals) {
+    if (!isObject(a) || !isObject(a.envelope)) refuse('approvals.json has an approval with no signed record');
+    let r;
+    try {
+      r = await verifyBlu4Bytes(utf8(canonicalJson(a.envelope)), trust);
+    } catch (error) {
+      if (error instanceof Refusal) refuse('an approval in approvals.json does not verify: ' + error.message);
+      throw error;
+    }
+    const s = r.statement;
+    if (s.schema !== APPR) refuse('approvals.json holds a record that is not an operator approval');
+    if (seen.has(r.digest)) refuse('approvals.json lists the same approval twice');
+    seen.add(r.digest);
+    if (a.record_digest !== r.digest || a.card_id !== s.card_id || a.answer !== s.answer || a.signer !== s.signer ||
+        a.at_ms !== s.at_ms || a.kind !== s.kind || a.card_digest !== s.card_digest) {
+      refuse('approvals.json says something about approval ' + s.card_id + ' that its signed record does not');
+    }
+  }
+  const rules = Array.isArray(doc.standing_rules) ? doc.standing_rules : [];
+  return [doc.approvals.length, rules.length];
+}
+
+async function cmdMissionPack(opts, cwd, fs) {
+  const base = resolvePath(cwd, opts.positional[0]);
+  const entries = fs.list(base);
+  if (entries === null) refuse('not a folder: ' + opts.positional[0]);
+  const names = entries.map(e => e.name).sort(compareCodePoints);
+  if (!names.includes('manifest.json')) refuse('no manifest.json: this folder is not a mission pack');
+  let trust;
+  let basis;
+  if (opts.trust !== undefined) {
+    trust = await loadBlu4Trust(opts.trust, cwd, fs);
+    basis = 'operator keys in your ' + opts.trust;
+  } else {
+    trust = await loadBlu4Trust(joinPath(base, 'trust.json'), '', fs);
+    basis = "operator keys in the pack's own trust.json (pass --trust to rest the check on a key you hold)";
+  }
+  const manifest = packBytes(fs, base, 'manifest.json');
+  if (manifest.length > BLU4_LIMIT) refuse('manifest.json exceeds 32768 bytes');
+  const { s: m, key } = await packOperatorEnvelope(manifest, trust, PACK, 'manifest.json');
+  if (!sameMembers(m, PACK_FIELDS) || !isId(m.mission_id) || !isDigest(m.mission_digest) ||
+      !(m.task_id === null || isId(m.task_id)) || !Array.isArray(m.files)) {
+    refuse('manifest.json has unexpected or missing members');
+  }
+  const listed = new Map();
+  for (const f of m.files) {
+    if (!sameMembers(f, ['path', 'digest', 'items']) || typeof f.path !== 'string' || !isDigest(f.digest) ||
+        !(f.items === null || isTime(f.items))) {
+      refuse('manifest.json lists a file it does not describe');
+    }
+    listed.set(f.path, f);
+  }
+  const order = m.files.map(f => f.path);
+  if ([...listed.keys()].sort(compareCodePoints).join('\n') !== PACK_FILES.join('\n') || order.join('\n') !== PACK_FILES.join('\n')) {
+    refuse('manifest.json does not list exactly the files of a mission pack v1');
+  }
+  for (const name of names) {
+    if (name !== 'manifest.json' && !listed.has(name)) refuse(name + ' is in the folder but not in the signed manifest');
+  }
+  const data = {};
+  for (const name of PACK_FILES) {
+    data[name] = packBytes(fs, base, name);
+    if ('sha256:' + await sha256hex(data[name]) !== listed.get(name).digest) refuse(packChanged(name, data[name], listed.get(name).items));
+  }
+  if ('sha256:' + await sha256hex(data['mission.json']) !== m.mission_digest) refuse('the manifest names a different mission record');
+  const { s: mission } = await packOperatorEnvelope(data['mission.json'], trust, PACK_MISSION, 'mission.json');
+  if (mission.mission_id !== m.mission_id) {
+    refuse('mission.json is mission ' + quote(mission.mission_id ?? null) + ', the manifest says ' + quote(m.mission_id));
+  }
+  const docs = {};
+  for (const [name, schema] of Object.entries(PACK_SCHEMAS)) {
+    docs[name] = packJson(data[name], name);
+    if (!isObject(docs[name]) || docs[name].schema !== schema) refuse(name + ' is not a ' + schema);
+  }
+  const cells = packCheckCoverage(docs['coverage.json'], mission, m.mission_id);
+  const { counts, key: rangeKey } = await packCheckFindings(docs['findings.json'], docs['receipts.json'], cells);
+  const [nApprovals, nRules] = await packCheckApprovals(docs['approvals.json'], trust);
+  const where = isObject(mission.where) ? mission.where : {};
+  const against = where.kind === 'repo' ? String(where.repo) + ' at ' + String(where.commit) : 'owned guest ' + String(where.target);
+  const by = o => cells.filter(c => c.outcome === o).length;
+  const out = [
+    'Mission ' + m.mission_id + ' | ' + against,
+    'Signed by operator ' + m.signer + ' key ' + key.fingerprint,
+    'Files ' + PACK_FILES.length + ' of ' + PACK_FILES.length + ' match the signed manifest',
+    'Coverage ' + cells.length + ' chains | ' + PACK_OUTCOMES.map(o => o + ' ' + by(o)).join(', '),
+    'Findings ' + (counts.verified + counts.supported + counts.claimed) + ' | verified ' + counts.verified +
+      ', supported ' + counts.supported + ', claimed ' + counts.claimed,
+    'Approvals ' + nApprovals + ' signed answers verify | standing rules used ' + nRules,
+  ];
+  if (rangeKey !== null) out.push('Receipts checked under the range key in receipts.json ' + rangeKey.fingerprint);
+  out.push('Trust ' + basis);
+  out.push(PACK_PASS);
+  return { code: 0, out };
+}
+
 // ---------- argument parsing, as in the shells ----------
 
-const COMMANDS = ['receipt', 'chain', 'repo', 'blu4', 'blu4-incident', 'delivery'];
+const COMMANDS = ['receipt', 'chain', 'repo', 'blu4', 'blu4-incident', 'delivery', 'mission-pack'];
 const USAGE = [
   'predator-verify ' + CORE_VERSION + ' (browser page)',
   'Usage:',
@@ -2281,6 +2555,7 @@ const USAGE = [
   '  predator-verify blu4 <files...> --trust JSON   (BLU4 contract v1 objects, oldest first)',
   '  predator-verify blu4-incident <bundle> --trust JSON   (check one incident bundle and print its timeline)',
   '  predator-verify delivery <package> [arrival] [retest] --trust POLICY --trusted-key PEM [--at MS]   (ATL4S field check)',
+  '  predator-verify mission-pack <folder> [--trust JSON]   (one R4D mission report pack)',
 ];
 
 function usageError(message) {
@@ -2349,8 +2624,11 @@ async function run(argv, { fs, cwd = '' } = {}) {
       return usageError('delivery needs one package, at most an arrival receipt and a retest record, --trust and --trusted-key');
     }
   }
-  if (opts.trust !== undefined && c !== 'blu4' && c !== 'blu4-incident' && c !== 'delivery') {
-    return usageError('--trust applies to blu4, blu4-incident and delivery only');
+  if (opts.trust !== undefined && c !== 'blu4' && c !== 'blu4-incident' && c !== 'delivery' && c !== 'mission-pack') {
+    return usageError('--trust applies to blu4, blu4-incident, delivery and mission-pack only');
+  }
+  if (c === 'mission-pack' && (hasTrust || opts.legacy || opts.positional.length !== 1)) {
+    return usageError('mission-pack takes exactly one folder and at most --trust');
   }
   if (opts.at !== undefined && c !== 'delivery') return usageError('--at applies to delivery only');
   if (c === 'blu4-incident' && (hasTrust || opts.legacy || opts.staged)) {
@@ -2372,6 +2650,7 @@ async function run(argv, { fs, cwd = '' } = {}) {
     if (c === 'repo') return await cmdRepo(opts, cwd, fs);
     if (c === 'blu4-incident') return await cmdBlu4Incident(opts, cwd, fs);
     if (c === 'delivery') return await cmdDelivery(opts, cwd, fs, Date.now());
+    if (c === 'mission-pack') return await cmdMissionPack(opts, cwd, fs);
     return await cmdBlu4(opts, cwd, fs);
   } catch (error) {
     if (error instanceof Refusal) return { code: 1, out: ['Verdict FAIL (' + error.message + ')'] };
@@ -2379,7 +2658,7 @@ async function run(argv, { fs, cwd = '' } = {}) {
   }
 }
 
-const BUILD = {"commit":"9ab0b683aaa18febad6abb877649c6cae0105f80"};
+const BUILD = {"commit":"61526d9fbea124e0efedede90b4f55a2cf4426cb"};
 const DATA = {"vectors":{"refusals/arrival-wrong-package.json":"eyJjYXBhYmlsaXR5X3JldmlzaW9uIjoic2hhMjU2OjRiZGVhZmQ2MWU1MjI0MmNhMzBiYTFmMzRlMGViZjE3N2NlNWU5MWVmMTI1NzA1MDJiODgwYTQzNWU0YmYyMWIiLCJjaGVja2VkX2F0X21zIjoxNzk2MzQ2MDAwMDAwLCJjaGVja2VyIjoicHJlZGF0b3ItZmllbGQtY2hlY2sgMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCIsImtleV9maW5nZXJwcmludCI6InNoYTI1Njo1MDNkOGVlNDZkNTgxYzY0OTk2NjU2OWFlMDk1ZTI3MDQxZGU4MzMyMmU4ZTA0ODBlNTUzOWUwMGQyZDVkODc0IiwicGFja2FnZV9kaWdlc3QiOiJzaGEyNTY6ZDZmNDE3OTU1OWI1Yzk5YmQ4NjhkOGQyYzAyNGVjNTJiMmIzMDg0NDAyMzQ4OGQ5MWFjY2Y1YmZmNmZhZmI5YSIsInJlYXNvbiI6bnVsbCwic2NoZW1hIjoiYXRsYXMuZGVsaXZlcnktYXJyaXZhbC92MSIsInNpdGUiOiJzaXRlLWEiLCJ0cnVzdF9kaWdlc3QiOiJzaGEyNTY6ZjBiOTM4ZTFhYTU0NzEwNzViZWU3OTE1MzY4MWY0MjIwOTVkMDIwY2Y3NTU2MTQyOTQwNTU2ZmE5YWRhNGE5MSIsInZlcmRpY3QiOiJhY2NlcHRlZCJ9","refusals/expired-package.json":"eyJtYW5pZmVzdCI6eyJhdWRpZW5jZSI6InNpdGUtYSIsImNhcGFiaWxpdHlfaWQiOiJhdGxhcy5wYWNrYWdlLW1hbmlmZXN0LWludGVncml0eTozMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzIiwiY2FwYWJpbGl0eV9yZXZpc2lvbiI6InNoYTI1Njo0YmRlYWZkNjFlNTIyNDJjYTMwYmExZjM0ZTBlYmYxNzdjZTVlOTFlZjEyNTcwNTAyYjg4MGE0MzVlNGJmMjFiIiwiZXZpZGVuY2Vfa2luZCI6InN5bnRoZXRpYyIsImV4cGVjdGVkX2ZpbGVzIjp7Ik1BTklGRVNULmpzb24iOiJzaGEyNTY6OWM1MDhlZmVjYWY0ZWU4ZjdkZTZmMmU3ODNiNzdhM2QzZjkzM2UzODE5OTEwOWY2MTRiZDliMGRkYTM2ZjU3ZCIsInJlbGVhc2UudGFyIjoic2hhMjU2OjVhZDVlNTU5NmJmMDFiOGQ2YzNkZGQxOWQxYmU1NjZiZGU5NjRjOGRkMWQ5NjI3ODQ5N2VmYTg4YWZlYWNhY2QifSwiZXhwaXJlc19hdCI6MTc5MDAwMDAwMCwibWF4X2FyY2hpdmVfYnl0ZXMiOjEwNDg1NzYsIm9wZXJhdGlvbiI6InZlcmlmeS1yZWxlYXNlLXppcC1zaGEyNTYvdjEiLCJzY2hlbWEiOiJhdGxhcy5kZWxpdmVyeS92MSIsInNvdXJjZV92ZXJpZmllciI6InNoYTI1Njo3YTQ1YzlkNDQ0ZTNmNGYxYmE4ZjcxMTZmYjYwMTlmM2VkMjkwNTFkZjZkZDQ1NGI2OTYzN2Y1N2YxOGYxNjkwIiwidHJ1c3RfcmVjZWlwdCI6InNoYTI1Njo4MDk3N2Y4MDk3MzkxYTg5MWU2NTU1N2ZlNzI0YjE5Njc1ZTU5ODJjMjYwN2Q3NzZkYTYzYmViYjQ4YmVhNTMyIn0sInNpZ25hdHVyZSI6IjA2YjYyYTA0NDc0ZGQyMjE1YTk4YmU0MDc3OGI0NjVhMWIxN2Q1MDg5NzdlMjJlNjY0MGViOTRlNzc4ZDBkYWUwZjVhMDA4NDMzMzljMjZiNzI4Zjc5Zjk4ZGJkNjQxNzk0YTI1NTVkZTUxZDE5Yjg3ZmVkZjMzYjUzNWI2ZjBlIn0=","refusals/noncanonical.json":"ewogIm1hbmlmZXN0IjogewogICJzY2hlbWEiOiAiYXRsYXMuZGVsaXZlcnkvdjEiLAogICJvcGVyYXRpb24iOiAidmVyaWZ5LXJlbGVhc2UtemlwLXNoYTI1Ni92MSIsCiAgImF1ZGllbmNlIjogInNpdGUtYSIsCiAgImV2aWRlbmNlX2tpbmQiOiAic3ludGhldGljIiwKICAiY2FwYWJpbGl0eV9pZCI6ICJhdGxhcy5wYWNrYWdlLW1hbmlmZXN0LWludGVncml0eTozMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzIiwKICAiY2FwYWJpbGl0eV9yZXZpc2lvbiI6ICJzaGEyNTY6NGJkZWFmZDYxZTUyMjQyY2EzMGJhMWYzNGUwZWJmMTc3Y2U1ZTkxZWYxMjU3MDUwMmI4ODBhNDM1ZTRiZjIxYiIsCiAgInRydXN0X3JlY2VpcHQiOiAic2hhMjU2OjgwOTc3ZjgwOTczOTFhODkxZTY1NTU3ZmU3MjRiMTk2NzVlNTk4MmMyNjA3ZDc3NmRhNjNiZWJiNDhiZWE1MzIiLAogICJzb3VyY2VfdmVyaWZpZXIiOiAic2hhMjU2OjdhNDVjOWQ0NDRlM2Y0ZjFiYThmNzExNmZiNjAxOWYzZWQyOTA1MWRmNmRkNDU0YjY5NjM3ZjU3ZjE4ZjE2OTAiLAogICJleHBlY3RlZF9maWxlcyI6IHsKICAgIk1BTklGRVNULmpzb24iOiAic2hhMjU2OjljNTA4ZWZlY2FmNGVlOGY3ZGU2ZjJlNzgzYjc3YTNkM2Y5MzNlMzgxOTkxMDlmNjE0YmQ5YjBkZGEzNmY1N2QiLAogICAicmVsZWFzZS50YXIiOiAic2hhMjU2OjVhZDVlNTU5NmJmMDFiOGQ2YzNkZGQxOWQxYmU1NjZiZGU5NjRjOGRkMWQ5NjI3ODQ5N2VmYTg4YWZlYWNhY2QiCiAgfSwKICAiZXhwaXJlc19hdCI6IDE4MzAyOTc2MDAsCiAgIm1heF9hcmNoaXZlX2J5dGVzIjogMTA0ODU3NgogfSwKICJzaWduYXR1cmUiOiAiMzZiMzZjYzU1NWE5YTg5MGU1ZmQ3NTYyMWQ1MmRhMjMyZTgwNDc3ZmUyZmZiYzg3YmNlOWIzYzlmYjkwYTJhNWU2N2VjZTFmNDI3ODQ3NjM1ZGE0NjY5N2E1MmMyOTAyNGZlODVhYjU1ZTVhOGVmMGYzZjdhY2IyNjQ3OGViMDkiCn0=","refusals/other-key.json":"eyJtYW5pZmVzdCI6eyJhdWRpZW5jZSI6InNpdGUtYSIsImNhcGFiaWxpdHlfaWQiOiJhdGxhcy5wYWNrYWdlLW1hbmlmZXN0LWludGVncml0eTozMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzIiwiY2FwYWJpbGl0eV9yZXZpc2lvbiI6InNoYTI1Njo0YmRlYWZkNjFlNTIyNDJjYTMwYmExZjM0ZTBlYmYxNzdjZTVlOTFlZjEyNTcwNTAyYjg4MGE0MzVlNGJmMjFiIiwiZXZpZGVuY2Vfa2luZCI6InN5bnRoZXRpYyIsImV4cGVjdGVkX2ZpbGVzIjp7Ik1BTklGRVNULmpzb24iOiJzaGEyNTY6OWM1MDhlZmVjYWY0ZWU4ZjdkZTZmMmU3ODNiNzdhM2QzZjkzM2UzODE5OTEwOWY2MTRiZDliMGRkYTM2ZjU3ZCIsInJlbGVhc2UudGFyIjoic2hhMjU2OjVhZDVlNTU5NmJmMDFiOGQ2YzNkZGQxOWQxYmU1NjZiZGU5NjRjOGRkMWQ5NjI3ODQ5N2VmYTg4YWZlYWNhY2QifSwiZXhwaXJlc19hdCI6MTgzMDI5NzYwMCwibWF4X2FyY2hpdmVfYnl0ZXMiOjEwNDg1NzYsIm9wZXJhdGlvbiI6InZlcmlmeS1yZWxlYXNlLXppcC1zaGEyNTYvdjEiLCJzY2hlbWEiOiJhdGxhcy5kZWxpdmVyeS92MSIsInNvdXJjZV92ZXJpZmllciI6InNoYTI1Njo3YTQ1YzlkNDQ0ZTNmNGYxYmE4ZjcxMTZmYjYwMTlmM2VkMjkwNTFkZjZkZDQ1NGI2OTYzN2Y1N2YxOGYxNjkwIiwidHJ1c3RfcmVjZWlwdCI6InNoYTI1Njo4MDk3N2Y4MDk3MzkxYTg5MWU2NTU1N2ZlNzI0YjE5Njc1ZTU5ODJjMjYwN2Q3NzZkYTYzYmViYjQ4YmVhNTMyIn0sInNpZ25hdHVyZSI6IjA3MDZiZGYzYzUxODdiYjVhYTMzZjgzZTU5YWFhZWQ5OWNmM2M0ODEyYmUyN2Y5YzBlYjcxZDRkYmI3M2YzMzdlZjM4NmI5OGU2OTg2NDBkZDQ2NGEwY2QwOTg1OTdkNTI4MzZmMjBkZWExNTA2NzAyMjM1ZGZiYTBlYTI0NTBmIn0=","refusals/other-site.json":"eyJtYW5pZmVzdCI6eyJhdWRpZW5jZSI6InNpdGUtYiIsImNhcGFiaWxpdHlfaWQiOiJhdGxhcy5wYWNrYWdlLW1hbmlmZXN0LWludGVncml0eTozMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzIiwiY2FwYWJpbGl0eV9yZXZpc2lvbiI6InNoYTI1Njo0YmRlYWZkNjFlNTIyNDJjYTMwYmExZjM0ZTBlYmYxNzdjZTVlOTFlZjEyNTcwNTAyYjg4MGE0MzVlNGJmMjFiIiwiZXZpZGVuY2Vfa2luZCI6InN5bnRoZXRpYyIsImV4cGVjdGVkX2ZpbGVzIjp7Ik1BTklGRVNULmpzb24iOiJzaGEyNTY6OWM1MDhlZmVjYWY0ZWU4ZjdkZTZmMmU3ODNiNzdhM2QzZjkzM2UzODE5OTEwOWY2MTRiZDliMGRkYTM2ZjU3ZCIsInJlbGVhc2UudGFyIjoic2hhMjU2OjVhZDVlNTU5NmJmMDFiOGQ2YzNkZGQxOWQxYmU1NjZiZGU5NjRjOGRkMWQ5NjI3ODQ5N2VmYTg4YWZlYWNhY2QifSwiZXhwaXJlc19hdCI6MTgzMDI5NzYwMCwibWF4X2FyY2hpdmVfYnl0ZXMiOjEwNDg1NzYsIm9wZXJhdGlvbiI6InZlcmlmeS1yZWxlYXNlLXppcC1zaGEyNTYvdjEiLCJzY2hlbWEiOiJhdGxhcy5kZWxpdmVyeS92MSIsInNvdXJjZV92ZXJpZmllciI6InNoYTI1Njo3YTQ1YzlkNDQ0ZTNmNGYxYmE4ZjcxMTZmYjYwMTlmM2VkMjkwNTFkZjZkZDQ1NGI2OTYzN2Y1N2YxOGYxNjkwIiwidHJ1c3RfcmVjZWlwdCI6InNoYTI1Njo4MDk3N2Y4MDk3MzkxYTg5MWU2NTU1N2ZlNzI0YjE5Njc1ZTU5ODJjMjYwN2Q3NzZkYTYzYmViYjQ4YmVhNTMyIn0sInNpZ25hdHVyZSI6IjRkY2E2ODEzZmZhMjZlNDEwMTQ4ZGRhNTkyM2ViOGU3ZWFkMDM5MDZlYjlkNjU3ODcwOTRkMjE0ZDBiYjI5ZDM5OGJhYWNmMTdjZGE4Yzc1Y2Y5MjJhYThkZjFhMTZmNTZiYWJkZGNmZWY5NjU3ZmJiNjYzMjdiOGIyOTU0OTA5In0=","refusals/result-status-forged.json":"eyJjYXBhYmlsaXR5X3JldmlzaW9uIjoic2hhMjU2OjRiZGVhZmQ2MWU1MjI0MmNhMzBiYTFmMzRlMGViZjE3N2NlNWU5MWVmMTI1NzA1MDJiODgwYTQzNWU0YmYyMWIiLCJjb21wYXJpc29ucyI6W3siZXhwZWN0ZWQiOiJzaGEyNTY6OWM1MDhlZmVjYWY0ZWU4ZjdkZTZmMmU3ODNiNzdhM2QzZjkzM2UzODE5OTEwOWY2MTRiZDliMGRkYTM2ZjU3ZCIsImZpbGUiOiJNQU5JRkVTVC5qc29uIiwibWF0Y2hlcyI6dHJ1ZSwib2JzZXJ2ZWQiOiJzaGEyNTY6OWM1MDhlZmVjYWY0ZWU4ZjdkZTZmMmU3ODNiNzdhM2QzZjkzM2UzODE5OTEwOWY2MTRiZDliMGRkYTM2ZjU3ZCJ9LHsiZXhwZWN0ZWQiOiJzaGEyNTY6NWFkNWU1NTk2YmYwMWI4ZDZjM2RkZDE5ZDFiZTU2NmJkZTk2NGM4ZGQxZDk2Mjc4NDk3ZWZhODhhZmVhY2FjZCIsImZpbGUiOiJyZWxlYXNlLnRhciIsIm1hdGNoZXMiOnRydWUsIm9ic2VydmVkIjoic2hhMjU2OjVhZDVlNTU5NmJmMDFiOGQ2YzNkZGQxOWQxYmU1NjZiZGU5NjRjOGRkMWQ5NjI3ODQ5N2VmYTg4YWZlYWNhY2QifV0sIm9wZXJhdGlvbiI6InZlcmlmeS1yZWxlYXNlLXppcC1zaGEyNTYvdjEiLCJwbGFuIjp7ImZpbGVfc2l6ZXMiOnsiTUFOSUZFU1QuanNvbiI6NTEyLCJyZWxlYXNlLnRhciI6NDA5NjB9LCJvcGVyYXRpb24iOiJ2ZXJpZnktcmVsZWFzZS16aXAtc2hhMjU2L3YxIiwicGFja2FnZV9kaWdlc3QiOiJzaGEyNTY6NTU5NzVkNmU3MjI5ODhkYmI0NjNjYTE0OGNlZjVlMWFiM2FkYzUyNTYxYjczMDc1ODAzNjllYmFiMmJkZDkzNiIsInBsYW5fZGlnZXN0Ijoic2hhMjU2OjJjZmQ0ZmZkNWZkMWQ2M2E2ZDI3N2M2Y2Q1M2Q4YjY4OWYzMDlkN2Y4YTk3MTI0ZDQ1ZGViMjZhYjJkNDFhMGIiLCJwb2xpY3lfZGlnZXN0Ijoic2hhMjU2OmYwYjkzOGUxYWE1NDcxMDc1YmVlNzkxNTM2ODFmNDIyMDk1ZDAyMGNmNzU1NjE0Mjk0MDU1NmZhOWFkYTRhOTEiLCJzY2hlbWEiOiJhdGxhcy5kZWxpdmVyeS1wbGFuL3YxIiwidGFyZ2V0X2RpZ2VzdCI6InNoYTI1NjpjYzllMzgyMmU3YmM3NjRkMTUzZDk2Y2FjZTQ2MjBiNTY1NGUxY2NlNTY4ZjMxYjcyZWVjMjUzMWE1YzY3NWFkIn0sInJlc3VsdF9kaWdlc3QiOiJzaGEyNTY6ZmE5ZWJhZDE4Y2YwZTY4OGNmYmJlNTgwYjE4MzA0OTA5Yzg0N2E3YjliMjY5MDMyNGE3MzBiZDE1ZGM4YjlkZSIsInNjaGVtYSI6ImF0bGFzLmRlbGl2ZXJ5LXJlc3VsdC92MSIsInN0YXR1cyI6Ik1JU01BVENIIn0K","refusals/tampered.json":"eyJtYW5pZmVzdCI6eyJhdWRpZW5jZSI6InNpdGUtYSIsImNhcGFiaWxpdHlfaWQiOiJhdGxhcy5wYWNrYWdlLW1hbmlmZXN0LWludGVncml0eTozMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzIiwiY2FwYWJpbGl0eV9yZXZpc2lvbiI6InNoYTI1Njo0YmRlYWZkNjFlNTIyNDJjYTMwYmExZjM0ZTBlYmYxNzdjZTVlOTFlZjEyNTcwNTAyYjg4MGE0MzVlNGJmMjFiIiwiZXZpZGVuY2Vfa2luZCI6InN5bnRoZXRpYyIsImV4cGVjdGVkX2ZpbGVzIjp7Ik1BTklGRVNULmpzb24iOiJzaGEyNTY6OWM1MDhlZmVjYWY0ZWU4ZjdkZTZmMmU3ODNiNzdhM2QzZjkzM2UzODE5OTEwOWY2MTRiZDliMGRkYTM2ZjU3ZCIsInJlbGVhc2UudGFyIjoic2hhMjU2OmNjNzQzMzE3MjE2ZmVjOWFkMTNkNjc1NTQzZjVlZjliMzU4NmJiYzBlZjUxODJlODE1NzYyODFhMTQzZmQ5NDgifSwiZXhwaXJlc19hdCI6MTgzMDI5NzYwMCwibWF4X2FyY2hpdmVfYnl0ZXMiOjEwNDg1NzYsIm9wZXJhdGlvbiI6InZlcmlmeS1yZWxlYXNlLXppcC1zaGEyNTYvdjEiLCJzY2hlbWEiOiJhdGxhcy5kZWxpdmVyeS92MSIsInNvdXJjZV92ZXJpZmllciI6InNoYTI1Njo3YTQ1YzlkNDQ0ZTNmNGYxYmE4ZjcxMTZmYjYwMTlmM2VkMjkwNTFkZjZkZDQ1NGI2OTYzN2Y1N2YxOGYxNjkwIiwidHJ1c3RfcmVjZWlwdCI6InNoYTI1Njo4MDk3N2Y4MDk3MzkxYTg5MWU2NTU1N2ZlNzI0YjE5Njc1ZTU5ODJjMjYwN2Q3NzZkYTYzYmViYjQ4YmVhNTMyIn0sInNpZ25hdHVyZSI6IjM2YjM2Y2M1NTVhOWE4OTBlNWZkNzU2MjFkNTJkYTIzMmU4MDQ3N2ZlMmZmYmM4N2JjZTliM2M5ZmI5MGEyYTVlNjdlY2UxZjQyNzg0NzYzNWRhNDY2OTdhNTJjMjkwMjRmZTg1YWI1NWU1YThlZjBmM2Y3YWNiMjY0NzhlYjA5In0=","refusals/unknown-member.json":"eyJtYW5pZmVzdCI6eyJhdWRpZW5jZSI6InNpdGUtYSIsImNhcGFiaWxpdHlfaWQiOiJhdGxhcy5wYWNrYWdlLW1hbmlmZXN0LWludGVncml0eTozMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzIiwiY2FwYWJpbGl0eV9yZXZpc2lvbiI6InNoYTI1Njo0YmRlYWZkNjFlNTIyNDJjYTMwYmExZjM0ZTBlYmYxNzdjZTVlOTFlZjEyNTcwNTAyYjg4MGE0MzVlNGJmMjFiIiwiZXZpZGVuY2Vfa2luZCI6InN5bnRoZXRpYyIsImV4cGVjdGVkX2ZpbGVzIjp7Ik1BTklGRVNULmpzb24iOiJzaGEyNTY6OWM1MDhlZmVjYWY0ZWU4ZjdkZTZmMmU3ODNiNzdhM2QzZjkzM2UzODE5OTEwOWY2MTRiZDliMGRkYTM2ZjU3ZCIsInJlbGVhc2UudGFyIjoic2hhMjU2OjVhZDVlNTU5NmJmMDFiOGQ2YzNkZGQxOWQxYmU1NjZiZGU5NjRjOGRkMWQ5NjI3ODQ5N2VmYTg4YWZlYWNhY2QifSwiZXhwaXJlc19hdCI6MTgzMDI5NzYwMCwibWF4X2FyY2hpdmVfYnl0ZXMiOjEwNDg1NzYsIm9wZXJhdGlvbiI6InZlcmlmeS1yZWxlYXNlLXppcC1zaGEyNTYvdjEiLCJzY2hlbWEiOiJhdGxhcy5kZWxpdmVyeS92MSIsInNvdXJjZV92ZXJpZmllciI6InNoYTI1Njo3YTQ1YzlkNDQ0ZTNmNGYxYmE4ZjcxMTZmYjYwMTlmM2VkMjkwNTFkZjZkZDQ1NGI2OTYzN2Y1N2YxOGYxNjkwIiwidHJ1c3RfcmVjZWlwdCI6InNoYTI1Njo4MDk3N2Y4MDk3MzkxYTg5MWU2NTU1N2ZlNzI0YjE5Njc1ZTU5ODJjMjYwN2Q3NzZkYTYzYmViYjQ4YmVhNTMyIn0sIm5vdGUiOiJ4Iiwic2lnbmF0dXJlIjoiMzZiMzZjYzU1NWE5YTg5MGU1ZmQ3NTYyMWQ1MmRhMjMyZTgwNDc3ZmUyZmZiYzg3YmNlOWIzYzlmYjkwYTJhNWU2N2VjZTFmNDI3ODQ3NjM1ZGE0NjY5N2E1MmMyOTAyNGZlODVhYjU1ZTVhOGVmMGYzZjdhY2IyNjQ3OGViMDkifQ==","trust/atlas.pub":"LS0tLS1CRUdJTiBQVUJMSUMgS0VZLS0tLS0KTUNvd0JRWURLMlZ3QXlFQTBFcXlNblFydEtzNkUyaTlSaFhrNXRBaVNyY2FBV3V2aFNDak1zbDNoemM9Ci0tLS0tRU5EIFBVQkxJQyBLRVktLS0tLQo=","trust/other.pub":"LS0tLS1CRUdJTiBQVUJMSUMgS0VZLS0tLS0KTUNvd0JRWURLMlZ3QXlFQW9KcWw5SHBuV1lBditWWDQzQzBxRktYSm5TTytsL2hrRW4vNU9EUlZwUEE9Ci0tLS0tRU5EIFBVQkxJQyBLRVktLS0tLQo=","trust/policy-expired.json":"eyJhdWRpZW5jZSI6InNpdGUtYSIsImV2aWRlbmNlX2tpbmQiOiJzeW50aGV0aWMiLCJleHBpcmVzX2F0IjoxNzkwMDAwMDAwLCJtYXhfYXJjaGl2ZV9ieXRlcyI6MTA0ODU3NiwicmV2b2tlZF9yZXZpc2lvbnMiOltdLCJzY2hlbWEiOiJhdGxhcy5kZWxpdmVyeS1sb2NhbC1wb2xpY3kvdjEifQ==","trust/policy-historical.json":"eyJhdWRpZW5jZSI6InNpdGUtYSIsImV2aWRlbmNlX2tpbmQiOiJoaXN0b3JpY2FsIiwiZXhwaXJlc19hdCI6MTgzMDI5NzYwMCwibWF4X2FyY2hpdmVfYnl0ZXMiOjEwNDg1NzYsInJldm9rZWRfcmV2aXNpb25zIjpbXSwic2NoZW1hIjoiYXRsYXMuZGVsaXZlcnktbG9jYWwtcG9saWN5L3YxIn0=","trust/policy-revoked.json":"eyJhdWRpZW5jZSI6InNpdGUtYSIsImV2aWRlbmNlX2tpbmQiOiJzeW50aGV0aWMiLCJleHBpcmVzX2F0IjoxODMwMjk3NjAwLCJtYXhfYXJjaGl2ZV9ieXRlcyI6MTA0ODU3NiwicmV2b2tlZF9yZXZpc2lvbnMiOlsic2hhMjU2OjRiZGVhZmQ2MWU1MjI0MmNhMzBiYTFmMzRlMGViZjE3N2NlNWU5MWVmMTI1NzA1MDJiODgwYTQzNWU0YmYyMWIiXSwic2NoZW1hIjoiYXRsYXMuZGVsaXZlcnktbG9jYWwtcG9saWN5L3YxIn0=","trust/policy-site-b.json":"eyJhdWRpZW5jZSI6InNpdGUtYiIsImV2aWRlbmNlX2tpbmQiOiJzeW50aGV0aWMiLCJleHBpcmVzX2F0IjoxODMwMjk3NjAwLCJtYXhfYXJjaGl2ZV9ieXRlcyI6MTA0ODU3NiwicmV2b2tlZF9yZXZpc2lvbnMiOltdLCJzY2hlbWEiOiJhdGxhcy5kZWxpdmVyeS1sb2NhbC1wb2xpY3kvdjEifQ==","trust/policy.json":"eyJhdWRpZW5jZSI6InNpdGUtYSIsImV2aWRlbmNlX2tpbmQiOiJzeW50aGV0aWMiLCJleHBpcmVzX2F0IjoxODMwMjk3NjAwLCJtYXhfYXJjaGl2ZV9ieXRlcyI6MTA0ODU3NiwicmV2b2tlZF9yZXZpc2lvbnMiOltdLCJzY2hlbWEiOiJhdGxhcy5kZWxpdmVyeS1sb2NhbC1wb2xpY3kvdjEifQ==","valid/arrival-accepted.json":"eyJjYXBhYmlsaXR5X3JldmlzaW9uIjoic2hhMjU2OjRiZGVhZmQ2MWU1MjI0MmNhMzBiYTFmMzRlMGViZjE3N2NlNWU5MWVmMTI1NzA1MDJiODgwYTQzNWU0YmYyMWIiLCJjaGVja2VkX2F0X21zIjoxNzk2MzQ2MDAwMDAwLCJjaGVja2VyIjoicHJlZGF0b3ItZmllbGQtY2hlY2sgMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCIsImtleV9maW5nZXJwcmludCI6InNoYTI1Njo1MDNkOGVlNDZkNTgxYzY0OTk2NjU2OWFlMDk1ZTI3MDQxZGU4MzMyMmU4ZTA0ODBlNTUzOWUwMGQyZDVkODc0IiwicGFja2FnZV9kaWdlc3QiOiJzaGEyNTY6NTU5NzVkNmU3MjI5ODhkYmI0NjNjYTE0OGNlZjVlMWFiM2FkYzUyNTYxYjczMDc1ODAzNjllYmFiMmJkZDkzNiIsInJlYXNvbiI6bnVsbCwic2NoZW1hIjoiYXRsYXMuZGVsaXZlcnktYXJyaXZhbC92MSIsInNpdGUiOiJzaXRlLWEiLCJ0cnVzdF9kaWdlc3QiOiJzaGEyNTY6ZjBiOTM4ZTFhYTU0NzEwNzViZWU3OTE1MzY4MWY0MjIwOTVkMDIwY2Y3NTU2MTQyOTQwNTU2ZmE5YWRhNGE5MSIsInZlcmRpY3QiOiJhY2NlcHRlZCJ9","valid/arrival-refused.json":"eyJjYXBhYmlsaXR5X3JldmlzaW9uIjoic2hhMjU2OjRiZGVhZmQ2MWU1MjI0MmNhMzBiYTFmMzRlMGViZjE3N2NlNWU5MWVmMTI1NzA1MDJiODgwYTQzNWU0YmYyMWIiLCJjaGVja2VkX2F0X21zIjoxNzk2MzQ2MDAwMDAwLCJjaGVja2VyIjoicHJlZGF0b3ItZmllbGQtY2hlY2sgMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCIsImtleV9maW5nZXJwcmludCI6InNoYTI1Njo1MDNkOGVlNDZkNTgxYzY0OTk2NjU2OWFlMDk1ZTI3MDQxZGU4MzMyMmU4ZTA0ODBlNTUzOWUwMGQyZDVkODc0IiwicGFja2FnZV9kaWdlc3QiOiJzaGEyNTY6OTRlY2U3YzFkMzVmMWY1ZTMzNzc3YTBmYjkyYWM0MTgyYzU1NjgxYTNmOGNiMWZkOGQ1OTJmM2ViMjkwNjU4OCIsInJlYXNvbiI6InRoZSBwYWNrYWdlIHNpZ25hdHVyZSBkb2VzIG5vdCB2ZXJpZnkgdW5kZXIgdGhlIHRydXN0ZWQga2V5Iiwic2NoZW1hIjoiYXRsYXMuZGVsaXZlcnktYXJyaXZhbC92MSIsInNpdGUiOiJzaXRlLWEiLCJ0cnVzdF9kaWdlc3QiOiJzaGEyNTY6ZjBiOTM4ZTFhYTU0NzEwNzViZWU3OTE1MzY4MWY0MjIwOTVkMDIwY2Y3NTU2MTQyOTQwNTU2ZmE5YWRhNGE5MSIsInZlcmRpY3QiOiJyZWZ1c2VkIn0=","valid/package.json":"eyJtYW5pZmVzdCI6eyJhdWRpZW5jZSI6InNpdGUtYSIsImNhcGFiaWxpdHlfaWQiOiJhdGxhcy5wYWNrYWdlLW1hbmlmZXN0LWludGVncml0eTozMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzIiwiY2FwYWJpbGl0eV9yZXZpc2lvbiI6InNoYTI1Njo0YmRlYWZkNjFlNTIyNDJjYTMwYmExZjM0ZTBlYmYxNzdjZTVlOTFlZjEyNTcwNTAyYjg4MGE0MzVlNGJmMjFiIiwiZXZpZGVuY2Vfa2luZCI6InN5bnRoZXRpYyIsImV4cGVjdGVkX2ZpbGVzIjp7Ik1BTklGRVNULmpzb24iOiJzaGEyNTY6OWM1MDhlZmVjYWY0ZWU4ZjdkZTZmMmU3ODNiNzdhM2QzZjkzM2UzODE5OTEwOWY2MTRiZDliMGRkYTM2ZjU3ZCIsInJlbGVhc2UudGFyIjoic2hhMjU2OjVhZDVlNTU5NmJmMDFiOGQ2YzNkZGQxOWQxYmU1NjZiZGU5NjRjOGRkMWQ5NjI3ODQ5N2VmYTg4YWZlYWNhY2QifSwiZXhwaXJlc19hdCI6MTgzMDI5NzYwMCwibWF4X2FyY2hpdmVfYnl0ZXMiOjEwNDg1NzYsIm9wZXJhdGlvbiI6InZlcmlmeS1yZWxlYXNlLXppcC1zaGEyNTYvdjEiLCJzY2hlbWEiOiJhdGxhcy5kZWxpdmVyeS92MSIsInNvdXJjZV92ZXJpZmllciI6InNoYTI1Njo3YTQ1YzlkNDQ0ZTNmNGYxYmE4ZjcxMTZmYjYwMTlmM2VkMjkwNTFkZjZkZDQ1NGI2OTYzN2Y1N2YxOGYxNjkwIiwidHJ1c3RfcmVjZWlwdCI6InNoYTI1Njo4MDk3N2Y4MDk3MzkxYTg5MWU2NTU1N2ZlNzI0YjE5Njc1ZTU5ODJjMjYwN2Q3NzZkYTYzYmViYjQ4YmVhNTMyIn0sInNpZ25hdHVyZSI6IjM2YjM2Y2M1NTVhOWE4OTBlNWZkNzU2MjFkNTJkYTIzMmU4MDQ3N2ZlMmZmYmM4N2JjZTliM2M5ZmI5MGEyYTVlNjdlY2UxZjQyNzg0NzYzNWRhNDY2OTdhNTJjMjkwMjRmZTg1YWI1NWU1YThlZjBmM2Y3YWNiMjY0NzhlYjA5In0=","valid/result-match.json":"eyJjYXBhYmlsaXR5X3JldmlzaW9uIjoic2hhMjU2OjRiZGVhZmQ2MWU1MjI0MmNhMzBiYTFmMzRlMGViZjE3N2NlNWU5MWVmMTI1NzA1MDJiODgwYTQzNWU0YmYyMWIiLCJjb21wYXJpc29ucyI6W3siZXhwZWN0ZWQiOiJzaGEyNTY6OWM1MDhlZmVjYWY0ZWU4ZjdkZTZmMmU3ODNiNzdhM2QzZjkzM2UzODE5OTEwOWY2MTRiZDliMGRkYTM2ZjU3ZCIsImZpbGUiOiJNQU5JRkVTVC5qc29uIiwibWF0Y2hlcyI6dHJ1ZSwib2JzZXJ2ZWQiOiJzaGEyNTY6OWM1MDhlZmVjYWY0ZWU4ZjdkZTZmMmU3ODNiNzdhM2QzZjkzM2UzODE5OTEwOWY2MTRiZDliMGRkYTM2ZjU3ZCJ9LHsiZXhwZWN0ZWQiOiJzaGEyNTY6NWFkNWU1NTk2YmYwMWI4ZDZjM2RkZDE5ZDFiZTU2NmJkZTk2NGM4ZGQxZDk2Mjc4NDk3ZWZhODhhZmVhY2FjZCIsImZpbGUiOiJyZWxlYXNlLnRhciIsIm1hdGNoZXMiOnRydWUsIm9ic2VydmVkIjoic2hhMjU2OjVhZDVlNTU5NmJmMDFiOGQ2YzNkZGQxOWQxYmU1NjZiZGU5NjRjOGRkMWQ5NjI3ODQ5N2VmYTg4YWZlYWNhY2QifV0sIm9wZXJhdGlvbiI6InZlcmlmeS1yZWxlYXNlLXppcC1zaGEyNTYvdjEiLCJwbGFuIjp7ImZpbGVfc2l6ZXMiOnsiTUFOSUZFU1QuanNvbiI6NTEyLCJyZWxlYXNlLnRhciI6NDA5NjB9LCJvcGVyYXRpb24iOiJ2ZXJpZnktcmVsZWFzZS16aXAtc2hhMjU2L3YxIiwicGFja2FnZV9kaWdlc3QiOiJzaGEyNTY6NTU5NzVkNmU3MjI5ODhkYmI0NjNjYTE0OGNlZjVlMWFiM2FkYzUyNTYxYjczMDc1ODAzNjllYmFiMmJkZDkzNiIsInBsYW5fZGlnZXN0Ijoic2hhMjU2OjJjZmQ0ZmZkNWZkMWQ2M2E2ZDI3N2M2Y2Q1M2Q4YjY4OWYzMDlkN2Y4YTk3MTI0ZDQ1ZGViMjZhYjJkNDFhMGIiLCJwb2xpY3lfZGlnZXN0Ijoic2hhMjU2OmYwYjkzOGUxYWE1NDcxMDc1YmVlNzkxNTM2ODFmNDIyMDk1ZDAyMGNmNzU1NjE0Mjk0MDU1NmZhOWFkYTRhOTEiLCJzY2hlbWEiOiJhdGxhcy5kZWxpdmVyeS1wbGFuL3YxIiwidGFyZ2V0X2RpZ2VzdCI6InNoYTI1NjpjYzllMzgyMmU3YmM3NjRkMTUzZDk2Y2FjZTQ2MjBiNTY1NGUxY2NlNTY4ZjMxYjcyZWVjMjUzMWE1YzY3NWFkIn0sInJlc3VsdF9kaWdlc3QiOiJzaGEyNTY6ZmE5ZWJhZDE4Y2YwZTY4OGNmYmJlNTgwYjE4MzA0OTA5Yzg0N2E3YjliMjY5MDMyNGE3MzBiZDE1ZGM4YjlkZSIsInNjaGVtYSI6ImF0bGFzLmRlbGl2ZXJ5LXJlc3VsdC92MSIsInN0YXR1cyI6Ik1BVENIIn0K","valid/result-mismatch.json":"eyJjYXBhYmlsaXR5X3JldmlzaW9uIjoic2hhMjU2OjRiZGVhZmQ2MWU1MjI0MmNhMzBiYTFmMzRlMGViZjE3N2NlNWU5MWVmMTI1NzA1MDJiODgwYTQzNWU0YmYyMWIiLCJjb21wYXJpc29ucyI6W3siZXhwZWN0ZWQiOiJzaGEyNTY6OWM1MDhlZmVjYWY0ZWU4ZjdkZTZmMmU3ODNiNzdhM2QzZjkzM2UzODE5OTEwOWY2MTRiZDliMGRkYTM2ZjU3ZCIsImZpbGUiOiJNQU5JRkVTVC5qc29uIiwibWF0Y2hlcyI6dHJ1ZSwib2JzZXJ2ZWQiOiJzaGEyNTY6OWM1MDhlZmVjYWY0ZWU4ZjdkZTZmMmU3ODNiNzdhM2QzZjkzM2UzODE5OTEwOWY2MTRiZDliMGRkYTM2ZjU3ZCJ9LHsiZXhwZWN0ZWQiOiJzaGEyNTY6NWFkNWU1NTk2YmYwMWI4ZDZjM2RkZDE5ZDFiZTU2NmJkZTk2NGM4ZGQxZDk2Mjc4NDk3ZWZhODhhZmVhY2FjZCIsImZpbGUiOiJyZWxlYXNlLnRhciIsIm1hdGNoZXMiOmZhbHNlLCJvYnNlcnZlZCI6InNoYTI1NjowZjk0OTMxYjNjYzRlOGJiMWM5ZjM0N2ZkNjU3ODFkZmFhZTcxYjEzOTExYzExMzI4YTc5NzdhZDg0YzQ3N2UxIn1dLCJvcGVyYXRpb24iOiJ2ZXJpZnktcmVsZWFzZS16aXAtc2hhMjU2L3YxIiwicGxhbiI6eyJmaWxlX3NpemVzIjp7Ik1BTklGRVNULmpzb24iOjUxMiwicmVsZWFzZS50YXIiOjQwOTYwfSwib3BlcmF0aW9uIjoidmVyaWZ5LXJlbGVhc2UtemlwLXNoYTI1Ni92MSIsInBhY2thZ2VfZGlnZXN0Ijoic2hhMjU2OjU1OTc1ZDZlNzIyOTg4ZGJiNDYzY2ExNDhjZWY1ZTFhYjNhZGM1MjU2MWI3MzA3NTgwMzY5ZWJhYjJiZGQ5MzYiLCJwbGFuX2RpZ2VzdCI6InNoYTI1NjoyY2ZkNGZmZDVmZDFkNjNhNmQyNzdjNmNkNTNkOGI2ODlmMzA5ZDdmOGE5NzEyNGQ0NWRlYjI2YWIyZDQxYTBiIiwicG9saWN5X2RpZ2VzdCI6InNoYTI1NjpmMGI5MzhlMWFhNTQ3MTA3NWJlZTc5MTUzNjgxZjQyMjA5NWQwMjBjZjc1NTYxNDI5NDA1NTZmYTlhZGE0YTkxIiwic2NoZW1hIjoiYXRsYXMuZGVsaXZlcnktcGxhbi92MSIsInRhcmdldF9kaWdlc3QiOiJzaGEyNTY6Y2M5ZTM4MjJlN2JjNzY0ZDE1M2Q5NmNhY2U0NjIwYjU2NTRlMWNjZTU2OGYzMWI3MmVlYzI1MzFhNWM2NzVhZCJ9LCJyZXN1bHRfZGlnZXN0Ijoic2hhMjU2OmNlZGUyNTllMWY1ZWM4MWNlZjFhZjRmMDBhZjFjMTg0Zjc4YzViZDM5ODA0MmI1ODc4MDlmZWE3YjAyNTViODMiLCJzY2hlbWEiOiJhdGxhcy5kZWxpdmVyeS1yZXN1bHQvdjEiLCJzdGF0dXMiOiJNSVNNQVRDSCJ9Cg=="},"cases":[{"name":"genuine","argv":["delivery","valid/package.json","--trust","trust/policy.json","--trusted-key","trust/atlas.pub","--at","1796346000000"],"exit":0,"out":["Trust trust/policy.json | site site-a | sha256:f0b938e1aa5471075bee79153681f422095d020cf7556142940556fa9ada4a91","Key trust/atlas.pub | sha256:503d8ee46d581c649966569ae095e27041de83322e8e0480e5539e00d2d5d874","valid/package.json PASS | atlas.delivery/v1 | ed25519 | site site-a | capability atlas.package-manifest-integrity:3333333333333333333333333333333333333333333333333333333333333333 | revision sha256:4bdeafd61e52242ca30ba1f34e0ebf177ce5e91ef12570502b880a435e4bf21b | sha256:55975d6e722988dbb463ca148cef5e1ab3adc52561b7307580369ebab2bdd936","File MANIFEST.json | sha256:9c508efecaf4ee8f7de6f2e783b77a3d3f933e38199109f614bd9b0dda36f57d","File release.tar | sha256:5ad5e5596bf01b8d6c3ddd19d1be566bde964c8dd1d96278497efa88afeacacd","Apply 1 | atlas-delivery plan valid/package.json --policy trust/policy.json --key trust/atlas.pub --target RELEASE_ARCHIVE","Apply 2 | atlas-delivery check valid/package.json --policy trust/policy.json --key trust/atlas.pub --target RELEASE_ARCHIVE --approve-plan PLAN_DIGEST","Verdict PASS (delivery: genuine under the trusted key and for site site-a at 2026-12-04T01:00:00Z)"]},{"name":"genuine-with-arrival-and-retest","argv":["delivery","valid/package.json","valid/arrival-accepted.json","valid/result-match.json","--trust","trust/policy.json","--trusted-key","trust/atlas.pub"],"exit":0,"out":["Trust trust/policy.json | site site-a | sha256:f0b938e1aa5471075bee79153681f422095d020cf7556142940556fa9ada4a91","Key trust/atlas.pub | sha256:503d8ee46d581c649966569ae095e27041de83322e8e0480e5539e00d2d5d874","valid/package.json PASS | atlas.delivery/v1 | ed25519 | site site-a | capability atlas.package-manifest-integrity:3333333333333333333333333333333333333333333333333333333333333333 | revision sha256:4bdeafd61e52242ca30ba1f34e0ebf177ce5e91ef12570502b880a435e4bf21b | sha256:55975d6e722988dbb463ca148cef5e1ab3adc52561b7307580369ebab2bdd936","File MANIFEST.json | sha256:9c508efecaf4ee8f7de6f2e783b77a3d3f933e38199109f614bd9b0dda36f57d","File release.tar | sha256:5ad5e5596bf01b8d6c3ddd19d1be566bde964c8dd1d96278497efa88afeacacd","Arrival valid/arrival-accepted.json MATCH | accepted at 1796346000000 | sha256:982a38a7f57d80ec4cddede28f04ea3c23c57844e1dd4a61415f39cc1fb3a051","Retest valid/result-match.json | MATCH | bound to this package and trust file | target sha256:cc9e3822e7bc764d153d96cace4620b5654e1cce568f31b72eec2531a5c675ad | result sha256:fa9ebad18cf0e688cfbbe580b18304909c847a7b9b2690324a730bd15dc8b9de","Apply 1 | atlas-delivery plan valid/package.json --policy trust/policy.json --key trust/atlas.pub --target RELEASE_ARCHIVE","Apply 2 | atlas-delivery check valid/package.json --policy trust/policy.json --key trust/atlas.pub --target RELEASE_ARCHIVE --approve-plan PLAN_DIGEST","Verdict PASS (delivery: genuine under the trusted key and for site site-a at 2026-12-04T01:00:00Z)"]},{"name":"retest-mismatch-is-reported","argv":["delivery","valid/package.json","valid/result-mismatch.json","--trust","trust/policy.json","--trusted-key","trust/atlas.pub","--at","1796346000000"],"exit":0,"out":["Trust trust/policy.json | site site-a | sha256:f0b938e1aa5471075bee79153681f422095d020cf7556142940556fa9ada4a91","Key trust/atlas.pub | sha256:503d8ee46d581c649966569ae095e27041de83322e8e0480e5539e00d2d5d874","valid/package.json PASS | atlas.delivery/v1 | ed25519 | site site-a | capability atlas.package-manifest-integrity:3333333333333333333333333333333333333333333333333333333333333333 | revision sha256:4bdeafd61e52242ca30ba1f34e0ebf177ce5e91ef12570502b880a435e4bf21b | sha256:55975d6e722988dbb463ca148cef5e1ab3adc52561b7307580369ebab2bdd936","File MANIFEST.json | sha256:9c508efecaf4ee8f7de6f2e783b77a3d3f933e38199109f614bd9b0dda36f57d","File release.tar | sha256:5ad5e5596bf01b8d6c3ddd19d1be566bde964c8dd1d96278497efa88afeacacd","Retest valid/result-mismatch.json | MISMATCH | bound to this package and trust file | target sha256:cc9e3822e7bc764d153d96cace4620b5654e1cce568f31b72eec2531a5c675ad | result sha256:cede259e1f5ec81cef1af4f00af1c184f78c5bd398042b587809fea7b0255b83","Apply 1 | atlas-delivery plan valid/package.json --policy trust/policy.json --key trust/atlas.pub --target RELEASE_ARCHIVE","Apply 2 | atlas-delivery check valid/package.json --policy trust/policy.json --key trust/atlas.pub --target RELEASE_ARCHIVE --approve-plan PLAN_DIGEST","Verdict PASS (delivery: genuine under the trusted key and for site site-a at 2026-12-04T01:00:00Z)"]},{"name":"tampered","argv":["delivery","refusals/tampered.json","--trust","trust/policy.json","--trusted-key","trust/atlas.pub","--at","1796346000000"],"exit":1,"out":["Trust trust/policy.json | site site-a | sha256:f0b938e1aa5471075bee79153681f422095d020cf7556142940556fa9ada4a91","Key trust/atlas.pub | sha256:503d8ee46d581c649966569ae095e27041de83322e8e0480e5539e00d2d5d874","refusals/tampered.json FAIL | the package signature does not verify under the trusted key","Verdict FAIL"]},{"name":"other-site","argv":["delivery","refusals/other-site.json","--trust","trust/policy.json","--trusted-key","trust/atlas.pub","--at","1796346000000"],"exit":1,"out":["Trust trust/policy.json | site site-a | sha256:f0b938e1aa5471075bee79153681f422095d020cf7556142940556fa9ada4a91","Key trust/atlas.pub | sha256:503d8ee46d581c649966569ae095e27041de83322e8e0480e5539e00d2d5d874","refusals/other-site.json FAIL | the package is for site \"site-b\"; this trust file is for site \"site-a\"","Verdict FAIL"]},{"name":"trust-file-for-another-site","argv":["delivery","valid/package.json","--trust","trust/policy-site-b.json","--trusted-key","trust/atlas.pub","--at","1796346000000"],"exit":1,"out":["Trust trust/policy-site-b.json | site site-b | sha256:3d7a88684e841e543e3ddc66872bf755e7b01e89863f7b51f54627fc388b20a1","Key trust/atlas.pub | sha256:503d8ee46d581c649966569ae095e27041de83322e8e0480e5539e00d2d5d874","valid/package.json FAIL | the package is for site \"site-a\"; this trust file is for site \"site-b\"","Verdict FAIL"]},{"name":"expired-trust-file","argv":["delivery","valid/package.json","--trust","trust/policy-expired.json","--trusted-key","trust/atlas.pub","--at","1796346000000"],"exit":1,"out":["Trust trust/policy-expired.json | site site-a | sha256:3c7938e99ba39d27dfc1f8065d30323bf160adec3ca67bddb1654bcc3e6cb57d","Key trust/atlas.pub | sha256:503d8ee46d581c649966569ae095e27041de83322e8e0480e5539e00d2d5d874","valid/package.json FAIL | the trust file expired at 2026-09-21T14:13:20Z","Verdict FAIL"]},{"name":"expired-package","argv":["delivery","refusals/expired-package.json","--trust","trust/policy.json","--trusted-key","trust/atlas.pub","--at","1796346000000"],"exit":1,"out":["Trust trust/policy.json | site site-a | sha256:f0b938e1aa5471075bee79153681f422095d020cf7556142940556fa9ada4a91","Key trust/atlas.pub | sha256:503d8ee46d581c649966569ae095e27041de83322e8e0480e5539e00d2d5d874","refusals/expired-package.json FAIL | the package expired at 2026-09-21T14:13:20Z","Verdict FAIL"]},{"name":"signed-by-another-key","argv":["delivery","refusals/other-key.json","--trust","trust/policy.json","--trusted-key","trust/atlas.pub","--at","1796346000000"],"exit":1,"out":["Trust trust/policy.json | site site-a | sha256:f0b938e1aa5471075bee79153681f422095d020cf7556142940556fa9ada4a91","Key trust/atlas.pub | sha256:503d8ee46d581c649966569ae095e27041de83322e8e0480e5539e00d2d5d874","refusals/other-key.json FAIL | the package signature does not verify under the trusted key","Verdict FAIL"]},{"name":"wrong-trusted-key","argv":["delivery","valid/package.json","--trust","trust/policy.json","--trusted-key","trust/other.pub","--at","1796346000000"],"exit":1,"out":["Trust trust/policy.json | site site-a | sha256:f0b938e1aa5471075bee79153681f422095d020cf7556142940556fa9ada4a91","Key trust/other.pub | sha256:744f36cca67eb1912cb282e08e86bd2fe0d09004a28cf6e7c6bd56cdd6bf65aa","valid/package.json FAIL | the package signature does not verify under the trusted key","Verdict FAIL"]},{"name":"revoked","argv":["delivery","valid/package.json","--trust","trust/policy-revoked.json","--trusted-key","trust/atlas.pub","--at","1796346000000"],"exit":1,"out":["Trust trust/policy-revoked.json | site site-a | sha256:1122de5cc4a5349757994190f28b068b123eb6e44f24f69274fa24d0b41578a1","Key trust/atlas.pub | sha256:503d8ee46d581c649966569ae095e27041de83322e8e0480e5539e00d2d5d874","valid/package.json FAIL | the trust file revokes this package's capability revision","Verdict FAIL"]},{"name":"evidence-kind","argv":["delivery","valid/package.json","--trust","trust/policy-historical.json","--trusted-key","trust/atlas.pub","--at","1796346000000"],"exit":1,"out":["Trust trust/policy-historical.json | site site-a | sha256:9075fc1242a4417e729bc6aa7f7bf40ca45e69e016247011fbc2d9a759d62754","Key trust/atlas.pub | sha256:503d8ee46d581c649966569ae095e27041de83322e8e0480e5539e00d2d5d874","valid/package.json FAIL | the package carries synthetic evidence; this trust file accepts historical","Verdict FAIL"]},{"name":"noncanonical","argv":["delivery","refusals/noncanonical.json","--trust","trust/policy.json","--trusted-key","trust/atlas.pub","--at","1796346000000"],"exit":1,"out":["Trust trust/policy.json | site site-a | sha256:f0b938e1aa5471075bee79153681f422095d020cf7556142940556fa9ada4a91","Key trust/atlas.pub | sha256:503d8ee46d581c649966569ae095e27041de83322e8e0480e5539e00d2d5d874","refusals/noncanonical.json FAIL | package is not canonical JSON","Verdict FAIL"]},{"name":"unknown-member","argv":["delivery","refusals/unknown-member.json","--trust","trust/policy.json","--trusted-key","trust/atlas.pub","--at","1796346000000"],"exit":1,"out":["Trust trust/policy.json | site site-a | sha256:f0b938e1aa5471075bee79153681f422095d020cf7556142940556fa9ada4a91","Key trust/atlas.pub | sha256:503d8ee46d581c649966569ae095e27041de83322e8e0480e5539e00d2d5d874","refusals/unknown-member.json FAIL | not an atlas.delivery/v1 package (expected exactly manifest and signature)","Verdict FAIL"]},{"name":"refused-arrival-reproduces","argv":["delivery","refusals/tampered.json","valid/arrival-refused.json","--trust","trust/policy.json","--trusted-key","trust/atlas.pub"],"exit":1,"out":["Trust trust/policy.json | site site-a | sha256:f0b938e1aa5471075bee79153681f422095d020cf7556142940556fa9ada4a91","Key trust/atlas.pub | sha256:503d8ee46d581c649966569ae095e27041de83322e8e0480e5539e00d2d5d874","refusals/tampered.json FAIL | the package signature does not verify under the trusted key","Arrival valid/arrival-refused.json MATCH | refused at 1796346000000 | sha256:48c16a79544cddfc90fbbd52a91fb46a739eb20309945e0d51f0f742c494f604","Verdict FAIL"]},{"name":"arrival-for-another-package","argv":["delivery","valid/package.json","refusals/arrival-wrong-package.json","--trust","trust/policy.json","--trusted-key","trust/atlas.pub"],"exit":1,"out":["Trust trust/policy.json | site site-a | sha256:f0b938e1aa5471075bee79153681f422095d020cf7556142940556fa9ada4a91","Key trust/atlas.pub | sha256:503d8ee46d581c649966569ae095e27041de83322e8e0480e5539e00d2d5d874","valid/package.json PASS | atlas.delivery/v1 | ed25519 | site site-a | capability atlas.package-manifest-integrity:3333333333333333333333333333333333333333333333333333333333333333 | revision sha256:4bdeafd61e52242ca30ba1f34e0ebf177ce5e91ef12570502b880a435e4bf21b | sha256:55975d6e722988dbb463ca148cef5e1ab3adc52561b7307580369ebab2bdd936","File MANIFEST.json | sha256:9c508efecaf4ee8f7de6f2e783b77a3d3f933e38199109f614bd9b0dda36f57d","File release.tar | sha256:5ad5e5596bf01b8d6c3ddd19d1be566bde964c8dd1d96278497efa88afeacacd","Arrival refusals/arrival-wrong-package.json FAIL | its package_digest differs from this check","Verdict FAIL"]},{"name":"retest-status-forged","argv":["delivery","valid/package.json","refusals/result-status-forged.json","--trust","trust/policy.json","--trusted-key","trust/atlas.pub","--at","1796346000000"],"exit":1,"out":["Trust trust/policy.json | site site-a | sha256:f0b938e1aa5471075bee79153681f422095d020cf7556142940556fa9ada4a91","Key trust/atlas.pub | sha256:503d8ee46d581c649966569ae095e27041de83322e8e0480e5539e00d2d5d874","valid/package.json PASS | atlas.delivery/v1 | ed25519 | site site-a | capability atlas.package-manifest-integrity:3333333333333333333333333333333333333333333333333333333333333333 | revision sha256:4bdeafd61e52242ca30ba1f34e0ebf177ce5e91ef12570502b880a435e4bf21b | sha256:55975d6e722988dbb463ca148cef5e1ab3adc52561b7307580369ebab2bdd936","File MANIFEST.json | sha256:9c508efecaf4ee8f7de6f2e783b77a3d3f933e38199109f614bd9b0dda36f57d","File release.tar | sha256:5ad5e5596bf01b8d6c3ddd19d1be566bde964c8dd1d96278497efa88afeacacd","Retest refusals/result-status-forged.json FAIL | the retest status does not follow from its comparisons","Verdict FAIL"]},{"name":"retest-not-checked-after-refusal","argv":["delivery","refusals/tampered.json","valid/result-match.json","--trust","trust/policy.json","--trusted-key","trust/atlas.pub","--at","1796346000000"],"exit":1,"out":["Trust trust/policy.json | site site-a | sha256:f0b938e1aa5471075bee79153681f422095d020cf7556142940556fa9ada4a91","Key trust/atlas.pub | sha256:503d8ee46d581c649966569ae095e27041de83322e8e0480e5539e00d2d5d874","refusals/tampered.json FAIL | the package signature does not verify under the trusted key","Retest valid/result-match.json FAIL | not checked, because the package was refused","Verdict FAIL"]}]};
 // SPDX-License-Identifier: MIT
 // The field check around the predator-verify core: take the package, the trust file and the key the operator was
