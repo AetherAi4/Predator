@@ -339,6 +339,20 @@ LRES = "blu4.ladder-resume/v1"
 SET_BY = ["owner", "breaker", "operator"]
 MAX_IN_FORCE = 256
 SENSOR_STOP_RULE = "blu4.sensor-stop"
+# Console approvals and task starts (docs/research/console-approvals-v1.md, Lane 134). Additive: nothing above
+# changes. Both are operator-signed with the contract's byte rules and carry no parent or generation. The approval
+# card they answer is unsigned; given in the same run, it is hashed and the approval must bind to it.
+CARD = "predator.approval-card/v1"
+APPR = "predator.operator-approval/v1"
+TSTART = "predator.task-start/v1"
+CONSOLE = (APPR, TSTART)
+CARD_FIELDS = ["schema", "card_id", "kind", "asked_by", "action", "argument_digest", "rule", "scope", "asked_at_ms",
+               "lapses_at_ms", "subject"]
+CARD_KINDS = ["gate-hold", "blu4-answer", "waiver", "promotion"]
+ANSWERED_KINDS = ["gate-hold", "blu4-answer", "waiver"]
+CONSOLE_ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9._:/@_-]{0,127}")
+NONCE = re.compile(r"[0-9a-f]{32}")
+MAX_PRODUCED = 256
 RUNGS = ["observe", "would-hold", "hold"]
 DAY_MS = 86400000
 PPM = 1000000
@@ -379,10 +393,14 @@ BLU4_FIELDS = {
     DEMO: _COMMON + ["rule_id", "rule_digest", "from_rung", "to_rung", "reason", "false_hold", "verdict", "at_ms"],
     LSTOP: _COMMON + ["stop", "set_by", "by", "by_key_fingerprint", "limit", "breach", "in_force", "at_ms"],
     LRES: _COMMON + ["owner_resume", "issuer", "issuer_key_fingerprint", "lifts", "in_force", "at_ms"],
+    APPR: ["schema", "signer", "signer_key_fingerprint", "card_id", "card_digest", "kind", "argument_digest", "answer",
+           "produced", "nonce", "shown_at_ms", "at_ms", "lapses_at_ms"],
+    TSTART: ["schema", "signer", "signer_key_fingerprint", "chain_id", "catalog_digest", "target", "action",
+             "scope_receipt_digest", "engagement_id", "nonce", "shown_at_ms", "at_ms"],
 }
 BLU4_ROLE = {OBS: "sensor", HOLD: "receiver", WOULD: "receiver", CAP: "owner", ACT: "receiver", REC: "receiver",
              ANS: "operator", GANS: "operator", POLICY: "owner", PROMO: "owner", DEMO: "receiver",
-             LSTOP: "receiver", LRES: "receiver"}
+             LSTOP: "receiver", LRES: "receiver", APPR: "operator", TSTART: "operator"}
 BLU4_PARENTS = {OBS: [OBS], HOLD: [OBS], WOULD: [OBS], CAP: [CAP], ACT: [HOLD, REC], REC: [ACT],
                 ANS: [HOLD, WOULD], POLICY: [POLICY], PROMO: [PROMO, DEMO], DEMO: [PROMO], LSTOP: [LSTOP, LRES],
                 LRES: [LSTOP]}
@@ -497,6 +515,9 @@ def _check_blu4_statement(s):
         bad(signer_key)
     if not is_digest(s[signer_key + "_key_fingerprint"]):
         bad(signer_key + "_key_fingerprint")
+    if schema in CONSOLE:
+        _check_console_statement(s, bad)
+        return
     if schema != GANS and not _is_digest_or_null(s["parent"]):
         bad("parent")
     if not _is_generation(s["generation"]):
@@ -692,6 +713,140 @@ def _check_blu4_statement(s):
             bad("at_ms")
 
 
+def _is_console_id(v):
+    return isinstance(v, str) and CONSOLE_ID.fullmatch(v) is not None
+
+
+def _is_console_text(v, limit):
+    """1 to limit characters, not only spaces, no C0 or C1 control character."""
+    return (isinstance(v, str) and 0 < len(v) <= limit and v.replace(" ", "") != ""
+            and not any(ord(c) < 0x20 or 0x7F <= ord(c) <= 0x9F for c in v))
+
+
+def _is_nonce(v):
+    return isinstance(v, str) and NONCE.fullmatch(v) is not None
+
+
+def _check_console_statement(s, bad):
+    if s["schema"] == APPR:
+        if not _is_console_id(s["card_id"]):
+            bad("card_id")
+        if not is_digest(s["card_digest"]):
+            bad("card_digest")
+        if not isinstance(s["kind"], str) or s["kind"] not in ANSWERED_KINDS:
+            bad("kind")
+        if not is_digest(s["argument_digest"]):
+            bad("argument_digest")
+        if not isinstance(s["answer"], str) or s["answer"] not in ("approve", "deny"):
+            bad("answer")
+        p = s["produced"]
+        if (not isinstance(p, list) or len(p) > MAX_PRODUCED or not all(is_digest(x) for x in p)
+                or not all(i == 0 or p[i - 1] < x for i, x in enumerate(p))):
+            bad("produced")
+        if not _is_nonce(s["nonce"]):
+            bad("nonce")
+        for m in ("shown_at_ms", "at_ms", "lapses_at_ms"):
+            if not _is_time(s[m]):
+                bad(m)
+        if s["shown_at_ms"] > s["at_ms"]:
+            refuse("the answer is dated before its card was shown")
+        if s["at_ms"] >= s["lapses_at_ms"]:
+            refuse("the answer is dated at or after the card lapsed")
+        return
+    if not _is_console_id(s["chain_id"]):
+        bad("chain_id")
+    if not is_digest(s["catalog_digest"]):
+        bad("catalog_digest")
+    if not _is_console_text(s["target"], 253):
+        bad("target")
+    if s["action"] != "execute_bounded":
+        bad("action")
+    if not is_digest(s["scope_receipt_digest"]):
+        bad("scope_receipt_digest")
+    if not _is_console_text(s["engagement_id"], 128):
+        bad("engagement_id")
+    if not _is_nonce(s["nonce"]):
+        bad("nonce")
+    for m in ("shown_at_ms", "at_ms"):
+        if not _is_time(s[m]):
+            bad(m)
+    if s["shown_at_ms"] > s["at_ms"]:
+        refuse("the start is dated before it was shown")
+
+
+def _approval_card(data):
+    """The approval card in these bytes, or None when they are not one (they are then checked as an envelope)."""
+    if len(data) > BLU4_LIMIT:
+        return None
+    try:
+        value = parse_strict(decode_utf8(data))
+    except Refusal:
+        return None
+    if not is_object(value) or value.get("schema") != CARD or "statement" in value:
+        return None
+    return value
+
+
+def check_approval_card(card):
+    """Shape of an unsigned predator.approval-card/v1. Returns its digest: sha256 over canonical JSON."""
+    if not _same_members(card, CARD_FIELDS):
+        refuse("not a " + CARD + " (unexpected or missing members)")
+    if not _is_console_id(card["card_id"]):
+        refuse("invalid card card_id")
+    if not isinstance(card["kind"], str) or card["kind"] not in CARD_KINDS:
+        refuse("invalid card kind")
+    for m, limit in (("asked_by", 128), ("action", 512), ("rule", 256)):
+        if not _is_console_text(card[m], limit):
+            refuse("invalid card " + m)
+    if not is_digest(card["argument_digest"]):
+        refuse("invalid card argument_digest")
+    scope = card["scope"]
+    if scope is not None and (not _same_members(scope, ["engagement_id", "receipt_digest"])
+                              or not _is_console_text(scope["engagement_id"], 128)
+                              or not is_digest(scope["receipt_digest"])):
+        refuse("invalid card scope")
+    if not _is_time(card["asked_at_ms"]):
+        refuse("invalid card asked_at_ms")
+    if not _is_time(card["lapses_at_ms"]) or card["lapses_at_ms"] <= card["asked_at_ms"]:
+        refuse("invalid card lapses_at_ms")
+    if not is_object(card["subject"]):
+        refuse("invalid card subject")
+    return "sha256:" + sha256hex(canonical_json(card).encode("ascii"))
+
+
+def check_console_links(r, cards, used):
+    """An approval binds to its card when the card is in this run; no nonce or card is answered twice."""
+    s = r["statement"]
+    if s["nonce"] in used["nonces"]:
+        refuse("nonce already used in this run (replay)")
+    if s["schema"] == APPR:
+        if s["card_id"] in used["cards"]:
+            refuse("card already answered in this run")
+        c = cards.get(s["card_id"])
+        if c is not None:
+            card = c["card"]
+            if s["card_digest"] != c["digest"]:
+                refuse("card_digest is not the digest of the card in this run")
+            if s["argument_digest"] != card["argument_digest"]:
+                refuse("argument_digest is not the card's")
+            if s["kind"] != card["kind"]:
+                refuse("kind is not the card's")
+            if s["lapses_at_ms"] != card["lapses_at_ms"]:
+                refuse("lapses_at_ms is not the card's")
+            if s["shown_at_ms"] < card["asked_at_ms"]:
+                refuse("the answer says the card was shown before it was asked")
+        used["cards"].add(s["card_id"])
+    used["nonces"].add(s["nonce"])
+
+
+def console_note(r, cards):
+    s = r["statement"]
+    if s["schema"] == APPR:
+        return (" | " + s["answer"] + " card " + s["card_id"]
+                + ("" if s["card_id"] in cards else " | card not given"))
+    return " | start " + s["chain_id"] + " on " + s["target"]
+
+
 def _verify_ml_dsa(der, message, context, signature):
     try:
         from cryptography.exceptions import InvalidSignature
@@ -772,6 +927,8 @@ def check_blu4_links(r, seen):
     schema = s["schema"]
     if r["digest"] in seen:
         refuse("object appears twice in this run")
+    if schema in CONSOLE:
+        return
     if schema == GANS:
         _check_group_answer_links(s, seen)
         return
@@ -947,6 +1104,8 @@ def _blu4_run(opts, cwd):
     out = ["Trusted BLU4 file " + opts["trust"] + " (" + str(n) + (" key)" if n == 1 else " keys)")]
     seen = {}
     order = []
+    cards = {}
+    used = {"nonces": set(), "cards": set()}
     for name in opts["positional"]:
         try:
             try:
@@ -954,13 +1113,24 @@ def _blu4_run(opts, cwd):
                     data = fh.read()
             except OSError:
                 refuse("cannot read file")
+            card = _approval_card(data)
+            if card is not None:
+                digest = check_approval_card(card)
+                if card["card_id"] in cards:
+                    refuse("card appears twice in this run")
+                cards[card["card_id"]] = {"card": card, "digest": digest}
+                out.append(name + " CARD | " + CARD + " | " + card["kind"] + " " + card["card_id"] + " | " + digest)
+                continue
             r = verify_blu4_bytes(data, trust)
             check_blu4_links(r, seen)
+            if r["schema"] in CONSOLE:
+                check_console_links(r, cards, used)
             r["name"] = name
             seen[r["digest"]] = r
             order.append(r)
             note = (" | sensor stopped cleanly" if r["schema"] == OBS
-                    and r["statement"]["rule_id"] == SENSOR_STOP_RULE else "")
+                    and r["statement"]["rule_id"] == SENSOR_STOP_RULE
+                    else console_note(r, cards) if r["schema"] in CONSOLE else "")
             out.append(name + " PASS | " + r["schema"] + " | " + r["profile"] + " | " + r["role"] + " "
                        + r["signer"] + " | " + r["digest"] + note)
         except Refusal as error:

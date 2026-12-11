@@ -1,0 +1,159 @@
+{
+ "schema": "predator.console-approval-vectors/v1",
+ "trust": "trust.json",
+ "cases": [
+  {
+   "name": "approve-with-its-card",
+   "files": [
+    "cards/gate-1.json",
+    "approvals/approve-1.json"
+   ],
+   "expect": 0
+  },
+  {
+   "name": "deny-with-its-card",
+   "files": [
+    "cards/gate-2.json",
+    "approvals/deny-2.json"
+   ],
+   "expect": 0
+  },
+  {
+   "name": "approval-card-not-given",
+   "files": [
+    "approvals/approve-1.json"
+   ],
+   "expect": 0
+  },
+  {
+   "name": "two-cards-two-answers-and-a-start",
+   "files": [
+    "cards/gate-1.json",
+    "cards/gate-2.json",
+    "approvals/approve-1.json",
+    "approvals/deny-2.json",
+    "starts/start-A04.json"
+   ],
+   "expect": 0
+  },
+  {
+   "name": "start",
+   "files": [
+    "starts/start-A04.json"
+   ],
+   "expect": 0
+  },
+  {
+   "name": "approval-altered",
+   "files": [
+    "cards/gate-1.json",
+    "approvals/approve-1-altered.json"
+   ],
+   "expect": 1,
+   "why": "the answer changed after signing"
+  },
+  {
+   "name": "approval-for-an-edited-card",
+   "files": [
+    "cards/gate-1-edited.json",
+    "approvals/approve-1.json"
+   ],
+   "expect": 1,
+   "why": "the card changed after it was answered, so its digest is not the one signed"
+  },
+  {
+   "name": "approval-replayed",
+   "files": [
+    "approvals/approve-1.json",
+    "approvals/approve-1.json"
+   ],
+   "expect": 1,
+   "why": "the same signed answer twice"
+  },
+  {
+   "name": "card-answered-twice",
+   "files": [
+    "cards/gate-1.json",
+    "approvals/approve-1.json",
+    "approvals/approve-1-again.json"
+   ],
+   "expect": 1,
+   "why": "a second signed answer, new nonce, for a card already answered"
+  },
+  {
+   "name": "nonce-reused",
+   "files": [
+    "approvals/approve-1.json",
+    "approvals/deny-2-reused-nonce.json"
+   ],
+   "expect": 1,
+   "why": "another card's answer reuses a nonce"
+  },
+  {
+   "name": "answer-after-lapse",
+   "files": [
+    "approvals/approve-1-after-lapse.json"
+   ],
+   "expect": 1,
+   "why": "signed at the lapse time: no answer means it lapses"
+  },
+  {
+   "name": "approval-by-an-unenrolled-key",
+   "files": [
+    "approvals/approve-1-stranger.json"
+   ],
+   "expect": 1,
+   "why": "a signer not in the trust file"
+  },
+  {
+   "name": "approval-by-an-enrolled-name-with-another-key",
+   "files": [
+    "approvals/approve-1-impostor.json"
+   ],
+   "expect": 1,
+   "why": "the operator's id with a key that is not the operator's"
+  },
+  {
+   "name": "approval-by-the-receiver",
+   "files": [
+    "approvals/approve-1-by-receiver.json"
+   ],
+   "expect": 1,
+   "why": "a receiver key may not approve"
+  },
+  {
+   "name": "approval-noncanonical",
+   "files": [
+    "approvals/approve-1-noncanonical.json"
+   ],
+   "expect": 1,
+   "why": "the same envelope pretty-printed"
+  },
+  {
+   "name": "card-missing-a-member",
+   "files": [
+    "cards/gate-1-no-rule.json",
+    "approvals/approve-1.json"
+   ],
+   "expect": 1,
+   "why": "a card without the rule that stopped the call"
+  },
+  {
+   "name": "start-altered",
+   "files": [
+    "starts/start-A04-altered.json"
+   ],
+   "expect": 1,
+   "why": "the target changed after signing"
+  },
+  {
+   "name": "start-nonce-reused",
+   "files": [
+    "starts/start-A04.json",
+    "starts/start-A04-reused-nonce.json"
+   ],
+   "expect": 1,
+   "why": "a second start reusing the first one's nonce"
+  }
+ ]
+}
