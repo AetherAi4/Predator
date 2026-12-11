@@ -1,5 +1,9 @@
 # README visual sources
 
+## Model 1, Scrambler, and Quantum Oracle artwork
+
+Aether AI LLC supplied the [Predator Model 1](predator-model-1-logo.jpg), [Scrambler](scrambler-logo.jpg), and [Quantum Oracle](quantum-oracle-logo.jpg) JPEGs for their respective system sections.
+
 ## December 5 BLU4 console screens
 
 - **docs/media/blu4-console/*.jpg** and **walkthrough.gif** — screenshots of the BLU4 pilot console (private repository, `clients/predator-console`) taken in headless Chromium at 1280 px against that console's own fixture snapshots. Every record on screen is synthetic and signed with keys derived from public seeds; the system names, addresses and times are fixture values, and no real host, receiver or customer data appears. The console had not read a live receiver when these were taken, and the README says so beside them. The background is Aether's own globe artwork from the P-BOX viewer. `walkthrough.gif` is a recording of one real session, not a slideshow: Playwright drove the console in headless Chromium at 1280×800 (pointer moves, clicks and scrolling, then a Read again with the fixture server's snapshot route aborted to show the unknown state), Chrome's own screencast captured each frame as PNG with its timestamp, and ffmpeg compiled them at 1.25× speed (`fps=15`, `scale=960`, `mpdecimate`, a 160-colour `palettegen`/`paletteuse` pass). The white ring is a pointer marker added for the recording; it is not part of the console. No external media or third-party imagery.
