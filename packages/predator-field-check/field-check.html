@@ -1,0 +1,2733 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-mYldWKEZEN8s2rTtKkVrxEvccyesgf96L6KEYXySfQo='; style-src 'sha256-shYFKX4qMQJUcfPrx7NWfTHLajVLVOtNyrTnvD1W7QU='; img-src data:; connect-src 'none'; font-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; manifest-src 'none'; form-action 'none'; base-uri 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Field check: is this delivery genuine and for this site?</title>
+<style>
+:root {
+  color-scheme: light dark;
+  --bg: #fbfaf7; --fg: #1d1d1b; --muted: #5a5852; --line: #cfcac0; --card: #ffffff;
+  --yes: #145c34; --yes-bg: #e6f4ea; --no: #9b1c18; --no-bg: #fbe9e8; --accent: #2a49a6;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #161614; --fg: #ecebe6; --muted: #b3b0a7; --line: #45433d; --card: #1f1f1c;
+    --yes: #79dc9f; --yes-bg: #13301e; --no: #ff9a92; --no-bg: #3a1716; --accent: #a5b8ff;
+  }
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 1rem/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+main { max-width: 46rem; margin: 0 auto; padding: 2rem 1.25rem 3rem; }
+h1 { font-size: 1.75rem; margin: 0 0 .4rem; }
+h2, h3 { line-height: 1.3; }
+.lede { color: var(--muted); margin: 0 0 1.5rem; }
+code, pre { font: .9rem/1.45 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+code { overflow-wrap: anywhere; }
+.drop { border: 2px dashed var(--line); border-radius: .9rem; padding: 1.5rem 1.25rem; background: var(--card); }
+.drop.over { border-color: var(--accent); }
+.drop p { margin: .4rem 0; }
+.drop .big { font-size: 1.2rem; margin: 0 0 .4rem; }
+.picks { display: flex; flex-wrap: wrap; gap: .6rem; }
+.picks input { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; }
+.pick, .act { display: inline-block; font: inherit; font-size: .95rem; padding: .45rem .9rem; border-radius: .5rem;
+  border: 1px solid var(--accent); background: transparent; color: var(--accent); cursor: pointer; }
+.pick:hover, .act:hover { background: var(--accent); color: var(--bg); }
+.picks input:focus-visible + .pick, .picks input:focus + .pick { outline: 3px solid var(--accent); outline-offset: 2px; }
+.act:focus-visible, summary:focus-visible, .result:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.have { color: var(--muted); font-size: .95rem; min-height: 1.4em; }
+.have ul { margin: .3rem 0 0; padding-left: 1.2rem; }
+.result { margin: 1.25rem 0; padding: 1.1rem 1.25rem; border-radius: .9rem; border: 2px solid var(--line); background: var(--card); }
+.result.genuine { border-color: var(--yes); background: var(--yes-bg); }
+.result.refused { border-color: var(--no); background: var(--no-bg); }
+.result.waiting { border-style: dashed; }
+.verdict { font-size: 1.6rem; font-weight: 800; margin: 0 0 .35rem; }
+.genuine .verdict { color: var(--yes); }
+.refused .verdict { color: var(--no); }
+.why { font-size: 1.1rem; margin: 0 0 .6rem; }
+.todo { margin: .4rem 0 .8rem; }
+.step { margin: .8rem 0; }
+.step h3 { font-size: 1rem; margin: 0 0 .3rem; }
+.cmd { display: block; margin: .2rem 0 .4rem; padding: .6rem .75rem; border-radius: .5rem; background: var(--bg);
+  border: 1px solid var(--line); white-space: pre-wrap; overflow-wrap: anywhere; }
+.note { color: var(--muted); font-size: .92rem; }
+.lines { margin: 0; padding: .6rem .75rem; border-radius: .5rem; background: var(--bg); border: 1px solid var(--line);
+  white-space: pre-wrap; overflow-wrap: anywhere; }
+details { margin: .8rem 0; padding: .6rem .9rem; border: 1px solid var(--line); border-radius: .6rem; background: var(--card); }
+summary { cursor: pointer; font-weight: 600; }
+.receipt { margin-top: 1rem; padding-top: .8rem; border-top: 1px solid var(--line); }
+footer { margin-top: 1.75rem; color: var(--muted); font-size: .88rem; overflow-wrap: anywhere; }
+[hidden] { display: none !important; }
+@media print { .drop, .act, details, footer { display: none; } }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Field check</h1>
+    <p class="lede">Is this delivery genuine, and is it for this site? Give the page the package and the trust file
+      you were handed. It checks them here, on this machine. Nothing leaves it: the page cannot reach any network.</p>
+  </header>
+
+  <p id="unsupported" class="result refused" hidden>This browser cannot check Ed25519 signatures, so the page cannot
+    check anything. Use Chrome 137, Firefox 129, Safari 17 or newer, or run <code>predator-verify delivery</code>.</p>
+
+  <section id="drop" class="drop" aria-labelledby="drop-title">
+    <h2 id="drop-title" class="big">Drop the package and the trust folder here</h2>
+    <p>You need three files: the package (<code>.json</code>), the trust file (<code>policy.json</code>) and the
+      key that came with it (<code>atlas.pub</code>).</p>
+    <p class="picks">
+      <input id="files" type="file" multiple><label class="pick" for="files">Choose files</label>
+      <input id="folder" type="file" webkitdirectory><label class="pick" for="folder">Choose a folder</label>
+    </p>
+    <p id="have" class="have" aria-live="polite"></p>
+  </section>
+
+  <section id="result" class="result" tabindex="-1" aria-live="assertive" hidden></section>
+
+  <details>
+    <summary>What does a yes mean?</summary>
+    <p>A yes means three things, all checked on this machine: the package is signed by the key in your trust folder
+      and was not changed after signing; it names this site, the same site as your trust file; and neither the
+      package nor the trust file has expired, and the trust file has not withdrawn it.</p>
+    <p>It does not say the repair is right for this system. Step 1 of the apply command shows you the plan before
+      anything changes, and nothing is applied until you approve that plan in step 2.</p>
+  </details>
+
+  <details>
+    <summary>Can I trust this page?</summary>
+    <p>Check this file's SHA-256 against <code>packages/SHA256SUMS.txt</code> in AetherAi4/Predator before you rely
+      on it. Then run the self-test, which checks the <span id="case-count"></span> recorded cases that the
+      command-line verifiers are held to.</p>
+    <p><button id="selftest" class="act" type="button">Run the self-test</button></p>
+    <pre id="selftest-out" class="lines" hidden></pre>
+    <p>Signatures are checked with your browser's own Ed25519. The page's Content-Security-Policy forbids every
+      request: no fetch, no images, fonts or scripts from anywhere, no forms, no frames.</p>
+  </details>
+
+  <footer>Predator field check. Built from AetherAi4/Predator <span id="build"></span>.</footer>
+</main>
+<script>
+(() => {
+'use strict';
+// SPDX-License-Identifier: MIT
+// predator-verify, browser port. Same rules and the same output lines as the Node shell in
+// tools/verify-core/predator-verify.mjs and the Python shell in tools/verify_core/; see
+// tools/verify-core/SPEC.md. Change a rule there first, then here, and rerun the page tests.
+//
+// Differences from the shells, all forced by the browser:
+// - Files come from a virtual file system (`fs` below) built from what the reader dropped.
+// - Ed25519 is the browser's own crypto.subtle; ML-DSA-65 is the vendored pure-JS bundle.
+// - `repo --staged` needs git, so the page refuses it.
+// No network code lives in this file. The page's Content-Security-Policy forbids it anyway.
+
+const CORE_VERSION = '0.1.0';
+const PORT_OF = 'tools/verify-core/predator-verify.mjs';
+
+const MAX_DEPTH = 64;
+const DIGEST = /^sha256:[0-9a-f]{64}$/;
+const SIG_HEX = /^[0-9a-fA-F]{128}$/;
+const SPKI_PREFIX = hexToBytes('302a300506032b6570032100');
+const P = (1n << 255n) - 19n;
+const L = (1n << 252n) + 27742317777372353535851937790883648493n;
+const LEGACY = 'legacy-ed25519';
+const ALG = 'ed25519';
+const ATLAS_SCHEMA = 'atlas.delivery-client-receipt/v1';
+const LINK_SCHEMA = 'predator.chain-link/v1';
+const TRUST_SCHEMA = 'predator.trusted-keys/v1';
+const LEGACY_REASON = 'legacy Ed25519 receipt without an alg label; pass --legacy-ed25519 to accept it';
+const PASS_NOTE = 'Verdict PASS (integrity only: signatures and chain links verify under the trusted keys)';
+
+// ---------- the two crypto providers, set once by the page or a test ----------
+
+let SUBTLE = null;
+let ML_DSA_65 = null;
+function setCrypto({ subtle, mlDsa65 }) {
+  SUBTLE = subtle;
+  ML_DSA_65 = mlDsa65;
+}
+
+// ---------- bytes ----------
+
+const ENC = new TextEncoder();
+const utf8 = text => ENC.encode(text);
+
+function hexToBytes(hex) {
+  const out = new Uint8Array(hex.length / 2);
+  for (let i = 0; i < out.length; i += 1) out[i] = parseInt(hex.slice(i * 2, i * 2 + 2), 16);
+  return out;
+}
+
+function bytesToHex(bytes) {
+  let s = '';
+  for (const b of bytes) s += b.toString(16).padStart(2, '0');
+  return s;
+}
+
+function concatBytes(parts) {
+  const out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0));
+  let at = 0;
+  for (const p of parts) {
+    out.set(p, at);
+    at += p.length;
+  }
+  return out;
+}
+
+function sameBytes(a, b) {
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i += 1) if (a[i] !== b[i]) return false;
+  return true;
+}
+
+async function sha256hex(bytes) {
+  return bytesToHex(new Uint8Array(await SUBTLE.digest('SHA-256', bytes)));
+}
+
+const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+const B64URL = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+
+// Decodes like Node's Buffer.from(text, 'base64' | 'base64url'): padding ends the data, trailing
+// bits that do not fill a byte are dropped. Callers validate the alphabet first.
+function b64decode(text, alphabet) {
+  const out = [];
+  let bits = 0;
+  let value = 0;
+  for (const ch of text) {
+    if (ch === '=') break;
+    const v = alphabet.indexOf(ch);
+    if (v < 0) continue;
+    value = (value << 6) | v;
+    bits += 6;
+    if (bits >= 8) {
+      bits -= 8;
+      out.push((value >> bits) & 0xff);
+    }
+  }
+  return new Uint8Array(out);
+}
+
+function b64urlEncode(bytes) {
+  let s = '';
+  for (let i = 0; i < bytes.length; i += 3) {
+    const n = (bytes[i] << 16) | ((bytes[i + 1] ?? 0) << 8) | (bytes[i + 2] ?? 0);
+    const chars = i + 2 < bytes.length ? 4 : i + 1 < bytes.length ? 3 : 2;
+    for (let j = 0; j < chars; j += 1) s += B64URL[(n >> (18 - 6 * j)) & 63];
+  }
+  return s;
+}
+
+// ---------- small helpers ----------
+
+const isObject = v => v !== null && typeof v === 'object' && !Array.isArray(v);
+const isNonempty = v => typeof v === 'string' && v.length > 0;
+const isDigest = v => typeof v === 'string' && DIGEST.test(v);
+const isSafeInt = v => Number.isSafeInteger(v);
+const hasOwn = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+
+function compareCodePoints(left, right) {
+  const a = Array.from(left);
+  const b = Array.from(right);
+  for (let i = 0; i < Math.min(a.length, b.length); i += 1) {
+    if (a[i] !== b[i]) return a[i].codePointAt(0) - b[i].codePointAt(0);
+  }
+  return a.length - b.length;
+}
+
+function quote(value) {
+  return JSON.stringify(value).replace(/[^\x20-\x7e]/g, c => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0'));
+}
+
+function canonicalJson(value) {
+  if (Array.isArray(value)) return '[' + value.map(canonicalJson).join(',') + ']';
+  if (isObject(value)) {
+    return '{' + Object.keys(value).sort(compareCodePoints)
+      .map(k => quote(k) + ':' + canonicalJson(value[k])).join(',') + '}';
+  }
+  return quote(value);
+}
+
+class Refusal extends Error {}
+const refuse = reason => { throw new Refusal(reason); };
+
+// ---------- virtual file system ----------
+// Paths are '/'-separated and relative to the root of what was dropped. '' is the root.
+
+function normalizePath(path) {
+  const parts = [];
+  for (const part of String(path).split(/[\\/]+/)) {
+    if (part === '' || part === '.') continue;
+    if (part === '..') parts.pop();
+    else parts.push(part);
+  }
+  return parts.join('/');
+}
+
+const joinPath = (...parts) => normalizePath(parts.filter(p => p !== '').join('/'));
+const resolvePath = (cwd, path) => (String(path).startsWith('/') ? normalizePath(path) : joinPath(cwd, path));
+
+// Builds the fs the commands read from: { 'a/b.json': Uint8Array, ... }.
+function memoryFs(files) {
+  const map = new Map();
+  for (const [path, bytes] of Object.entries(files)) map.set(normalizePath(path), bytes);
+  const isDir = path => {
+    const p = normalizePath(path);
+    if (p === '') return true;
+    for (const k of map.keys()) if (k.startsWith(p + '/')) return true;
+    return false;
+  };
+  return {
+    read: path => map.get(normalizePath(path)) ?? null,
+    isFile: path => map.has(normalizePath(path)),
+    isDir,
+    exists: path => map.has(normalizePath(path)) || isDir(path),
+    list(path) {
+      const p = normalizePath(path);
+      if (!isDir(p)) return null;
+      const prefix = p === '' ? '' : p + '/';
+      const seen = new Map();
+      for (const k of map.keys()) {
+        if (!k.startsWith(prefix)) continue;
+        const rest = k.slice(prefix.length);
+        const slash = rest.indexOf('/');
+        const name = slash === -1 ? rest : rest.slice(0, slash);
+        if (!seen.has(name)) seen.set(name, slash !== -1);
+      }
+      return [...seen].map(([name, dir]) => ({ name, dir }));
+    },
+  };
+}
+
+// ---------- strict JSON ----------
+
+function decodeUtf8(bytes) {
+  try {
+    // ignoreBOM keeps a leading BOM in the text, so JSON parsing refuses it like the shells do.
+    return new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes);
+  } catch {
+    return refuse('file is not valid UTF-8');
+  }
+}
+
+function checkDepth(text) {
+  let depth = 0;
+  let inString = false;
+  let escaped = false;
+  for (const ch of text) {
+    if (inString) {
+      if (escaped) escaped = false;
+      else if (ch === '\\') escaped = true;
+      else if (ch === '"') inString = false;
+    } else if (ch === '"') {
+      inString = true;
+    } else if (ch === '{' || ch === '[') {
+      depth += 1;
+      if (depth > MAX_DEPTH) refuse('JSON nesting too deep');
+    } else if (ch === '}' || ch === ']') {
+      depth -= 1;
+    }
+  }
+}
+
+function parseLoose(text) {
+  checkDepth(text);
+  try {
+    return JSON.parse(text);
+  } catch {
+    return refuse('invalid JSON');
+  }
+}
+
+const TOKEN = /"(?:[^"\\\n]|\\.)*"|[{}[\]]|-?[0-9]+(?:\.[0-9]+)?(?:[eE][+-]?[0-9]+)?/g;
+const MEMBER_SEP = /[ \t\r\n]*:/y;
+
+function parseStrict(text) {
+  const value = parseLoose(text);
+  const containers = [];
+  for (const token of text.matchAll(TOKEN)) {
+    const raw = token[0];
+    switch (raw[0]) {
+      case '{': containers.push(new Set()); break;
+      case '[': containers.push(null); break;
+      case '}': case ']': containers.pop(); break;
+      case '"': {
+        MEMBER_SEP.lastIndex = token.index + raw.length;
+        if (!MEMBER_SEP.test(text)) break;
+        const members = containers[containers.length - 1];
+        const key = JSON.parse(raw);
+        if (members.has(key)) refuse('duplicate JSON object key');
+        members.add(key);
+        break;
+      }
+      default:
+        if (!/^-?[0-9]+$/.test(raw) || !Number.isSafeInteger(Number(raw))) {
+          refuse('JSON numbers must be safe integers');
+        }
+    }
+  }
+  return value;
+}
+
+// ---------- keys and Ed25519 ----------
+
+function edPointBytesCanonical(bytes32) {
+  let y = 0n;
+  for (let i = 31; i >= 0; i -= 1) y = (y << 8n) | BigInt(i === 31 ? bytes32[i] & 0x7f : bytes32[i]);
+  return y < P;
+}
+
+// The canonical encodings of the eight points whose order divides 8 (two of them have a second
+// accepted spelling). Under such a key a signature nobody made can satisfy the equation, and
+// crypto libraries disagree on whether to load one, so every shell refuses them by name.
+// tools/verify_core/test_verify_core.py recomputes this list from the curve arithmetic.
+const ED25519_SMALL_ORDER = new Set([
+  '0000000000000000000000000000000000000000000000000000000000000000',
+  '0000000000000000000000000000000000000000000000000000000000000080',
+  '0100000000000000000000000000000000000000000000000000000000000000',
+  '0100000000000000000000000000000000000000000000000000000000000080',
+  '26e8958fc2b227b045c3f489f2ef98f0d5dfac05d3c63339b13802886d53fc05',
+  '26e8958fc2b227b045c3f489f2ef98f0d5dfac05d3c63339b13802886d53fc85',
+  'c7176a703d4dd84fba3c0b760d10670f2a2053fa2c39ccc64ec7fd7792ac037a',
+  'c7176a703d4dd84fba3c0b760d10670f2a2053fa2c39ccc64ec7fd7792ac03fa',
+  'ecffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f',
+  'ecffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff',
+]);
+
+function edPointSmallOrder(bytes32) {
+  let hex = '';
+  for (const byte of bytes32) hex += byte.toString(16).padStart(2, '0');
+  return ED25519_SMALL_ORDER.has(hex);
+}
+
+function scalarBelowOrder(bytes32) {
+  let s = 0n;
+  for (let i = 31; i >= 0; i -= 1) s = (s << 8n) | BigInt(bytes32[i]);
+  return s < L;
+}
+
+// The shells load a key without checking it is on the curve, and verification then fails. A browser
+// may refuse to import such a key instead; both end as "does not verify".
+async function importEd25519(der) {
+  try {
+    return await SUBTLE.importKey('spki', der, { name: 'Ed25519' }, false, ['verify']);
+  } catch {
+    return null;
+  }
+}
+
+async function ed25519Verify(cryptoKey, message, signature) {
+  if (cryptoKey === null) return false;
+  try {
+    return await SUBTLE.verify({ name: 'Ed25519' }, cryptoKey, signature, message);
+  } catch {
+    return false;
+  }
+}
+
+async function keyFromPem(text) {
+  const m = /^-----BEGIN PUBLIC KEY-----\r?\n([0-9A-Za-z+/=\r\n]+?)\r?\n-----END PUBLIC KEY-----[\r\n]*$/.exec(text);
+  if (!m) refuse('trusted key is not an Ed25519 public key PEM');
+  const b64 = m[1].replace(/[\r\n]/g, '');
+  if (b64.length % 4 !== 0 || !/^[A-Za-z0-9+/]+={0,2}$/.test(b64)) {
+    refuse('trusted key is not an Ed25519 public key PEM');
+  }
+  const der = b64decode(b64, B64);
+  if (der.length !== 44 || !sameBytes(der.subarray(0, 12), SPKI_PREFIX)) {
+    refuse('trusted key is not an Ed25519 public key PEM');
+  }
+  if (!edPointBytesCanonical(der.subarray(12))) refuse('trusted key is not a canonical Ed25519 point');
+  if (edPointSmallOrder(der.subarray(12))) refuse('trusted key is a small-order Ed25519 point');
+  return { der, raw: der.subarray(12), fingerprint: 'sha256:' + await sha256hex(der), key: await importEd25519(der) };
+}
+
+function readBytes(fs, path, what) {
+  const bytes = fs.read(path);
+  return bytes === null ? refuse('cannot read ' + what) : bytes;
+}
+
+async function loadTrust({ trustedKey, trusted }, cwd, fs) {
+  if (trustedKey !== undefined) {
+    const text = decodeUtf8(readBytes(fs, resolvePath(cwd, trustedKey), 'trusted key file'));
+    return { source: 'key ' + trustedKey, keys: [{ name: 'trusted-key', ...await keyFromPem(text) }] };
+  }
+  const doc = parseStrict(decodeUtf8(readBytes(fs, resolvePath(cwd, trusted), 'trusted keys file')));
+  if (!isObject(doc) || doc.schema !== TRUST_SCHEMA || !Array.isArray(doc.keys) || doc.keys.length === 0) {
+    refuse('trusted keys file must have schema ' + TRUST_SCHEMA + ' and a nonempty keys array');
+  }
+  const names = new Set();
+  const keys = [];
+  for (const entry of doc.keys) {
+    if (!isObject(entry) || !isNonempty(entry.name) || typeof entry.public_key_pem !== 'string') {
+      refuse('each trusted key needs a nonempty name and a public_key_pem');
+    }
+    if (names.has(entry.name)) refuse('duplicate trusted key name ' + quote(entry.name));
+    names.add(entry.name);
+    const k = await keyFromPem(entry.public_key_pem);
+    if (entry.fingerprint !== undefined && entry.fingerprint !== k.fingerprint) {
+      refuse('fingerprint mismatch for trusted key ' + quote(entry.name));
+    }
+    keys.push({ name: entry.name, ...k });
+  }
+  return { source: 'file ' + trusted, keys };
+}
+
+// ---------- receipts ----------
+
+function checkAtlas(s) {
+  if (!isNonempty(s.operation) || !isNonempty(s.challenge)) refuse('expected a nonempty operation and challenge');
+  if (!isDigest(s.plan_digest) || !isDigest(s.package_digest)) refuse('expected SHA-256 plan and package digests');
+  const apply = s.apply_generation;
+  const rollback = hasOwn(s, 'rollback_generation') ? s.rollback_generation : undefined;
+  if (!isSafeInt(apply) || apply < 1 || (rollback !== null && (!isSafeInt(rollback) || rollback <= apply))) {
+    refuse('invalid apply or rollback generation');
+  }
+  const t = s.offline_trust;
+  if (!isObject(t) || !isSafeInt(t.sequence) || t.sequence < 0 || !isDigest(t.snapshot_digest)) {
+    refuse('invalid offline trust snapshot');
+  }
+  if (!Array.isArray(s.verified_checks) || !s.verified_checks.every(isNonempty)) {
+    refuse('verified_checks must be an array of nonempty strings');
+  }
+}
+
+function checkLink(s) {
+  if (!isNonempty(s.chain_id) || !isNonempty(s.subject)) refuse('expected a nonempty chain_id and subject');
+  if (!isSafeInt(s.seq) || s.seq < 0) refuse('seq must be a nonnegative safe integer');
+  if (!hasOwn(s, 'prev') || (s.prev !== null && !isDigest(s.prev))) {
+    refuse('prev must be null or a SHA-256 digest');
+  }
+  if (!isDigest(s.payload_digest)) refuse('expected a SHA-256 payload_digest');
+}
+
+const SCHEMAS = { [ATLAS_SCHEMA]: checkAtlas, [LINK_SCHEMA]: checkLink };
+const KNOWN_RECEIPT_SCHEMAS = Object.keys(SCHEMAS);
+
+function looksLikeEnvelope(value) {
+  if (!isObject(value)) return false;
+  const keys = Object.keys(value).sort().join(',');
+  return keys === 'signature,statement' || keys === 'alg,signature,statement';
+}
+
+async function verifyReceiptBytes(bytes, trust, { legacy = false } = {}) {
+  try {
+    const envelope = parseStrict(decodeUtf8(bytes));
+    if (isObject(envelope) && isObject(envelope.statement) && typeof envelope.statement.schema === 'string' &&
+        envelope.statement.schema.startsWith('blu4.')) {
+      refuse('BLU4 object: use predator-verify blu4 --trust JSON');
+    }
+    if (isObject(envelope) && isObject(envelope.signatures) && isObject(envelope.statement)) {
+      refuse('hybrid receipt (Ed25519 + ML-DSA): use the strict v2 verifier, node tools/verify-atlas-receipt.mjs --strict');
+    }
+    if (!looksLikeEnvelope(envelope) || !isObject(envelope.statement)) {
+      refuse('expected a receipt envelope with a statement object and a signature');
+    }
+    let alg = LEGACY;
+    if (hasOwn(envelope, 'alg')) {
+      if (envelope.alg !== ALG) refuse('unsupported signature algorithm ' + quote(envelope.alg));
+      alg = ALG;
+    } else if (!legacy) {
+      refuse(LEGACY_REASON);
+    }
+    if (typeof envelope.signature !== 'string' || !SIG_HEX.test(envelope.signature)) {
+      refuse('signature must be 64 bytes in hex');
+    }
+    const s = envelope.statement;
+    if (typeof s.schema !== 'string' || !hasOwn(SCHEMAS, s.schema)) refuse('unsupported statement schema');
+    SCHEMAS[s.schema](s);
+    const message = utf8(canonicalJson(s));
+    const sig = hexToBytes(envelope.signature.toLowerCase());
+    const digest = 'sha256:' + await sha256hex(utf8(canonicalJson(envelope)));
+    if (scalarBelowOrder(sig.subarray(32))) {
+      for (const k of trust.keys) {
+        if (await ed25519Verify(k.key, message, sig)) {
+          return { ok: true, schema: s.schema, alg, fingerprint: k.fingerprint, keyName: k.name, statement: s, digest };
+        }
+      }
+    }
+    return refuse('signature does not verify under any trusted key');
+  } catch (error) {
+    if (error instanceof Refusal) return { ok: false, reason: error.message };
+    throw error;
+  }
+}
+
+function passLine(name, r) {
+  return name + ' PASS | ' + r.schema + ' | ' + r.alg + ' | key ' + r.keyName + ' ' + r.fingerprint;
+}
+
+// ---------- BLU4 contract v1 ----------
+
+const BLU4_TRUST = 'blu4.trust/v1';
+const OBS = 'blu4.observation/v1';
+const HOLD = 'blu4.hold/v1';
+const WOULD = 'blu4.would-hold/v1';
+const CAP = 'blu4.capability/v1';
+const ACT = 'blu4.action/v1';
+const REC = 'blu4.recovery/v1';
+// Signed stop trace (docs/research/blu4-stop-records-v1.md, Lane 113). Additive: nothing above changes.
+const LSTOP = 'blu4.ladder-stop/v1';
+const LRES = 'blu4.ladder-resume/v1';
+const SET_BY = ['owner', 'breaker', 'operator'];
+const MAX_IN_FORCE = 256;
+const SENSOR_STOP_RULE = 'blu4.sensor-stop';
+// Operator answers (docs/research/blu4-why-v1.md) and group answers (docs/research/blu4-answer-queue-v1.md).
+// The page checks them as the other shells do; it has no why view.
+const ANS = 'blu4.answer/v1';
+const GANS = 'blu4.group-answer/v1';
+const ANSWER_GROUP = 'blu4.answer-group/v1';
+const GROUP_MAX = 256;
+// Console approvals and task starts (docs/research/console-approvals-v1.md, Lane 134). Additive: nothing above
+// changes. Both are operator-signed with the contract's byte rules and carry no parent or generation. The approval
+// card they answer is unsigned; given in the same run, it is hashed and the approval must bind to it.
+const CARD = 'predator.approval-card/v1';
+const APPR = 'predator.operator-approval/v1';
+const TSTART = 'predator.task-start/v1';
+const CONSOLE = [APPR, TSTART];
+const CARD_FIELDS = ['schema', 'card_id', 'kind', 'asked_by', 'action', 'argument_digest', 'rule', 'scope', 'asked_at_ms',
+  'lapses_at_ms', 'subject'];
+const CARD_KINDS = ['gate-hold', 'blu4-answer', 'waiver', 'promotion'];
+const ANSWERED_KINDS = ['gate-hold', 'blu4-answer', 'waiver'];
+const CONSOLE_ID = /^[A-Za-z0-9][A-Za-z0-9._:/@_-]{0,127}$/;
+const NONCE = /^[0-9a-f]{32}$/;
+const MAX_PRODUCED = 256;
+const BLU4_LIMIT = 32768;
+const BLU4_ID = /^[A-Za-z0-9][A-Za-z0-9._:/@-]{0,127}$/;
+const BLU4_PAIR_DOMAIN = utf8('blu4.key-pair/v1\0');
+const BLU4_PLANES = ['edge', 'host', 'route', 'app'];
+const ED = 'Ed25519';
+const ML = 'ML-DSA-65';
+const BLU4_ALG = {
+  [ED]: { der: 44, sig: 64, prefix: hexToBytes('302a300506032b6570032100') },
+  [ML]: { der: 1974, sig: 3309, prefix: hexToBytes('308207b2300b0609608648016503040312038207a100') },
+};
+const ACTION_KIND = { hold: 'operation', alert: 'destination', revoke_token: 'token',
+  isolate_host: 'host', rotate_route: 'route_profile' };
+const MAX_LIFETIME_MS = 604800000;
+const COMMON = ['schema', 'signer', 'signer_key_fingerprint', 'parent', 'generation'];
+const BLU4_FIELDS = {
+  [OBS]: [...COMMON, 'observation_id', 'host_id', 'plane', 'rule_id', 'state', 'at_ms', 'facts_digest'],
+  [HOLD]: [...COMMON, 'incident_id', 'host_id', 'rule_id', 'evidence', 'at_ms'],
+  [WOULD]: [...COMMON, 'incident_id', 'host_id', 'rule_id', 'evidence', 'at_ms'],
+  [CAP]: ['schema', 'issuer', 'issuer_key_fingerprint', 'audience', 'revocation_id', 'not_before_ms',
+    'expires_at_ms', 'max_distinct_hosts', 'max_distinct_tokens', 'minimum_independent_planes', 'scope',
+    'parent', 'generation'],
+  [ACT]: [...COMMON, 'incident_id', 'action', 'target', 'trigger', 'capability', 'operator_command',
+    'effect_id', 'from_state', 'to_state', 'at_ms'],
+  [REC]: [...COMMON, 'incident_id', 'action', 'target', 'trigger', 'capability', 'operator_command',
+    'evidence', 'effect_id', 'from_state', 'to_state', 'at_ms'],
+  [LSTOP]: [...COMMON, 'stop', 'set_by', 'by', 'by_key_fingerprint', 'limit', 'breach', 'in_force', 'at_ms'],
+  [LRES]: [...COMMON, 'owner_resume', 'issuer', 'issuer_key_fingerprint', 'lifts', 'in_force', 'at_ms'],
+  [ANS]: [...COMMON, 'incident_id', 'host_id', 'rule_id', 'answer', 'at_ms'],
+  [GANS]: ['schema', 'signer', 'signer_key_fingerprint', 'generation', 'group', 'rule_id', 'rule_digest', 'decisions',
+    'answer', 'at_ms'],
+  [APPR]: ['schema', 'signer', 'signer_key_fingerprint', 'card_id', 'card_digest', 'kind', 'argument_digest', 'answer',
+    'produced', 'nonce', 'shown_at_ms', 'at_ms', 'lapses_at_ms'],
+  [TSTART]: ['schema', 'signer', 'signer_key_fingerprint', 'chain_id', 'catalog_digest', 'target', 'action',
+    'scope_receipt_digest', 'engagement_id', 'nonce', 'shown_at_ms', 'at_ms'],
+};
+const BLU4_SCHEMAS = Object.keys(BLU4_FIELDS);
+const BLU4_ROLE = { [OBS]: 'sensor', [HOLD]: 'receiver', [WOULD]: 'receiver', [CAP]: 'owner',
+  [ACT]: 'receiver', [REC]: 'receiver', [ANS]: 'operator', [GANS]: 'operator', [LSTOP]: 'receiver',
+  [LRES]: 'receiver', [APPR]: 'operator', [TSTART]: 'operator' };
+const BLU4_PARENTS = { [OBS]: [OBS], [HOLD]: [OBS], [WOULD]: [OBS], [CAP]: [CAP], [ACT]: [HOLD, REC],
+  [REC]: [ACT], [ANS]: [HOLD, WOULD], [LSTOP]: [LSTOP, LRES], [LRES]: [LSTOP] };
+const CONTRACT_KINDS = [OBS, HOLD, WOULD, CAP, ACT, REC];
+const BLU4_PASS = 'Verdict PASS (BLU4: signatures, parents, generations and capability scope verify under the trusted keys)';
+
+const isId = v => typeof v === 'string' && BLU4_ID.test(v);
+const isTime = v => Number.isSafeInteger(v) && v >= 0;
+const isGeneration = v => Number.isSafeInteger(v) && v >= 1;
+const isDigestOrNull = v => v === null || isDigest(v);
+const sameMembers = (value, fields) => isObject(value) && Object.keys(value).length === fields.length &&
+  fields.every(f => hasOwn(value, f));
+
+function isDigestSet(v, min) {
+  if (!Array.isArray(v) || v.length < min || v.length > 16 || !v.every(isDigest)) return false;
+  return v.every((d, i) => i === 0 || v[i - 1] < d);
+}
+
+// null (the receiver had no view of its effects), or a sorted list of distinct digests.
+function isInForce(v) {
+  if (v === null) return true;
+  if (!Array.isArray(v) || v.length > MAX_IN_FORCE || !v.every(isDigest)) return false;
+  return v.every((d, i) => i === 0 || v[i - 1] < d);
+}
+
+function isTarget(t) {
+  return sameMembers(t, ['host_id', 'resource_kind', 'resource_id', 'resource_generation']) &&
+    isId(t.host_id) && isId(t.resource_kind) && isId(t.resource_id) && isGeneration(t.resource_generation);
+}
+
+function decodeB64url(text, length, label) {
+  if (typeof text !== 'string' || !/^[A-Za-z0-9_-]*$/.test(text)) refuse('invalid base64url or length for ' + label);
+  const bytes = b64decode(text, B64URL);
+  if (bytes.length !== length || b64urlEncode(bytes) !== text) {
+    refuse('invalid base64url or length for ' + label);
+  }
+  return bytes;
+}
+
+async function blu4KeyFingerprint(ders) {
+  const parts = [BLU4_PAIR_DOMAIN];
+  for (const der of ders) {
+    const length = new Uint8Array(4);
+    new DataView(length.buffer).setUint32(0, der.length);
+    parts.push(length, der);
+  }
+  return 'sha256:' + await sha256hex(concatBytes(parts));
+}
+
+async function loadBlu4Trust(path, cwd, fs) {
+  const doc = parseStrict(decodeUtf8(readBytes(fs, resolvePath(cwd, path), 'trust file')));
+  if (!sameMembers(doc, ['schema', 'keys']) || doc.schema !== BLU4_TRUST || !Array.isArray(doc.keys) ||
+      doc.keys.length === 0) {
+    refuse('trust file must have exactly schema ' + BLU4_TRUST + ' and a nonempty keys array');
+  }
+  const byId = new Map();
+  for (const entry of doc.keys) {
+    if (!sameMembers(entry, ['id', 'role', 'plane', 'public_keys', 'key_fingerprint']) || !isId(entry.id) ||
+        !['owner', 'receiver', 'sensor', 'operator'].includes(entry.role) ||
+        (entry.role === 'sensor' ? !BLU4_PLANES.includes(entry.plane) : entry.plane !== null)) {
+      refuse('invalid trust key entry');
+    }
+    if (byId.has(entry.id)) refuse('duplicate trust key id ' + quote(entry.id));
+    const algs = entry.role === 'owner' ? [ED, ML] : [ED];
+    if (!sameMembers(entry.public_keys, algs)) refuse('invalid public keys for ' + quote(entry.id));
+    const ders = algs.map(alg => {
+      const der = decodeB64url(entry.public_keys[alg], BLU4_ALG[alg].der, alg + ' public key');
+      if (!sameBytes(der.subarray(0, BLU4_ALG[alg].prefix.length), BLU4_ALG[alg].prefix)) {
+        refuse('invalid public keys for ' + quote(entry.id));
+      }
+      return der;
+    });
+    if (!edPointBytesCanonical(ders[0].subarray(12)) || edPointSmallOrder(ders[0].subarray(12))) refuse('invalid public keys for ' + quote(entry.id));
+    const fingerprint = await blu4KeyFingerprint(ders);
+    if (entry.key_fingerprint !== fingerprint) refuse('trust key fingerprint mismatch for ' + quote(entry.id));
+    byId.set(entry.id, { id: entry.id, role: entry.role, plane: entry.plane, ders, fingerprint,
+      ed: await importEd25519(ders[0]) });
+  }
+  return { source: path, byId };
+}
+
+function checkBlu4Statement(s) {
+  const bad = member => refuse('invalid ' + member);
+  const signerKey = s.schema === CAP ? 'issuer' : 'signer';
+  if (!isId(s[signerKey])) bad(signerKey);
+  if (!isDigest(s[signerKey + '_key_fingerprint'])) bad(signerKey + '_key_fingerprint');
+  if (CONSOLE.includes(s.schema)) {
+    checkConsoleStatement(s, bad);
+    return;
+  }
+  if (s.schema !== GANS && !isDigestOrNull(s.parent)) bad('parent');
+  if (!isGeneration(s.generation)) bad('generation');
+  if (s.schema === GANS) {
+    if (!isId(s.rule_id)) bad('rule_id');
+    if (!isDigest(s.group)) bad('group');
+    if (!isDigestOrNull(s.rule_digest)) bad('rule_digest');
+    const d = s.decisions;
+    if (!Array.isArray(d) || d.length < 1 || d.length > GROUP_MAX || !d.every(isDigest) ||
+        !d.every((x, i) => i === 0 || d[i - 1] < x)) bad('decisions');
+    if (!['agree', 'disagree'].includes(s.answer)) bad('answer');
+    if (!isTime(s.at_ms)) bad('at_ms');
+  } else if (s.schema === ANS) {
+    for (const m of ['incident_id', 'host_id', 'rule_id']) if (!isId(s[m])) bad(m);
+    if (!['agree', 'disagree'].includes(s.answer)) bad('answer');
+    if (!isTime(s.at_ms)) bad('at_ms');
+  } else if (s.schema === OBS) {
+    for (const m of ['observation_id', 'host_id', 'rule_id']) if (!isId(s[m])) bad(m);
+    if (!BLU4_PLANES.includes(s.plane)) bad('plane');
+    if (!['firing', 'quiet', 'healthy'].includes(s.state)) bad('state');
+    if (!isTime(s.at_ms)) bad('at_ms');
+    if (!isDigest(s.facts_digest)) bad('facts_digest');
+  } else if (s.schema === HOLD || s.schema === WOULD) {
+    for (const m of ['incident_id', 'host_id', 'rule_id']) if (!isId(s[m])) bad(m);
+    if (!isDigestSet(s.evidence, 1)) bad('evidence');
+    if (!isTime(s.at_ms)) bad('at_ms');
+  } else if (s.schema === CAP) {
+    for (const m of ['audience', 'revocation_id']) if (!isId(s[m])) bad(m);
+    if (!isTime(s.not_before_ms) || !isTime(s.expires_at_ms) || s.expires_at_ms <= s.not_before_ms ||
+        s.expires_at_ms - s.not_before_ms > MAX_LIFETIME_MS) {
+      refuse('invalid capability validity window');
+    }
+    const scope = s.scope;
+    if (!Array.isArray(scope) || scope.length < 1 || scope.length > 64) bad('scope');
+    const seen = new Set();
+    for (const e of scope) {
+      if (!sameMembers(e, ['action', 'host_id', 'resource_kind', 'resource_id', 'resource_generation']) ||
+          !hasOwn(ACTION_KIND, e.action) || ACTION_KIND[e.action] !== e.resource_kind ||
+          !isId(e.host_id) || !isId(e.resource_id) || !isGeneration(e.resource_generation) ||
+          (e.action === 'isolate_host' && e.resource_id !== e.host_id)) {
+        bad('scope');
+      }
+      const identity = e.host_id + '\0' + e.resource_kind + '\0' + e.resource_id;
+      if (seen.has(identity)) bad('scope');
+      seen.add(identity);
+    }
+    if (scope.filter(e => e.action === 'isolate_host').length > 1) bad('scope');
+    const hosts = new Set(scope.map(e => e.host_id)).size;
+    const tokens = scope.filter(e => e.action === 'revoke_token').length;
+    const limits = [['max_distinct_hosts', 1, hosts], ['max_distinct_tokens', tokens ? 1 : 0, tokens],
+      ['minimum_independent_planes', 2, BLU4_PLANES.length]];
+    for (const [m, lo, hi] of limits) {
+      if (!Number.isSafeInteger(s[m]) || s[m] < lo || s[m] > hi) refuse('invalid capability limit ' + m);
+    }
+  } else if (s.schema === LSTOP || s.schema === LRES) {
+    if ((s.parent === null) !== (s.generation === 1)) bad('parent');
+    if (!isInForce(s.in_force)) bad('in_force');
+    if (!isTime(s.at_ms)) bad('at_ms');
+    if (s.schema === LSTOP) {
+      if (!isDigest(s.stop)) bad('stop');
+      if (!SET_BY.includes(s.set_by)) bad('set_by');
+      if (!isId(s.by) || (s.set_by === 'breaker' && s.by !== s.signer)) bad('by');
+      if (s.set_by === 'owner' ? !isDigest(s.by_key_fingerprint) : s.by_key_fingerprint !== null) bad('by_key_fingerprint');
+      const breaker = s.set_by === 'breaker';
+      if (breaker ? !isId(s.limit) : s.limit !== null) bad('limit');
+      if (breaker ? !isDigest(s.breach) : s.breach !== null) bad('breach');
+    } else {
+      if (!isDigest(s.owner_resume)) bad('owner_resume');
+      if (!isId(s.issuer)) bad('issuer');
+      if (!isDigest(s.issuer_key_fingerprint)) bad('issuer_key_fingerprint');
+      if (!isInForce(s.lifts) || s.lifts.length === 0) bad('lifts');
+    }
+  } else {
+    if (!isId(s.incident_id)) bad('incident_id');
+    if (!hasOwn(ACTION_KIND, s.action)) bad('action');
+    if (!isTarget(s.target) || ACTION_KIND[s.action] !== s.target.resource_kind) bad('target');
+    const triggers = s.schema === ACT ? ['hold', 'operator'] : ['recovery', 'operator'];
+    if (!triggers.includes(s.trigger)) bad('trigger');
+    const operator = s.trigger === 'operator';
+    if (operator ? s.capability !== null : !isDigest(s.capability)) bad('capability');
+    if (operator ? !isDigest(s.operator_command) : s.operator_command !== null) bad('operator_command');
+    if (s.schema === REC && (operator ? !(Array.isArray(s.evidence) && s.evidence.length === 0)
+      : !isDigestSet(s.evidence, 1))) {
+      bad('evidence');
+    }
+    if (!isDigest(s.effect_id)) bad('effect_id');
+    if (!isId(s.from_state)) bad('from_state');
+    if (!isId(s.to_state) || s.to_state === s.from_state) bad('to_state');
+    if (!isTime(s.at_ms)) bad('at_ms');
+  }
+}
+
+function verifyMlDsa(der, message, context, signature) {
+  if (!ML_DSA_65) refuse('ML-DSA-65 verification is not available in this runtime');
+  try {
+    return ML_DSA_65.verify(signature, message, der.subarray(BLU4_ALG[ML].prefix.length), { context });
+  } catch {
+    return false;
+  }
+}
+
+async function verifyBlu4Bytes(bytes, trust) {
+  if (bytes.length > BLU4_LIMIT) refuse('object exceeds 32768 bytes');
+  const envelope = parseStrict(decodeUtf8(bytes));
+  if (!sameMembers(envelope, ['signatures', 'statement']) || !isObject(envelope.signatures) ||
+      !isObject(envelope.statement)) {
+    refuse('not a BLU4 envelope (expected exactly signatures and statement)');
+  }
+  const s = envelope.statement;
+  if (typeof s.schema !== 'string' || !hasOwn(BLU4_FIELDS, s.schema)) refuse('unsupported BLU4 schema');
+  if (!sameMembers(s, BLU4_FIELDS[s.schema])) refuse('unexpected or missing statement members');
+  checkBlu4Statement(s);
+  if (!sameBytes(bytes, utf8(canonicalJson(envelope)))) refuse('noncanonical JSON');
+  const hybrid = s.schema === CAP;
+  const algs = hybrid ? [ED, ML] : [ED];
+  if (!sameMembers(envelope.signatures, algs)) {
+    refuse(hybrid ? 'signatures must be exactly Ed25519 and ML-DSA-65' : 'signatures must be exactly Ed25519');
+  }
+  const signerId = hybrid ? s.issuer : s.signer;
+  const key = trust.byId.get(signerId);
+  if (!key) refuse('unknown signer ' + quote(signerId));
+  if (key.role !== BLU4_ROLE[s.schema]) refuse('signer role ' + key.role + ' may not sign ' + s.schema);
+  const claimed = hybrid ? s.issuer_key_fingerprint : s.signer_key_fingerprint;
+  if (claimed !== key.fingerprint) refuse('signer key fingerprint does not match the trusted key');
+  if (s.schema === OBS && s.plane !== key.plane) refuse('observation plane does not match the enrolled plane');
+  const message = concatBytes([utf8(s.schema + '\0'), utf8(canonicalJson(s))]);
+  const edSig = decodeB64url(envelope.signatures[ED], 64, 'Ed25519 signature');
+  if (!scalarBelowOrder(edSig.subarray(32)) || !await ed25519Verify(key.ed, message, edSig)) {
+    refuse('Ed25519 signature does not verify');
+  }
+  if (hybrid) {
+    const mlSig = decodeB64url(envelope.signatures[ML], 3309, 'ML-DSA-65 signature');
+    if (!verifyMlDsa(key.ders[1], message, utf8(s.schema), mlSig)) {
+      refuse('ML-DSA-65 signature does not verify');
+    }
+  }
+  return { statement: s, schema: s.schema, role: key.role, signer: signerId,
+    profile: hybrid ? 'ed25519+ml-dsa-65' : 'ed25519',
+    digest: 'sha256:' + await sha256hex(bytes) };
+}
+
+const isConsoleId = v => typeof v === 'string' && CONSOLE_ID.test(v);
+// 1 to limit characters, not only spaces, no C0 or C1 control character.
+function isConsoleText(v, limit) {
+  if (typeof v !== 'string') return false;
+  const chars = [...v];
+  return chars.length > 0 && chars.length <= limit && v.replaceAll(' ', '') !== '' &&
+    !chars.some(c => { const n = c.codePointAt(0); return n < 0x20 || (n >= 0x7f && n <= 0x9f); });
+}
+const isNonce = v => typeof v === 'string' && NONCE.test(v);
+
+function checkConsoleStatement(s, bad) {
+  if (s.schema === APPR) {
+    if (!isConsoleId(s.card_id)) bad('card_id');
+    if (!isDigest(s.card_digest)) bad('card_digest');
+    if (!ANSWERED_KINDS.includes(s.kind)) bad('kind');
+    if (!isDigest(s.argument_digest)) bad('argument_digest');
+    if (!['approve', 'deny'].includes(s.answer)) bad('answer');
+    const p = s.produced;
+    if (!Array.isArray(p) || p.length > MAX_PRODUCED || !p.every(isDigest) || !p.every((x, i) => i === 0 || p[i - 1] < x)) {
+      bad('produced');
+    }
+    if (!isNonce(s.nonce)) bad('nonce');
+    for (const m of ['shown_at_ms', 'at_ms', 'lapses_at_ms']) if (!isTime(s[m])) bad(m);
+    if (s.shown_at_ms > s.at_ms) refuse('the answer is dated before its card was shown');
+    if (s.at_ms >= s.lapses_at_ms) refuse('the answer is dated at or after the card lapsed');
+    return;
+  }
+  if (!isConsoleId(s.chain_id)) bad('chain_id');
+  if (!isDigest(s.catalog_digest)) bad('catalog_digest');
+  if (!isConsoleText(s.target, 253)) bad('target');
+  if (s.action !== 'execute_bounded') bad('action');
+  if (!isDigest(s.scope_receipt_digest)) bad('scope_receipt_digest');
+  if (!isConsoleText(s.engagement_id, 128)) bad('engagement_id');
+  if (!isNonce(s.nonce)) bad('nonce');
+  for (const m of ['shown_at_ms', 'at_ms']) if (!isTime(s[m])) bad(m);
+  if (s.shown_at_ms > s.at_ms) refuse('the start is dated before it was shown');
+}
+
+// The approval card in these bytes, or null when they are not one (they are then checked as an envelope).
+function approvalCard(bytes) {
+  if (bytes.length > BLU4_LIMIT) return null;
+  let value;
+  try {
+    value = parseStrict(decodeUtf8(bytes));
+  } catch (error) {
+    if (!(error instanceof Refusal)) throw error;
+    return null;
+  }
+  if (!isObject(value) || value.schema !== CARD || Object.hasOwn(value, 'statement')) return null;
+  return value;
+}
+
+// Shape of an unsigned predator.approval-card/v1. Returns its digest: sha256 over canonical JSON.
+async function checkApprovalCard(card) {
+  if (!sameMembers(card, CARD_FIELDS)) refuse('not a ' + CARD + ' (unexpected or missing members)');
+  if (!isConsoleId(card.card_id)) refuse('invalid card card_id');
+  if (!CARD_KINDS.includes(card.kind)) refuse('invalid card kind');
+  for (const [m, limit] of [['asked_by', 128], ['action', 512], ['rule', 256]]) {
+    if (!isConsoleText(card[m], limit)) refuse('invalid card ' + m);
+  }
+  if (!isDigest(card.argument_digest)) refuse('invalid card argument_digest');
+  const scope = card.scope;
+  if (scope !== null && (!sameMembers(scope, ['engagement_id', 'receipt_digest']) ||
+      !isConsoleText(scope.engagement_id, 128) || !isDigest(scope.receipt_digest))) {
+    refuse('invalid card scope');
+  }
+  if (!isTime(card.asked_at_ms)) refuse('invalid card asked_at_ms');
+  if (!isTime(card.lapses_at_ms) || card.lapses_at_ms <= card.asked_at_ms) refuse('invalid card lapses_at_ms');
+  if (!isObject(card.subject)) refuse('invalid card subject');
+  return 'sha256:' + await sha256hex(utf8(canonicalJson(card)));
+}
+
+// An approval binds to its card when the card is in this run; no nonce or card is answered twice.
+function checkConsoleLinks(r, cards, used) {
+  const s = r.statement;
+  if (used.nonces.has(s.nonce)) refuse('nonce already used in this run (replay)');
+  if (s.schema === APPR) {
+    if (used.cards.has(s.card_id)) refuse('card already answered in this run');
+    const c = cards.get(s.card_id);
+    if (c) {
+      if (s.card_digest !== c.digest) refuse('card_digest is not the digest of the card in this run');
+      if (s.argument_digest !== c.card.argument_digest) refuse("argument_digest is not the card's");
+      if (s.kind !== c.card.kind) refuse("kind is not the card's");
+      if (s.lapses_at_ms !== c.card.lapses_at_ms) refuse("lapses_at_ms is not the card's");
+      if (s.shown_at_ms < c.card.asked_at_ms) refuse('the answer says the card was shown before it was asked');
+    }
+    used.cards.add(s.card_id);
+  }
+  used.nonces.add(s.nonce);
+}
+
+function consoleNote(r, cards) {
+  const s = r.statement;
+  if (s.schema === APPR) return ' | ' + s.answer + ' card ' + s.card_id + (cards.has(s.card_id) ? '' : ' | card not given');
+  return ' | start ' + s.chain_id + ' on ' + s.target;
+}
+
+function capabilityAt(cap, at, label) {
+  if (at < cap.not_before_ms) refuse('capability is not yet valid at the ' + label + ' time');
+  if (at >= cap.expires_at_ms) refuse('capability expired before the ' + label + ' time');
+}
+
+// The group a decision is shown in: its rule, rule version and the facts its cited observations carry.
+async function answerGroupKey(ruleId, ruleDigest, observations) {
+  const facts = observations.map(o => ({ plane: o.plane, state: o.state, facts_digest: o.facts_digest }))
+    .sort((a, b) => (a.plane < b.plane ? -1 : a.plane > b.plane ? 1 : a.state < b.state ? -1 : a.state > b.state ? 1
+      : a.facts_digest < b.facts_digest ? -1 : a.facts_digest > b.facts_digest ? 1 : 0));
+  const group = { schema: ANSWER_GROUP, rule_id: ruleId, rule_digest: ruleDigest, facts };
+  return 'sha256:' + await sha256hex(utf8(canonicalJson(group)));
+}
+
+// Every decision a group answer names is an earlier hold or would-hold in its group. The group is
+// recomputed from each decision, so an answer naming a decision it was not shown is refused.
+async function checkGroupAnswerLinks(s, seen) {
+  for (const d of s.decisions) {
+    const decision = seen.get(d);
+    if (!decision || (decision.schema !== HOLD && decision.schema !== WOULD)) {
+      refuse('group answer names a decision that is not an earlier hold or would-hold in this run');
+    }
+    const p = decision.statement;
+    if (p.rule_id !== s.rule_id) refuse('group answer names a decision for another rule');
+    if (s.generation <= p.generation) refuse('generation does not rise above a decision it answers');
+    if (s.at_ms < p.at_ms) refuse('group answer is dated before a decision it answers');
+    const cited = p.evidence.map(e => seen.get(e).statement);
+    if (await answerGroupKey(s.rule_id, s.rule_digest, cited) !== s.group) {
+      refuse('group answer names a decision it was not shown (its rule or cited facts differ from the group)');
+    }
+  }
+}
+
+function checkBlu4Links(r, seen) {
+  const s = r.statement;
+  if (seen.has(r.digest)) refuse('object appears twice in this run');
+  if (CONSOLE.includes(s.schema)) return;
+  if (s.parent === null) {
+    if (s.schema === HOLD || s.schema === WOULD || s.schema === REC || s.schema === LRES || s.schema === ANS ||
+        (s.schema === ACT && s.trigger !== 'operator')) {
+      refuse('a root is not allowed for ' + s.schema);
+    }
+  } else {
+    const parent = seen.get(s.parent);
+    if (!parent) refuse('parent is not an earlier object in this run');
+    const p = parent.statement;
+    if (!BLU4_PARENTS[s.schema].includes(p.schema)) refuse('parent kind ' + p.schema + ' is not allowed for ' + s.schema);
+    if (s.generation <= p.generation) refuse('generation does not rise above the parent');
+    if ((s.schema === OBS || s.schema === CAP || s.schema === LSTOP || s.schema === LRES) && parent.signer !== r.signer) {
+      refuse('parent has a different signer');
+    }
+    if (s.schema === ACT || s.schema === REC) {
+      if (parent.signer !== r.signer) refuse('parent has a different signer');
+      if (p.incident_id !== s.incident_id) refuse('parent has a different incident_id');
+    }
+    if (s.schema === ANS) {
+      if (p.incident_id !== s.incident_id || p.host_id !== s.host_id || p.rule_id !== s.rule_id) {
+        refuse('answer names another incident, host or rule than its decision');
+      }
+      if (s.at_ms < p.at_ms) refuse('answer is dated before its decision');
+    }
+  }
+  if (s.schema === HOLD || s.schema === WOULD) {
+    if (!s.evidence.includes(s.parent)) refuse('evidence must include the parent');
+    for (const d of s.evidence) {
+      const e = seen.get(d);
+      if (!e || e.schema !== OBS) refuse('evidence names an object that is not an earlier observation');
+      if (e.statement.host_id !== s.host_id || e.statement.rule_id !== s.rule_id) {
+        refuse('evidence observation is for another host or rule');
+      }
+      if (e.statement.at_ms > s.at_ms) refuse('evidence observation is dated after the hold');
+    }
+  }
+  if (s.schema === ACT && s.trigger === 'hold') {
+    const hold = seen.get(s.parent);
+    if (hold.schema !== HOLD) refuse('a hold-triggered action needs a hold as its parent');
+    const capability = seen.get(s.capability);
+    if (!capability || capability.schema !== CAP) refuse('capability is not an earlier capability in this run');
+    const c = capability.statement;
+    if (c.audience !== r.signer) refuse('capability is for another receiver');
+    capabilityAt(c, s.at_ms, 'action');
+    const inScope = c.scope.some(e => e.action === s.action && e.host_id === s.target.host_id &&
+      e.resource_kind === s.target.resource_kind && e.resource_id === s.target.resource_id &&
+      e.resource_generation === s.target.resource_generation);
+    if (!inScope) refuse('action and target are outside the capability scope');
+    if (s.target.host_id !== hold.statement.host_id) refuse('target host differs from the hold');
+    const planes = new Set(hold.statement.evidence.map(d => seen.get(d).statement.plane)).size;
+    if (planes < c.minimum_independent_planes) {
+      refuse('independent plane count is ' + planes + '; the capability requires ' + c.minimum_independent_planes);
+    }
+  }
+  if ((s.schema === LSTOP || s.schema === LRES) && s.parent !== null && s.at_ms < seen.get(s.parent).statement.at_ms) {
+    refuse('parent is dated after this record');
+  }
+  if (s.schema === LRES) {
+    if (!s.lifts.includes(s.parent)) refuse('a resume must lift the stop it follows');
+    for (const d of s.lifts) {
+      const stop = seen.get(d);
+      if (!stop || stop.schema !== LSTOP || stop.signer !== r.signer) {
+        refuse('lifts a record that is not an earlier stop by this receiver');
+      }
+    }
+  }
+  if (s.schema === REC) {
+    const p = seen.get(s.parent).statement;
+    if (s.action !== p.action || canonicalJson(s.target) !== canonicalJson(p.target)) {
+      refuse('recovery action or target differs from its parent');
+    }
+    if (s.from_state !== p.to_state || s.to_state !== p.from_state) {
+      refuse('recovery states are not the parent states swapped');
+    }
+    if (s.trigger === 'recovery') {
+      if (s.capability !== p.capability) refuse('recovery capability differs from its parent');
+      const capability = seen.get(s.capability);
+      if (!capability) refuse('capability is not an earlier capability in this run');
+      capabilityAt(capability.statement, s.at_ms, 'recovery');
+    }
+  }
+}
+
+async function cmdBlu4(opts, cwd, fs) {
+  const trust = await loadBlu4Trust(opts.trust, cwd, fs);
+  const out = ['Trusted BLU4 file ' + opts.trust + ' (' + trust.byId.size + (trust.byId.size === 1 ? ' key)' : ' keys)')];
+  const seen = new Map();
+  const order = [];
+  const cards = new Map();
+  const used = { nonces: new Set(), cards: new Set() };
+  for (const name of opts.positional) {
+    try {
+      const bytes = fs.read(resolvePath(cwd, name));
+      if (bytes === null) refuse('cannot read file');
+      const card = approvalCard(bytes);
+      if (card !== null) {
+        const digest = await checkApprovalCard(card);
+        if (cards.has(card.card_id)) refuse('card appears twice in this run');
+        cards.set(card.card_id, { card, digest });
+        out.push(name + ' CARD | ' + CARD + ' | ' + card.kind + ' ' + card.card_id + ' | ' + digest);
+        continue;
+      }
+      const r = await verifyBlu4Bytes(bytes, trust);
+      if (r.schema === GANS) {
+        if (seen.has(r.digest)) refuse('object appears twice in this run');
+        await checkGroupAnswerLinks(r.statement, seen);
+      } else {
+        checkBlu4Links(r, seen);
+      }
+      if (CONSOLE.includes(r.schema)) checkConsoleLinks(r, cards, used);
+      seen.set(r.digest, r);
+      order.push(r);
+      const note = r.schema === OBS && r.statement.rule_id === SENSOR_STOP_RULE ? ' | sensor stopped cleanly'
+        : CONSOLE.includes(r.schema) ? consoleNote(r, cards) : '';
+      out.push(name + ' PASS | ' + r.schema + ' | ' + r.profile + ' | ' + r.role + ' ' + r.signer + ' | ' + r.digest +
+        note);
+    } catch (error) {
+      if (!(error instanceof Refusal)) throw error;
+      out.push(name + ' FAIL | ' + error.message);
+      out.push('Verdict FAIL');
+      return { code: 1, out };
+    }
+  }
+  const parents = new Set(order.map(r => r.statement.parent ?? null));
+  out.push('Heads ' + order.filter(r => !parents.has(r.digest)).map(r => r.digest).join(' '));
+  out.push(BLU4_PASS);
+  return { code: 0, out };
+}
+
+// ---------- commands ----------
+
+const trustLine = trust => 'Trusted ' + trust.source + ' (' + trust.keys.length +
+  (trust.keys.length === 1 ? ' key)' : ' keys)');
+
+async function cmdReceipt(opts, cwd, fs) {
+  const trust = await loadTrust(opts, cwd, fs);
+  const out = [trustLine(trust)];
+  const name = opts.positional[0];
+  const bytes = fs.read(resolvePath(cwd, name));
+  if (bytes === null) {
+    out.push(name + ' FAIL | cannot read file');
+    out.push('Verdict FAIL');
+    return { code: 1, out };
+  }
+  const r = await verifyReceiptBytes(bytes, trust, opts);
+  out.push(r.ok ? passLine(name, r) : name + ' FAIL | ' + r.reason);
+  out.push(r.ok ? PASS_NOTE : 'Verdict FAIL');
+  return { code: r.ok ? 0 : 1, out };
+}
+
+async function cmdChain(opts, cwd, fs) {
+  const trust = await loadTrust(opts, cwd, fs);
+  const out = [trustLine(trust)];
+  const results = [];
+  let ok = true;
+  for (const name of opts.positional) {
+    const bytes = fs.read(resolvePath(cwd, name));
+    let r = bytes === null ? { ok: false, reason: 'cannot read file' } : await verifyReceiptBytes(bytes, trust, opts);
+    if (r.ok && r.schema !== LINK_SCHEMA) r = { ok: false, reason: 'not a chain link (schema ' + r.schema + ')' };
+    out.push(r.ok ? passLine(name, r) : name + ' FAIL | ' + r.reason);
+    ok = ok && r.ok;
+    results.push(r);
+  }
+  if (!ok) {
+    out.push('Chain FAIL | not every link verified');
+    out.push('Verdict FAIL');
+    return { code: 1, out };
+  }
+  const first = results[0].statement;
+  const problems = [];
+  results.forEach((r, i) => {
+    const s = r.statement;
+    if (s.chain_id !== first.chain_id) problems.push('link ' + i + ': chain_id differs from link 0');
+    if (s.seq !== i) problems.push('link ' + i + ': seq is ' + s.seq + ', expected ' + i);
+    if (i === 0 && s.prev !== null) problems.push('link 0: prev must be null');
+    if (i > 0 && s.prev !== results[i - 1].digest) {
+      problems.push('link ' + i + ': prev does not match the digest of link ' + (i - 1));
+    }
+  });
+  for (const p of problems) out.push('Chain FAIL | ' + p);
+  if (problems.length) {
+    out.push('Verdict FAIL');
+    return { code: 1, out };
+  }
+  out.push('Chain PASS | ' + quote(first.chain_id) + ' | ' + results.length +
+    (results.length === 1 ? ' link' : ' links') + ' | head ' + results[results.length - 1].digest);
+  out.push(PASS_NOTE);
+  return { code: 0, out };
+}
+
+function walkJson(fs, dir, rel, acc) {
+  const entries = fs.list(dir);
+  if (entries === null) return acc;
+  for (const { name, dir: isDir } of entries) {
+    const relPath = rel ? rel + '/' + name : name;
+    if (isDir) walkJson(fs, joinPath(dir, name), relPath, acc);
+    else if (name.endsWith('.json')) acc.push(relPath);
+  }
+  return acc;
+}
+
+async function cmdRepo(opts, cwd, fs) {
+  const out = [];
+  const rootArg = opts.positional[0] ?? '.';
+  const root = resolvePath(cwd, rootArg);
+  const research = 'docs/research';
+  const defaultTrust = joinPath(root, research, 'trusted-keys.json');
+  if (opts.trustedKey === undefined && opts.trusted === undefined) {
+    opts = { ...opts, trusted: '/' + defaultTrust };
+    if (!fs.exists(defaultTrust)) {
+      refuse('no trusted keys: pass --trusted or --trusted-key, or add docs/research/trusted-keys.json');
+    }
+  }
+  const trust = await loadTrust(opts, cwd, fs);
+  const source = opts.trusted === '/' + defaultTrust ? 'file docs/research/trusted-keys.json' : trust.source;
+  out.push('Trusted ' + source + ' (' + trust.keys.length + (trust.keys.length === 1 ? ' key)' : ' keys)'));
+
+  const base = joinPath(root, research);
+  if (!fs.isDir(base) || fs.isFile(base)) refuse('no docs/research directory under ' + rootArg);
+  const items = walkJson(fs, base, '', []).map(r => ({ rel: research + '/' + r, path: joinPath(base, r) }));
+  items.sort((a, b) => compareCodePoints(a.rel, b.rel));
+
+  let passed = 0;
+  let skipped = 0;
+  let failed = 0;
+  for (const item of items) {
+    const bytes = fs.read(item.path);
+    if (bytes === null) {
+      out.push(item.rel + ' FAIL | cannot read file');
+      failed += 1;
+      continue;
+    }
+    let value;
+    try {
+      value = parseLoose(decodeUtf8(bytes));
+    } catch (error) {
+      if (!(error instanceof Refusal)) throw error;
+      out.push(item.rel + ' FAIL | ' + error.message);
+      failed += 1;
+      continue;
+    }
+    if (!looksLikeEnvelope(value)) {
+      out.push(item.rel + ' SKIP | not a receipt');
+      skipped += 1;
+      continue;
+    }
+    const r = await verifyReceiptBytes(bytes, trust, opts);
+    out.push(r.ok ? passLine(item.rel, r) : item.rel + ' FAIL | ' + r.reason);
+    if (r.ok) passed += 1;
+    else failed += 1;
+  }
+  const summary = passed + ' verified, ' + failed + ' failed, ' + skipped + ' skipped';
+  if (failed > 0 || passed === 0) {
+    out.push('Repo FAIL | ' + (failed > 0 ? summary : 'no receipts found'));
+    out.push('Verdict FAIL');
+    return { code: 1, out };
+  }
+  out.push('Repo PASS | ' + summary);
+  out.push(PASS_NOTE);
+  return { code: 0, out };
+}
+
+// ---------- BLU4 incident bundle ----------
+// docs/research/blu4-incident-bundle-v1.md. One file per response episode: every record of it and a
+// receiver-signed seal listing their digests. The timeline is rebuilt from the verified records only:
+// no receiver state, no clock, no network. Mirrors the Python shell and the browser page line for line.
+
+const INCIDENT_BUNDLE = 'blu4.incident-bundle/v1';
+const INCIDENT_SEAL = 'blu4.incident-seal/v1';
+const INCIDENT_BUNDLE_V2 = 'blu4.incident-bundle/v2';
+const INCIDENT_SEAL_V2 = 'blu4.incident-seal/v2';
+const BUDGET_BREACH = 'blu4.response-budget-breach/v1';
+const INCIDENT_SEAL_FIELDS = ['schema', 'signer', 'signer_key_fingerprint', 'bundle_id', 'host_id', 'opened_ms',
+  'closed_ms', 'items', 'at_ms'];
+const STANDING = 'predator.defense.blu4-standing-capability.v1';
+const STANDING_FIELDS = ['schema', 'issuer', 'issuer_key_fingerprint', 'audience', 'standing_id', 'revocation_id',
+  'rules', 'targets', 'effect', 'capability', 'max_uses', 'window_ms', 'not_before_ms', 'not_after_ms',
+  'effect_max_ms', 'generation'];
+const TRANSPORT = 'predator.defense.blu4-transport-event.v1';
+const TRANSPORT_FIELDS = ['schema', 'signer', 'signer_key_fingerprint', 'parent', 'generation', 'sensor', 'kind',
+  'coverage', 'observation', 'observation_generation', 'expected_generation', 'head', 'resumed',
+  'missing_generations', 'blind_from_ms', 'blind_to_ms', 'detected_at_ms', 'reason'];
+const TRANSPORT_KINDS = ['replay', 'stale', 'reorder', 'gap', 'break', 'foreign', 'invalid'];
+const STEP = 'blu4.response-step/v1';
+const STEP_FIELDS = ['kind', 'receiver_id', 'host', 'rule_id', 'step', 'phase', 'effect_id', 'source_ref',
+  'profile_digest', 'capability', 'standing', 'evidence', 'not_after_ms', 'reason', 'at_ms', 'prev', 'seq'];
+const STEPS = ['slow', 'tarpit', 'swarm', 'jump', 'safe-mode'];
+const STEP_EFFECT = { slow: 'slow-source', tarpit: 'tarpit-source', swarm: 'swarm-admission',
+  jump: 'jump', 'safe-mode': 'safe-mode' };
+const PHASES = ['apply', 'confirm', 'undo', 'would-hold'];
+const PROBE = 'blu4.serving-probe/v1';
+const PROBE_FIELDS = ['kind', 'probe_id', 'host', 'profile_digest', 'measured_ms', 'health_status', 'denied_status',
+  'denied_body_sha256'];
+const JUMP = 'scrambler.jump-result/v1';
+// Lane 115 (docs/research/blu4-answer-queue-v1.md): the rule digest beside the rule name. v2 bundles only.
+const RULE_BINDING = 'blu4.rule-binding/v1';
+const RULE_BINDING_FIELDS = ['kind', 'receiver_id', 'host', 'decision', 'rule_id', 'rule_digest', 'source', 'standing',
+  'at_ms'];
+const INCIDENT_LIMIT = 8388608;
+const INCIDENT_MAX_ITEMS = 4096;
+const SOURCE_REF = /^ref:[0-9a-f]{32}$/;
+const B64STD = /^[A-Za-z0-9+/]{86}==$/;
+// Lane 112: docs/research/blu4-effect-cost-v1.md. What one effect cost the traffic around it, signed by the
+// measuring sensor; only in a v2 bundle, and only citing a verified apply record in the same bundle.
+const COST = 'blu4.effect-cost/v1';
+const COST_FIELDS = ['schema', 'signer', 'signer_key_fingerprint', 'host_id', 'effect_id', 'step', 'effect_record',
+  'kind', 'at_ms', 'window_from_ms', 'window_to_ms', 'baseline_from_ms', 'baseline_to_ms', 'known_set',
+  'excluded_sources', 'measured_by', 'figures'];
+const COST_CLASSES = ['all_clients', 'known_clients', 'new_clients'];
+const COST_FIGURES = ['requests_served', 'requests_failed', 'latency_p50_ms', 'latency_p95_ms'];
+const UNKNOWN = 'unknown';
+const COST_LIMIT = 4096;
+const INCIDENT_PASS = 'Verdict PASS (incident bundle: every record verifies and the seal lists exactly these records, ' +
+  'in this order; the timeline explains the records, not whether the traffic was an attack)';
+
+const ISO_LIMIT_MS = 253402300799999;
+const whyTime = ms => (ms > ISO_LIMIT_MS ? String(ms) + ' ms' : new Date(ms).toISOString());
+
+function isAsciiTree(v) {
+  if (typeof v === 'string') return /^[\x00-\x7f]*$/.test(v);
+  if (Array.isArray(v)) return v.every(isAsciiTree);
+  if (isObject(v)) return Object.keys(v).every(k => isAsciiTree(k) && isAsciiTree(v[k]));
+  return true;
+}
+
+const intOrNull = v => v === null || isTime(v);
+const itemDigest = async item => 'sha256:' + await sha256hex(utf8(canonicalJson(item)));
+
+async function edCheck(key, message, sigText) {
+  const sig = decodeB64url(sigText, 64, 'Ed25519 signature');
+  if (!scalarBelowOrder(sig.subarray(32)) || !await ed25519Verify(key.ed, message, sig)) {
+    refuse('Ed25519 signature does not verify');
+  }
+}
+
+function trusted(trust, signer, role, fingerprint) {
+  const key = typeof signer === 'string' ? trust.byId.get(signer) : undefined;
+  if (!key) refuse('unknown signer ' + quote(signer));
+  if (key.role !== role) refuse('signer role ' + key.role + ' may not sign this record');
+  if (fingerprint !== undefined && fingerprint !== key.fingerprint) {
+    refuse('signer key fingerprint does not match the trusted key');
+  }
+  return key;
+}
+
+const schemaMessage = (schema, s) => concatBytes([utf8(schema + '\0'), utf8(canonicalJson(s))]);
+
+async function checkSeal(seal, trust, schema) {
+  if (!sameMembers(seal, ['signatures', 'statement']) || !isObject(seal.statement)) refuse('seal is not an envelope');
+  const s = seal.statement;
+  if (!sameMembers(s, INCIDENT_SEAL_FIELDS) || s.schema !== schema) refuse('seal has unexpected or missing members');
+  if (!(isId(s.signer) && isId(s.bundle_id) && isId(s.host_id) && isTime(s.opened_ms) && isTime(s.closed_ms) &&
+      isTime(s.at_ms) && s.opened_ms <= s.closed_ms && Array.isArray(s.items) &&
+      s.items.length <= INCIDENT_MAX_ITEMS && s.items.every(isDigest))) {
+    refuse('seal has an invalid member');
+  }
+  if (!sameMembers(seal.signatures, [ED])) refuse('signatures must be exactly Ed25519');
+  const key = trusted(trust, s.signer, 'receiver', s.signer_key_fingerprint);
+  await edCheck(key, schemaMessage(schema, s), seal.signatures[ED]);
+  return s;
+}
+
+function incidentKind(item) {
+  if (sameMembers(item, ['signatures', 'statement']) && isObject(item.statement) &&
+      typeof item.statement.schema === 'string') return item.statement.schema;
+  if (sameMembers(item, ['body', 'signature']) && isObject(item.body) && typeof item.body.kind === 'string') {
+    return item.body.kind;
+  }
+  if (sameMembers(item, ['attachment', 'canonical']) && typeof item.attachment === 'string') return item.attachment;
+  return null;
+}
+
+async function checkStanding(item, trust, extended) {
+  const s = item.statement;
+  if (!sameMembers(s, STANDING_FIELDS)) refuse('unexpected or missing statement members');
+  const { rules, targets } = s;
+  if (!(isId(s.issuer) && isId(s.audience) && isId(s.standing_id) && isId(s.revocation_id) &&
+      Object.values(STEP_EFFECT).includes(s.effect) && (extended || s.effect !== 'swarm-admission') && isDigest(s.capability) &&
+      Array.isArray(rules) && rules.length >= 1 && rules.length <= 32 &&
+      rules.every(r => sameMembers(r, ['rule_id', 'rule_digest']) && isId(r.rule_id) && isDigest(r.rule_digest)) &&
+      Array.isArray(targets) && targets.length >= 1 && targets.length <= 32 && targets.every(isId) &&
+      ['max_uses', 'window_ms', 'not_before_ms', 'not_after_ms', 'effect_max_ms', 'generation']
+        .every(k => isTime(s[k])) && s.not_before_ms < s.not_after_ms)) {
+    refuse('standing capability has an invalid member');
+  }
+  if (!sameMembers(item.signatures, [ED, ML])) refuse('signatures must be exactly Ed25519 and ML-DSA-65');
+  const key = trusted(trust, s.issuer, 'owner', s.issuer_key_fingerprint);
+  const message = schemaMessage(STANDING, s);
+  await edCheck(key, message, item.signatures[ED]);
+  const mlSig = decodeB64url(item.signatures[ML], 3309, 'ML-DSA-65 signature');
+  if (!verifyMlDsa(key.ders[1], message, utf8(STANDING), mlSig)) {
+    refuse('ML-DSA-65 signature does not verify');
+  }
+}
+
+async function checkTransport(item, trust) {
+  const s = item.statement;
+  if (!sameMembers(s, TRANSPORT_FIELDS)) refuse('unexpected or missing statement members');
+  const missing = s.missing_generations;
+  if (!(isId(s.sensor) && TRANSPORT_KINDS.includes(s.kind) && (s.coverage === 'blind' || s.coverage === 'none') &&
+      intOrNull(s.blind_from_ms) && intOrNull(s.blind_to_ms) && isTime(s.detected_at_ms) &&
+      (missing === null || (Array.isArray(missing) && missing.length === 2 && missing.every(isTime))) &&
+      typeof s.reason === 'string')) {
+    refuse('transport event has an invalid member');
+  }
+  if (s.coverage === 'blind' && s.blind_to_ms === null) refuse('a blind span needs an end');
+  if (!sameMembers(item.signatures, [ED])) refuse('signatures must be exactly Ed25519');
+  const key = trusted(trust, s.signer, 'receiver', s.signer_key_fingerprint);
+  await edCheck(key, schemaMessage(TRANSPORT, s), item.signatures[ED]);
+}
+
+async function checkBudgetBody(b, seal) {
+  const fields = ['kind', 'receiver_id', 'seq', 'prev', 'budget', 'budget_digest', 'limit', 'attempt',
+    'counts', 'in_force', 'at_ms'];
+  if (!sameMembers(b, fields) || !seal || b.receiver_id !== seal.signer ||
+      !isGeneration(b.seq) || !isDigestOrNull(b.prev) || (b.seq === 1) !== (b.prev === null) ||
+      !isTime(b.at_ms) || b.at_ms < seal.opened_ms || b.at_ms > seal.closed_ms ||
+      !Array.isArray(b.in_force) || !b.in_force.every(isId) ||
+      b.in_force.some((id, i) => i > 0 && b.in_force[i - 1] >= id)) {
+    refuse('response budget breach has an invalid member');
+  }
+  const p = b.budget;
+  const a = b.attempt;
+  const c = b.counts;
+  const policy = ['max_source_share_ppm', 'max_hosts_in_safe_mode', 'max_effects_per_hour', 'source_window_ms'];
+  if (!sameMembers(p, policy) || !policy.every(k => isGeneration(p[k])) ||
+      p.max_source_share_ppm > 1000000 || p.source_window_ms < 60000 || p.source_window_ms > 86400000 ||
+      b.budget_digest !== await itemDigest(p) ||
+      !sameMembers(a, ['step', 'host', 'effect_id', 'source_ref']) || a.host !== seal.host_id ||
+      !STEPS.includes(a.step) || !isId(a.effect_id)) {
+    refuse('response budget policy or attempted effect is invalid');
+  }
+  const source = ['slow', 'tarpit'].includes(a.step);
+  const wide = ['swarm', 'safe-mode'].includes(a.step);
+  const countFields = ['effects_started_last_hour_after'];
+  if (source) countFields.push('recent_sources', 'sources_under_effect_after', 'sources_allowed');
+  if (wide) countFields.push('hosts_host_wide_after');
+  if (a.step === 'safe-mode') countFields.push('hosts_in_safe_mode_after');
+  if ((source ? typeof a.source_ref !== 'string' || !SOURCE_REF.test(a.source_ref) : a.source_ref !== null) ||
+      !sameMembers(c, countFields) || !countFields.every(k => isTime(c[k]))) {
+    refuse('response budget count or source reference is invalid');
+  }
+  const allowed = source ? Number(BigInt(c.recent_sources) * BigInt(p.max_source_share_ppm) / 1000000n) : 0;
+  if (source && c.sources_allowed !== allowed) refuse('response budget source allowance is inconsistent');
+  const first = c.effects_started_last_hour_after > p.max_effects_per_hour ? 'effects_per_hour'
+    : source && c.sources_under_effect_after > allowed ? 'source_share'
+    : c.hosts_in_safe_mode_after > p.max_hosts_in_safe_mode ? 'hosts_in_safe_mode'
+    : c.hosts_host_wide_after > p.max_hosts_in_safe_mode ? 'hosts_host_wide' : null;
+  if (first === null || b.limit !== first) refuse('counts do not break the response budget limit it names');
+}
+
+function checkSwarm(b) {
+  const fields = b.phase === 'apply' ? ['known_set_digest', 'known_clients', 'firing_sources', 'per_source_capacity']
+    : b.phase === 'confirm' ? ['known_set_digest', 'unknown_sources', 'unknown_requests', 'unknown_served'] : null;
+  if (b.source_ref !== null) refuse('swarm is host-wide');
+  if (fields === null) return;
+  const a = b.admission;
+  if (!sameMembers(a, fields) || !isDigest(a.known_set_digest) || !fields.slice(1).every(k => isTime(a[k])) ||
+      (b.phase === 'apply' && (a.known_clients === 0 || a.firing_sources <= a.per_source_capacity)) ||
+      (b.phase === 'confirm' && a.unknown_served > a.unknown_requests)) {
+    refuse('swarm admission facts are invalid');
+  }
+}
+
+async function checkStep(item, trust, extended) {
+  const b = item.body;
+  const swarm = b.step === 'swarm';
+  const fields = swarm && ['apply', 'confirm'].includes(b.phase) ? [...STEP_FIELDS, 'admission'] : STEP_FIELDS;
+  if (!sameMembers(b, fields) || (swarm && !extended)) refuse('unexpected or missing body members');
+  if (swarm) checkSwarm(b);
+  if (b.phase === 'adapter' && (b.effect_id === null || !['ADAPTER_ACKNOWLEDGED', 'ADAPTER_REFUSED',
+    'OUTCOME_UNKNOWN'].includes(b.reason))) refuse('swarm adapter record has an invalid member');
+  if (!(isId(b.receiver_id) && isId(b.host) && isId(b.rule_id) && STEPS.includes(b.step) &&
+      (PHASES.includes(b.phase) || swarm && b.phase === 'adapter') && (b.effect_id === null || isId(b.effect_id)) &&
+      (b.source_ref === null || (typeof b.source_ref === 'string' && SOURCE_REF.test(b.source_ref))) &&
+      isDigestOrNull(b.profile_digest) && isDigest(b.capability) && isDigestOrNull(b.standing) &&
+      Array.isArray(b.evidence) && b.evidence.length <= 16 && b.evidence.every(isDigest) &&
+      intOrNull(b.not_after_ms) && isId(b.reason) && isTime(b.at_ms) && isDigestOrNull(b.prev) &&
+      isGeneration(b.seq))) {
+    refuse('response step has an invalid member');
+  }
+  if (typeof item.signature !== 'string' || !B64STD.test(item.signature)) {
+    refuse('invalid base64 or length for Ed25519 signature');
+  }
+  const key = trusted(trust, b.receiver_id, 'receiver');
+  const sig = b64decode(item.signature, B64);
+  if (!scalarBelowOrder(sig.subarray(32)) || !await ed25519Verify(key.ed, utf8(canonicalJson(b)), sig)) {
+    refuse('Ed25519 signature does not verify');
+  }
+}
+
+async function checkCost(item, trust) {
+  const s = item.statement;
+  if (!sameMembers(s, COST_FIELDS) || s.schema !== COST) refuse('unexpected or missing statement members');
+  const times = ['at_ms', 'window_from_ms', 'window_to_ms', 'baseline_from_ms', 'baseline_to_ms'];
+  if (!(isId(s.signer) && isDigest(s.signer_key_fingerprint) && isId(s.host_id) && isId(s.effect_id) &&
+      STEPS.includes(s.step) && isDigest(s.effect_record) && ['interim', 'final'].includes(s.kind) &&
+      isId(s.measured_by) && times.every(k => isTime(s[k])) && (s.known_set === UNKNOWN || isDigest(s.known_set)) &&
+      isTime(s.excluded_sources))) {
+    refuse('effect cost record has an invalid member');
+  }
+  if (!(s.window_from_ms <= s.window_to_ms && s.window_to_ms <= s.at_ms && s.baseline_to_ms === s.window_from_ms &&
+      s.baseline_to_ms - s.baseline_from_ms === s.window_to_ms - s.window_from_ms)) {
+    refuse('effect cost spans do not line up: the baseline is the equal span just before the window');
+  }
+  const f = s.figures;
+  if (!sameMembers(f, ['window', 'baseline'])) refuse('effect cost figures must be exactly window and baseline');
+  for (const span of ['window', 'baseline']) {
+    if (!sameMembers(f[span], COST_CLASSES)) refuse('effect cost figures have the wrong classes');
+    for (const c of COST_CLASSES) {
+      const x = f[span][c];
+      if (!sameMembers(x, COST_FIGURES) || !COST_FIGURES.every(k => x[k] === UNKNOWN || isTime(x[k]))) {
+        refuse('an effect cost figure is neither a count nor "unknown"');
+      }
+      if (x.requests_served === 0 && (x.latency_p50_ms !== UNKNOWN || x.latency_p95_ms !== UNKNOWN)) {
+        refuse('effect cost has latency with no served request');
+      }
+      if (isTime(x.latency_p50_ms) && isTime(x.latency_p95_ms) && x.latency_p50_ms > x.latency_p95_ms) {
+        refuse('effect cost median is above its p95');
+      }
+      if (s.known_set === UNKNOWN && c !== 'all_clients' && COST_FIGURES.some(k => x[k] !== UNKNOWN)) {
+        refuse('effect cost splits known and new clients with no known set');
+      }
+    }
+  }
+  if (!sameMembers(item.signatures, [ED])) refuse('signatures must be exactly Ed25519');
+  if (canonicalJson(item).length > COST_LIMIT) refuse('effect cost record exceeds 4096 bytes');
+  const key = trusted(trust, s.signer, 'sensor', s.signer_key_fingerprint);
+  await edCheck(key, schemaMessage(COST, s), item.signatures[ED]);
+  return s;
+}
+
+const costClass = (name, now, before) => name + ' ' + now.requests_served + ' served, ' + now.requests_failed +
+  ' failed, p50 ' + now.latency_p50_ms + ' ms (was ' + before.latency_p50_ms + '), p95 ' + now.latency_p95_ms +
+  ' ms (was ' + before.latency_p95_ms + ')';
+
+async function checkRuleBinding(item, trust, seal) {
+  const b = item.body;
+  if (!sameMembers(b, RULE_BINDING_FIELDS) || seal === null || b.receiver_id !== seal.signer ||
+      b.host !== seal.host_id || !isDigest(b.decision) || !isId(b.rule_id) || !isDigest(b.rule_digest) ||
+      !['decision-binding', 'standing-capability'].includes(b.source) ||
+      (b.source === 'decision-binding' ? b.standing !== null : !isDigest(b.standing)) || !isTime(b.at_ms)) {
+    refuse('rule binding has an invalid member');
+  }
+  if (typeof item.signature !== 'string' || !B64STD.test(item.signature)) {
+    refuse('invalid base64 or length for Ed25519 signature');
+  }
+  const key = trusted(trust, b.receiver_id, 'receiver');
+  const sig = b64decode(item.signature, B64);
+  if (!scalarBelowOrder(sig.subarray(32)) || !await ed25519Verify(key.ed, utf8(canonicalJson(b)), sig)) {
+    refuse('Ed25519 signature does not verify');
+  }
+}
+
+function checkProbe(item) {
+  const b = item.body;
+  if (!(sameMembers(b, PROBE_FIELDS) && isId(b.probe_id) && isId(b.host) && isDigest(b.profile_digest) &&
+      isTime(b.measured_ms) && isTime(b.health_status) && isTime(b.denied_status) &&
+      typeof b.denied_body_sha256 === 'string' && typeof item.signature === 'string')) {
+    refuse('serving probe has unexpected or invalid members');
+  }
+}
+
+function jumpInt(text, name) {
+  const m = new RegExp('"' + name + '":(0|[1-9][0-9]{0,15})[,}]').exec(text);
+  if (!m || Number(m[1]) > Number.MAX_SAFE_INTEGER || text.split('"' + name + '":').length !== 2) return null;
+  return Number(m[1]);
+}
+
+async function checkJump(item) {
+  const text = item.canonical;
+  if (typeof text !== 'string' || text.length > BLU4_LIMIT) refuse('jump result text is missing or too long');
+  // The text is the receiver's exact digest input and may hold decimal seconds; it is parsed only to
+  // read the members the timeline shows, and the two times are read as integer tokens from the text,
+  // so every shell reads the same values.
+  const j = parseLoose(text);
+  const f = isObject(j) ? j.frozen : undefined;
+  if (!(isObject(j) && j.kind === JUMP && isId(j.host) && isId(j.effect_id) && isId(j.from_backend) &&
+      isId(j.to_backend) && isId(j.restore_id) && isObject(f) && isId(f.backend) && isDigest(f.tree_digest) &&
+      ['fired_at_ms', 'freeze_expires_at_ms'].every(k => jumpInt(text, k) !== null))) {
+    refuse('jump result lacks a member the timeline needs');
+  }
+  return [{ ...j, fired_at_ms: jumpInt(text, 'fired_at_ms'), freeze_expires_at_ms: jumpInt(text, 'freeze_expires_at_ms') },
+    'sha256:' + await sha256hex(utf8(text))];
+}
+
+const plural = (n, one, many) => n + ' ' + (n === 1 ? one : many);
+const who = b => (b.source_ref ? 'source ' + b.source_ref : 'host ' + b.host);
+const sortedSet = values => [...new Set(values)].sort(compareCodePoints);
+
+function incidentText(e, byDigest, present) {
+  const { kind, data: s } = e;
+  if (kind === CAP) {
+    return ['capability', s.not_before_ms, 'owner ' + s.issuer + ' lets receiver ' + s.audience + ' ' +
+      sortedSet(s.scope.map(x => x.action)).join(',') + ' on ' + sortedSet(s.scope.map(x => x.host_id)).join(',') +
+      ' until ' + whyTime(s.expires_at_ms)];
+  }
+  if (kind === STANDING) {
+    return ['standing', s.not_before_ms, 'owner ' + s.issuer + ' lets ' + s.audience + ' act with no person: ' +
+      s.effect + ' on ' + s.targets.join(',') + ' for ' + s.rules.map(r => r.rule_id).join(',') + ', at most ' +
+      s.max_uses + ' per ' + Math.floor(s.window_ms / 1000) + ' s, each up to ' + Math.floor(s.effect_max_ms / 1000) +
+      ' s, until ' + whyTime(s.not_after_ms)];
+  }
+  if (kind === OBS) {
+    const note = s.parent === null || present.has(s.parent) ? '' : ' (its sensor chain continues from before this bundle)';
+    if (s.rule_id === SENSOR_STOP_RULE) {
+      return ['sensor stopped', s.at_ms, s.plane + ' sensor ' + s.signer + ' signed a clean stop on ' + s.host_id + note];
+    }
+    return ['observation', s.at_ms, s.plane + ' sensor ' + s.signer + ' saw ' + s.rule_id + ' ' + s.state + ' on ' +
+      s.host_id + note];
+  }
+  if (kind === LSTOP) {
+    const by = {
+      owner: 'owner ' + s.by + ' (key ' + s.by_key_fingerprint + ')',
+      breaker: 'the response budget breaker (limit ' + s.limit + ', breach ' + s.breach + ')',
+      operator: 'operator ' + s.by,
+    }[s.set_by];
+    const force = s.in_force === null ? 'what was in force is not recorded'
+      : plural(s.in_force.length, 'effect', 'effects') + ' in force';
+    return ['stop switch', s.at_ms, by + ' pulled the stop switch; ' + force +
+      '; every rule reads would-hold until the owner resumes'];
+  }
+  if (kind === LRES) {
+    return ['stop lifted', s.at_ms, 'owner ' + s.issuer + ' resumed (owner record ' + s.owner_resume + '); lifts ' +
+      plural(s.lifts.length, 'stop', 'stops')];
+  }
+  if (kind === HOLD || kind === WOULD) {
+    const planes = sortedSet(s.evidence.filter(d => byDigest.has(d)).map(d => byDigest.get(d).data.plane));
+    const what = (kind === HOLD ? ' held ' : ' would have held ') + s.host_id + ' for ' + s.rule_id;
+    const tail = kind === HOLD ? ' (incident ' + s.incident_id + ')' : ' (no effect)';
+    return [kind === HOLD ? 'hold' : 'would-hold', s.at_ms, 'receiver ' + s.signer + what + ' on ' +
+      plural(s.evidence.length, 'observation', 'observations') + ' from ' + planes.join(',') + tail];
+  }
+  if (kind === ACT) {
+    return [s.action === 'rotate_route' ? 'safe-mode apply' : 'action', s.at_ms, 'receiver ' + s.signer + ' switched ' +
+      s.target.host_id + ' from ' + s.from_state + ' to ' + s.to_state + ' (' + s.action + ', ' + s.trigger + ')'];
+  }
+  if (kind === REC) {
+    return [s.action === 'rotate_route' ? 'safe-mode undo' : 'recovery', s.at_ms, 'receiver ' + s.signer +
+      ' switched ' + s.target.host_id + ' back from ' + s.from_state + ' to ' + s.to_state + ' (' + s.trigger + ')'];
+  }
+  if (kind === BUDGET_BREACH) {
+    const a = s.attempt;
+    return ['budget breach', s.at_ms, 'blocked ' + a.step + ' before dispatch (effect ' + a.effect_id +
+      ', ' + s.limit + '); owner ceiling kept'];
+  }
+  if (kind === STEP) {
+    const b = s;
+    if (b.step === 'swarm' && b.phase === 'apply' && b.reason === 'OUTCOME_UNKNOWN') {
+      return ['swarm apply', b.at_ms, 'adapter acknowledgement missing for effect ' + b.effect_id];
+    }
+    if (b.step === 'swarm' && b.reason === 'DISPATCH_PENDING') {
+      return ['swarm proposal', b.at_ms, 'budget admitted effect ' + b.effect_id + '; adapter outcome pending'];
+    }
+    if (b.phase === 'adapter') return ['swarm adapter', b.at_ms, b.effect_id + ' ' + b.reason];
+    let text;
+    if (b.phase === 'apply') {
+      text = b.not_after_ms !== null
+        ? 'receiver applied ' + b.step + ' to ' + who(b) + ' until ' + whyTime(b.not_after_ms)
+        : 'receiver tried ' + b.step + ' on ' + who(b) + ' and it did not take effect';
+    } else if (b.phase === 'confirm') {
+      text = 'independent evidence shows ' + b.step + ' in force on ' + who(b);
+    } else if (b.phase === 'undo') {
+      text = b.step + ' ended on ' + who(b);
+    } else {
+      text = 'receiver would have applied ' + b.step + ' to ' + who(b) + ' and did not';
+    }
+    return [b.step + ' ' + b.phase, b.at_ms, text + ' (' + b.reason + ')'];
+  }
+  if (kind === RULE_BINDING) {
+    return ['rule version', s.at_ms, 'rule ' + s.rule_id + ' was version ' + s.rule_digest + ' for decision ' +
+      s.decision + ' (from the ' + s.source.replaceAll('-', ' ') + ')'];
+  }
+  if (kind === PROBE) {
+    const serving = s.health_status >= 200 && s.health_status < 400 && s.denied_status === 503;
+    return ['safe-mode confirm', s.measured_ms, 'probe ' + s.probe_id + ' saw ' + s.host +
+      (serving ? ' serving safe mode' : ' NOT serving safe mode') + ' (health ' + s.health_status + ', denied ' +
+      s.denied_status + '); sealed, the prober key is not in the trust file'];
+  }
+  if (kind === JUMP) {
+    return ['jump result', s.fired_at_ms, 'Scrambler moved ' + s.host + ' from ' + s.from_backend + ' to clean ' +
+      s.to_backend + ' (restore ' + s.restore_id + '); froze ' + s.frozen.backend + ' as ' + s.frozen.tree_digest +
+      ' until ' + whyTime(s.freeze_expires_at_ms) + (s.serving_seen_at_front === true ? '; serving seen at the front' : '')];
+  }
+  if (kind === COST) {
+    const w = s.figures.window;
+    const b = s.figures.baseline;
+    const parts = s.known_set === UNKNOWN
+      ? [costClass('all clients', w.all_clients, b.all_clients), 'known and new clients not told apart (no known-client set)']
+      : [costClass('known clients', w.known_clients, b.known_clients), costClass('new clients', w.new_clients, b.new_clients)];
+    const secs = Math.floor((s.window_to_ms - s.window_from_ms) / 1000);
+    return ['cost ' + s.kind, s.at_ms, 'sensor ' + s.signer + ' measured ' + s.step + ' on ' + s.host_id + ' for ' +
+      secs + ' s against the ' + secs + ' s before: ' + parts.join('; ') + '; ' +
+      plural(s.excluded_sources, 'source', 'sources') + ' the steps acted on left out'];
+  }
+  if (kind === TRANSPORT) {
+    const start = s.blind_from_ms === null ? 'its chain start' : whyTime(s.blind_from_ms);
+    const gens = s.missing_generations === null ? '' : ': generations ' + s.missing_generations[0] + ' to ' +
+      s.missing_generations[1] + ' never arrived';
+    const text = s.coverage === 'blind'
+      ? 'sensor ' + s.sensor + ' was blind from ' + start + ' to ' + whyTime(s.blind_to_ms) + gens
+      : 'transport saw a ' + s.kind + ' from sensor ' + s.sensor;
+    const at = s.blind_from_ms !== null ? s.blind_from_ms : s.blind_to_ms !== null ? s.blind_to_ms : s.detected_at_ms;
+    return [s.coverage === 'blind' ? 'sensor blind' : 'transport', at, text + ' (' + s.kind + ')'];
+  }
+  return ['record', 0, kind];
+}
+
+// A function from a time to the digest of the newest verified stop in force then, or null. A stop is in force
+// from its own time until a verified resume in this bundle lifts it.
+function stopInForce(okEntries) {
+  const stops = okEntries.filter(e => e.kind === LSTOP).map(e => [e.data.at_ms, e.digest])
+    .sort((a, b) => (a[0] !== b[0] ? b[0] - a[0] : (a[1] < b[1] ? 1 : a[1] > b[1] ? -1 : 0)));
+  const lifted = new Map();
+  for (const e of okEntries) {
+    if (e.kind !== LRES) continue;
+    for (const d of e.data.lifts) lifted.set(d, Math.min(lifted.has(d) ? lifted.get(d) : e.data.at_ms, e.data.at_ms));
+  }
+  return t => {
+    for (const [when, d] of stops) {
+      if (when <= t && !(lifted.has(d) && lifted.get(d) <= t)) return d;
+    }
+    return null;
+  };
+}
+
+// When an effect ran out on its own, for the records that say one did: a response step undone because it
+// expired (at its not-after, if that came before the undo was written) and a safe-mode recovery. Else null.
+function ranOutAt(e, entries) {
+  const s = e.data;
+  if (e.kind === STEP && s.phase === 'undo' && s.reason === 'EXPIRED') {
+    const applied = entries.filter(x => x.ok && x.kind === STEP && x.data.phase === 'apply' &&
+      x.data.effect_id === s.effect_id && x.data.not_after_ms !== null).map(x => x.data.not_after_ms);
+    return Math.min(s.at_ms, ...applied);
+  }
+  if (e.kind === REC && s.trigger === 'recovery') return s.at_ms;
+  return null;
+}
+
+async function incidentLines(bundle, trust, name) {
+  if (!sameMembers(bundle, ['schema', 'items', 'seal']) || ![INCIDENT_BUNDLE, INCIDENT_BUNDLE_V2].includes(bundle.schema) ||
+      !Array.isArray(bundle.items) || bundle.items.length > INCIDENT_MAX_ITEMS) {
+    refuse('not a ' + INCIDENT_BUNDLE + ' (expected exactly schema, items and seal)');
+  }
+  const out = [];
+  const extended = bundle.schema === INCIDENT_BUNDLE_V2;
+  const sealSchema = extended ? INCIDENT_SEAL_V2 : INCIDENT_SEAL;
+  let seal = null;
+  try {
+    seal = await checkSeal(bundle.seal, trust, sealSchema);
+    out.push('Bundle ' + name + ' | ' + seal.bundle_id + ' | host ' + seal.host_id + ' | opened ' +
+      whyTime(seal.opened_ms) + ' | closed ' + whyTime(seal.closed_ms));
+    out.push('Seal PASS | ' + sealSchema + ' | ed25519 | receiver ' + seal.signer + ' | sealed ' +
+      whyTime(seal.at_ms) + ' | ' + await itemDigest(bundle.seal));
+  } catch (error) {
+    if (!(error instanceof Refusal)) throw error;
+    out.push('Bundle ' + name);
+    out.push('Seal FAIL | ' + error.message);
+  }
+  const listed = seal ? seal.items : [];
+  const itemDigests = [];
+  for (const item of bundle.items) itemDigests.push(await itemDigest(item));
+  const allDigests = new Set(itemDigests);
+  const entries = [];
+  const seen = new Map();
+  const counts = new Map();
+  let lastIndex = -1;
+  let prevStep = null;
+  for (const [index, item] of bundle.items.entries()) {
+    const digest = itemDigests[index];
+    const e = { index, digest, kind: incidentKind(item), ok: false, reason: '', data: null };
+    entries.push(e);
+    counts.set(digest, (counts.get(digest) || 0) + 1);
+    try {
+      if (e.kind === null) refuse('not a record this command knows');
+      if (!isAsciiTree(item)) refuse('record text must be ASCII');
+      if (counts.get(digest) > 1) refuse('appears twice in this bundle');
+      const k = e.kind;
+      if (CONTRACT_KINDS.includes(k)) {
+        const r = await verifyBlu4Bytes(utf8(canonicalJson(item)), trust);
+        // An observation whose parent is not in this bundle carries on its sensor's chain from
+        // before the episode; one whose parent is in the bundle must link to it as usual.
+        if (!(k === OBS && r.statement.parent !== null && !allDigests.has(r.statement.parent))) {
+          checkBlu4Links(r, seen);
+        }
+        seen.set(r.digest, r);
+        e.data = r.statement;
+      } else if (k === STANDING) {
+        await checkStanding(item, trust, extended);
+        e.data = item.statement;
+      } else if (k === TRANSPORT) {
+        await checkTransport(item, trust);
+        e.data = item.statement;
+      } else if (k === STEP) {
+        await checkStep(item, trust, extended);
+        const b = item.body;
+        const broken = prevStep !== null && (b.seq !== prevStep.seq + 1 || b.prev !== await itemDigest(prevStep));
+        prevStep = b;
+        if (broken) refuse('response-step chain is broken here (a record before it is missing or moved)');
+        e.data = b;
+      } else if ((k === LSTOP || k === LRES) && extended) {
+        const r = await verifyBlu4Bytes(utf8(canonicalJson(item)), trust);
+        if (seal !== null && r.signer !== seal.signer) refuse('stop record is from another receiver than the seal');
+        // The stop trace may continue from before this bundle; a link inside it must hold.
+        if (allDigests.has(r.statement.parent)) checkBlu4Links(r, seen);
+        seen.set(r.digest, r);
+        e.data = r.statement;
+      } else if (k === BUDGET_BREACH && extended) {
+      const b = item.body;
+      await checkBudgetBody(b, seal);
+      if (typeof item.signature !== 'string' || !B64STD.test(item.signature)) {
+        refuse('invalid base64 or length for Ed25519 signature');
+      }
+      const key = trusted(trust, b.receiver_id, 'receiver');
+      const sig = b64decode(item.signature, B64);
+      if (!scalarBelowOrder(sig.subarray(32)) || !await ed25519Verify(key.ed, utf8(canonicalJson(b)), sig)) refuse('Ed25519 signature does not verify');
+      e.data = b;
+    } else if (k === RULE_BINDING && extended) {
+        await checkRuleBinding(item, trust, seal);
+        e.data = item.body;
+      } else if (k === PROBE) {
+        checkProbe(item);
+        if (seal === null) refuse('sealed only, and the seal does not verify');
+        e.data = item.body;
+      } else if (k === JUMP) {
+        [e.data, e.citedAs] = await checkJump(item);
+      } else if (k === COST && extended) {
+        e.data = await checkCost(item, trust);
+      } else {
+        refuse('not a record this command knows');
+      }
+      // The record verified on its own; now the seal must list it, in this place.
+      if (seal !== null) {
+        if (!listed.includes(digest)) refuse('not listed in the seal');
+        const at = listed.indexOf(digest);
+        if (at < lastIndex) refuse('out of the order the seal lists');
+        lastIndex = at;
+      }
+      e.ok = true;
+    } catch (error) {
+      if (!(error instanceof Refusal)) throw error;
+      e.reason = error.message;
+      if (e.kind === STEP && e.data === null && prevStep !== item.body) prevStep = null;
+    }
+  }
+  // citations: only records that verified on their own can anchor or be anchored
+  const okOf = kind => entries.filter(e => e.ok && e.kind === kind);
+  const caps = new Set(okOf(CAP).map(e => e.digest));
+  const standing = new Map(okOf(STANDING).map(e => [e.digest, e.data]));
+  const jumps = new Set(okOf(JUMP).map(e => e.citedAs));
+  const observations = new Set(okOf(OBS).map(e => e.digest));
+  const stopRecords = new Set(okOf(LSTOP).map(e => e.digest));
+  const verifiedByDigest = new Map(entries.filter(e => e.ok).map(e => [e.digest, e]));
+  for (const e of entries) {
+    if (!e.ok) continue;
+    try {
+      if (e.kind === STANDING && !caps.has(e.data.capability)) {
+        refuse('rests on a capability that is not a verified record in this bundle');
+      }
+      if (e.kind === LRES && !e.data.lifts.every(d => stopRecords.has(d))) {
+        refuse('lifts a stop that is not a verified record in this bundle');
+      }
+      if (e.kind === STEP) {
+        const b = e.data;
+        if (seal !== null && b.host !== seal.host_id) refuse('response step is for another host than the seal');
+        if (!caps.has(b.capability)) refuse('cites a capability that is not a verified record in this bundle');
+        if (b.standing !== null) {
+          const g = standing.get(b.standing);
+          if (!g) refuse('cites a standing capability that is not a verified record in this bundle');
+          if (g.effect !== STEP_EFFECT[b.step] || !g.targets.includes(b.host) ||
+              !g.rules.map(r => r.rule_id).includes(b.rule_id)) {
+            refuse('standing capability does not cover this step, host and rule');
+          }
+        }
+        for (const d of b.evidence) {
+          if (!observations.has(d) && !jumps.has(d)) refuse('cites evidence that is not a verified record in this bundle');
+        }
+      }
+      if (e.kind === COST) {
+        const c = e.data;
+        const a = entries.find(x => x.ok && x.digest === c.effect_record);
+        if (!a || a.kind !== STEP || a.data.phase !== 'apply' || a.index > e.index) {
+          refuse('cites an apply record that is not a verified record earlier in this bundle');
+        }
+        if ((seal !== null && c.host_id !== seal.host_id) || c.host_id !== a.data.host ||
+            c.effect_id !== a.data.effect_id || c.step !== a.data.step || c.window_from_ms !== a.data.at_ms) {
+          refuse('does not match the effect it cites');
+        }
+      }
+      if (e.kind === RULE_BINDING) {
+        const b = e.data;
+        const d = verifiedByDigest.get(b.decision);
+        if (!d || d.index > e.index || !(d.kind === HOLD || d.kind === WOULD ||
+            (d.kind === STEP && ['apply', 'would-hold'].includes(d.data.phase)))) {
+          refuse('names no earlier verified decision in this bundle');
+        }
+        const [host, rule] = d.kind === STEP ? [d.data.host, d.data.rule_id] : [d.data.host_id, d.data.rule_id];
+        if (host !== b.host || rule !== b.rule_id) refuse('names a decision for another host or rule');
+        if (b.source === 'standing-capability') {
+          const g = standing.get(b.standing);
+          if (!g || !g.rules.some(r => r.rule_id === b.rule_id && r.rule_digest === b.rule_digest)) {
+            refuse('cites a standing capability that does not list this rule version');
+          }
+        }
+      }
+    } catch (error) {
+      if (!(error instanceof Refusal)) throw error;
+      e.ok = false;
+      e.reason = error.message;
+    }
+  }
+  for (const e of entries) {
+    if (e.ok && e.kind === JUMP) {
+      const confirmed = entries.some(x => x.ok && x.kind === STEP && x.data.step === 'jump' &&
+        x.data.phase === 'confirm' && x.data.evidence.includes(e.citedAs));
+      if (!confirmed) {
+        e.ok = false;
+        e.reason = 'not cited by a verified jump confirm record in this bundle';
+      }
+    }
+  }
+  const missing = listed.filter(d => !allDigests.has(d));
+  const byDigest = new Map(entries.filter(e => e.ok).map(e => [e.digest, e]));
+  out.push('');
+  out.push('Timeline (UTC)');
+  const underStop = stopInForce(entries.filter(x => x.ok));
+  for (const e of entries) {
+    if (e.ok) {
+      let [label, at, text] = incidentText(e, byDigest, allDigests);
+      const ranOut = ranOutAt(e, entries);
+      const stop = ranOut === null ? null : underStop(ranOut);
+      if (stop !== null) text += ' under the stop switch (stop ' + stop + ')';
+      out.push(whyTime(at) + '  ' + label.padEnd(17) + ' ' + text + '  ' + e.digest);
+    } else {
+      const kind = typeof e.kind === 'string' && isAsciiTree(e.kind) && e.kind.length <= 64 ? e.kind : 'unknown';
+      out.push('UNVERIFIED'.padEnd(24) + '  item ' + (e.index + 1) + ' (' + kind + '): ' + e.reason + '  ' + e.digest);
+    }
+  }
+  for (const d of missing) out.push('MISSING'.padEnd(24) + '  listed in the seal, not in this bundle  ' + d);
+  out.push('');
+  if (seal === null) {
+    out.push('Still in force: not worked out, because the seal does not verify and its close time is not trusted');
+  } else {
+    const close = seal.closed_ms;
+    out.push('Still in force at close ' + whyTime(close) + ' (verified records only):');
+    const force = [];
+    const okEntries = entries.filter(e => e.ok);
+    for (const e of okEntries) {
+      const s = e.data;
+      if (e.kind === STANDING && s.not_after_ms > close) {
+        force.push('standing permission ' + s.standing_id + ': ' + s.effect + ' on ' + s.targets.join(',') + ' until ' +
+          whyTime(s.not_after_ms));
+      } else if (e.kind === CAP && s.expires_at_ms > close) {
+        force.push('capability ' + s.revocation_id + ': ' + sortedSet(s.scope.map(x => x.action)).join(',') + ' on ' +
+          sortedSet(s.scope.map(x => x.host_id)).join(',') + ' until ' + whyTime(s.expires_at_ms));
+      } else if (e.kind === JUMP && s.freeze_expires_at_ms > close) {
+        force.push('backend ' + s.frozen.backend + ' frozen as ' + s.frozen.tree_digest + ' until ' +
+          whyTime(s.freeze_expires_at_ms));
+      } else if (e.kind === STEP && s.phase === 'apply' && s.not_after_ms !== null &&
+          !okEntries.some(x => x.kind === STEP && (x.data.phase === 'undo' ||
+            extended && x.data.phase === 'adapter' && x.data.reason === 'ADAPTER_REFUSED') &&
+            x.data.effect_id === s.effect_id)) {
+        force.push(s.step + ' on ' + who(s) + ' (effect ' + s.effect_id + ') has no undo here; its not-after is ' +
+          whyTime(s.not_after_ms));
+      } else if (e.kind === ACT && !okEntries.some(x => x.kind === REC && x.data.parent === e.digest)) {
+        force.push(s.target.host_id + ' is in ' + s.to_state + ' (action ' + e.digest + ') with no recovery here');
+      } else if (e.kind === LSTOP && !okEntries.some(x => x.kind === LRES && x.data.lifts.includes(e.digest) &&
+          x.data.at_ms <= close)) {
+        force.push('stop switch pulled ' + whyTime(s.at_ms) + ' (stop ' + e.digest +
+          ') with no resume here; every rule reads would-hold');
+      }
+    }
+    if (force.length) out.push(...force.map(f => '  ' + f));
+    else out.push('  nothing');
+  }
+  let complete = true;
+  if (extended) {
+    const incomplete = entries.filter(e => e.ok && e.kind === STEP && e.data.step === 'swarm' &&
+      e.data.phase === 'apply' && e.data.not_after_ms !== null && !entries.some(x => x.ok && x.kind === STEP &&
+        x.data.step === 'swarm' && (x.data.phase === 'undo' ||
+          x.data.phase === 'adapter' && x.data.reason === 'ADAPTER_REFUSED') && x.data.effect_id === e.data.effect_id &&
+        x.index > e.index));
+    for (const e of incomplete) out.push('INCOMPLETE | swarm ' + e.data.effect_id + ' has no verified terminal record');
+    complete = incomplete.length === 0;
+  }
+  const verified = entries.filter(e => e.ok).length;
+  out.push('');
+  out.push('Lines ' + (entries.length + missing.length) + ' | verified ' + verified + ' | unverified ' +
+    (entries.length - verified) + ' | missing ' + missing.length);
+  const ok = complete && seal !== null && verified === entries.length && missing.length === 0 && entries.length === listed.length;
+  out.push(ok ? INCIDENT_PASS : 'Verdict FAIL');
+  return { ok, out };
+}
+
+async function cmdBlu4Incident(opts, cwd, fs) {
+  const trust = await loadBlu4Trust(opts.trust, cwd, fs);
+  const out = ['Trusted BLU4 file ' + opts.trust + ' (' + trust.byId.size + (trust.byId.size === 1 ? ' key)' : ' keys)')];
+  const name = opts.positional[0];
+  const bytes = fs.read(resolvePath(cwd, name));
+  if (bytes === null) refuse('cannot read file');
+  if (bytes.length > INCIDENT_LIMIT) refuse('bundle exceeds 8388608 bytes');
+  const bundle = parseStrict(decodeUtf8(bytes));
+  const r = await incidentLines(bundle, trust, name);
+  return { code: r.ok ? 0 : 1, out: [...out, ...r.out] };
+}
+
+// ---------- ATL4S delivery package, field check (Lane 160) ----------
+// docs/research/atl4s-field-arrival-v1.md. Port of the Node shell's delivery command; same rules, same lines.
+
+const DELIVERY = 'atlas.delivery/v1';
+const DELIVERY_POLICY = 'atlas.delivery-local-policy/v1';
+const DELIVERY_OPERATION = 'verify-release-zip-sha256/v1';
+const DELIVERY_PLAN = 'atlas.delivery-plan/v1';
+const DELIVERY_RESULT = 'atlas.delivery-result/v1';
+const DELIVERY_ARRIVAL = 'atlas.delivery-arrival/v1';
+const DELIVERY_LIMIT = 65536;
+const ARRIVAL_LIMIT = 4096;
+const DELIVERY_MAX_ARCHIVE = 2 * 16777216 + 65536;
+const DELIVERY_MAX_TIME = 253402300800;
+const DELIVERY_MANIFEST = ['schema', 'operation', 'audience', 'evidence_kind', 'capability_id', 'capability_revision',
+  'trust_receipt', 'source_verifier', 'expected_files', 'expires_at', 'max_archive_bytes'];
+const DELIVERY_POLICY_FIELDS = ['schema', 'audience', 'evidence_kind', 'expires_at', 'max_archive_bytes', 'revoked_revisions'];
+const DELIVERY_ORIGINS = ['historical', 'synthetic'];
+const ATLAS_ID = /^[A-Za-z0-9][A-Za-z0-9._:@/-]{0,159}$/;
+const RELEASE_NAME = /^[A-Za-z0-9][A-Za-z0-9._-]{0,95}$/;
+const DEVICE_NAME = /^(?:CON|PRN|AUX|NUL|COM[0-9]|LPT[0-9])$/i;
+const ARRIVAL_FIELDS = ['schema', 'checked_at_ms', 'checker', 'verdict', 'reason', 'site', 'package_digest',
+  'trust_digest', 'key_fingerprint', 'capability_revision'];
+const ARRIVAL_CHECKER = /^predator-field-check [0-9a-f]{40}(?:\+dirty)?$/;
+
+const shellQuote = arg => (/^[A-Za-z0-9_./@:=+-]+$/.test(arg) ? arg : "'" + arg.replace(/'/g, "'\\''") + "'");
+const isoSeconds = s => new Date(s * 1000).toISOString().replace(/\.000Z$/, 'Z');
+const atlasId = v => typeof v === 'string' && ATLAS_ID.test(v);
+const atlasTime = v => Number.isSafeInteger(v) && v > 0 && v < DELIVERY_MAX_TIME;
+const archiveLimit = v => Number.isSafeInteger(v) && v >= 1 && v <= DELIVERY_MAX_ARCHIVE;
+const asciiBytes = text => utf8(text);
+const jsonDigest = async v => 'sha256:' + await sha256hex(asciiBytes(canonicalJson(v)));
+const without = (o, k) => Object.fromEntries(Object.entries(o).filter(([key]) => key !== k));
+
+function canonicalRecord(bytes, what) {
+  if (!sameBytes(asciiBytes(canonicalJson(parseStrict(decodeUtf8(bytes)))), bytes)) refuse(what + ' is not canonical JSON');
+}
+
+function checkReleaseFiles(files) {
+  if (!isObject(files) || Object.keys(files).length !== 2) refuse('invalid expected_files');
+  for (const [name, pin] of Object.entries(files)) {
+    if (!RELEASE_NAME.test(name) || name.endsWith('.') || DEVICE_NAME.test(name.split('.')[0]) || !isDigest(pin)) {
+      refuse('invalid expected_files');
+    }
+  }
+  if (new Set(Object.keys(files).map(n => n.toLowerCase())).size !== 2) refuse('invalid expected_files');
+}
+
+function loadDeliveryPackage(bytes) {
+  if (bytes.length > DELIVERY_LIMIT) refuse('package is larger than 65536 bytes');
+  const record = parseStrict(decodeUtf8(bytes));
+  if (!sameMembers(record, ['manifest', 'signature']) || !isObject(record.manifest)) {
+    refuse('not an ' + DELIVERY + ' package (expected exactly manifest and signature)');
+  }
+  const m = record.manifest;
+  if (!sameMembers(m, DELIVERY_MANIFEST)) refuse('package manifest has missing or unexpected members');
+  if (m.schema !== DELIVERY || m.operation !== DELIVERY_OPERATION) refuse('unsupported package schema or operation');
+  for (const member of ['capability_id', 'audience']) if (!atlasId(m[member])) refuse('invalid ' + member);
+  if (!DELIVERY_ORIGINS.includes(m.evidence_kind)) refuse('invalid evidence_kind');
+  for (const member of ['capability_revision', 'trust_receipt', 'source_verifier']) if (!isDigest(m[member])) refuse('invalid ' + member);
+  checkReleaseFiles(m.expected_files);
+  if (!atlasTime(m.expires_at)) refuse('invalid expires_at');
+  if (!archiveLimit(m.max_archive_bytes)) refuse('invalid max_archive_bytes');
+  if (typeof record.signature !== 'string' || !/^[0-9a-f]{128}$/.test(record.signature)) refuse('invalid signature encoding');
+  canonicalRecord(bytes, 'package');
+  return record;
+}
+
+function loadDeliveryPolicy(bytes) {
+  if (bytes.length > DELIVERY_LIMIT) refuse('trust file is larger than 65536 bytes');
+  const p = parseStrict(decodeUtf8(bytes));
+  if (!sameMembers(p, DELIVERY_POLICY_FIELDS) || p.schema !== DELIVERY_POLICY) refuse('not an ' + DELIVERY_POLICY + ' trust file');
+  if (!atlasId(p.audience)) refuse('invalid site in the trust file');
+  if (!DELIVERY_ORIGINS.includes(p.evidence_kind)) refuse('invalid evidence_kind in the trust file');
+  if (!atlasTime(p.expires_at)) refuse('invalid expires_at in the trust file');
+  if (!archiveLimit(p.max_archive_bytes)) refuse('invalid max_archive_bytes in the trust file');
+  if (!Array.isArray(p.revoked_revisions) || !p.revoked_revisions.every(isDigest)) refuse('invalid revoked_revisions in the trust file');
+  canonicalRecord(bytes, 'trust file');
+  return p;
+}
+
+async function verifyDelivery(record, policy, key, atMs) {
+  const m = record.manifest;
+  const sig = hexToBytes(record.signature);
+  if (!scalarBelowOrder(sig.subarray(32)) || !await ed25519Verify(key.key, asciiBytes(canonicalJson(m)), sig)) {
+    refuse('the package signature does not verify under the trusted key');
+  }
+  const now = Math.floor(atMs / 1000);
+  if (!(now < policy.expires_at)) refuse('the trust file expired at ' + isoSeconds(policy.expires_at));
+  if (!(now < m.expires_at)) refuse('the package expired at ' + isoSeconds(m.expires_at));
+  if (m.audience !== policy.audience) {
+    refuse('the package is for site ' + quote(m.audience) + '; this trust file is for site ' + quote(policy.audience));
+  }
+  if (m.evidence_kind !== policy.evidence_kind) {
+    refuse('the package carries ' + m.evidence_kind + ' evidence; this trust file accepts ' + policy.evidence_kind);
+  }
+  if (policy.revoked_revisions.includes(m.capability_revision)) refuse("the trust file revokes this package's capability revision");
+}
+
+async function checkDeliveryResult(bytes, manifest, packageDigest, policyDigest) {
+  if (bytes.length > DELIVERY_LIMIT) refuse('retest record is larger than 65536 bytes');
+  const r = parseStrict(decodeUtf8(bytes));
+  const fields = ['schema', 'operation', 'capability_revision', 'plan', 'status', 'comparisons', 'result_digest'];
+  if (!sameMembers(r, fields) || r.schema !== DELIVERY_RESULT || r.operation !== DELIVERY_OPERATION) {
+    refuse('not an ' + DELIVERY_RESULT + ' record');
+  }
+  const plan = r.plan;
+  const planFields = ['schema', 'operation', 'package_digest', 'policy_digest', 'target_digest', 'file_sizes', 'plan_digest'];
+  if (!sameMembers(plan, planFields) || plan.schema !== DELIVERY_PLAN || plan.operation !== DELIVERY_OPERATION) {
+    refuse('the retest record holds no ' + DELIVERY_PLAN + ' plan');
+  }
+  const names = Object.keys(manifest.expected_files).sort(compareCodePoints);
+  const sizes = plan.file_sizes;
+  if (!['package_digest', 'policy_digest', 'target_digest', 'plan_digest'].every(k => isDigest(plan[k])) ||
+      !isObject(sizes) || Object.keys(sizes).sort(compareCodePoints).join('\0') !== names.join('\0') ||
+      !Object.values(sizes).every(v => Number.isSafeInteger(v) && v >= 0 && v <= 16777216)) {
+    refuse('the retest plan is malformed');
+  }
+  if (plan.plan_digest !== await jsonDigest(without(plan, 'plan_digest'))) refuse('the retest plan digest does not match its contents');
+  if (plan.package_digest !== packageDigest) refuse('the retest was run on a different package');
+  if (plan.policy_digest !== policyDigest) refuse('the retest was run under a different trust file');
+  if (r.capability_revision !== manifest.capability_revision) refuse('the retest names a different capability revision');
+  const comparisons = r.comparisons;
+  if (!Array.isArray(comparisons) || comparisons.length !== names.length ||
+      !comparisons.every((c, i) => isObject(c) && c.file === names[i])) {
+    refuse("the retest does not compare exactly the package's files");
+  }
+  for (const c of comparisons) {
+    if (!sameMembers(c, ['file', 'expected', 'observed', 'matches']) || !isDigest(c.observed) ||
+        c.expected !== manifest.expected_files[c.file] || c.matches !== (c.observed === c.expected)) {
+      refuse('the retest comparison for ' + quote(c.file) + ' is inconsistent');
+    }
+  }
+  if (r.status !== (comparisons.every(c => c.matches) ? 'MATCH' : 'MISMATCH')) refuse('the retest status does not follow from its comparisons');
+  if (r.result_digest !== await jsonDigest(without(r, 'result_digest'))) refuse('the retest result digest does not match its contents');
+  return r;
+}
+
+function loadArrival(bytes) {
+  if (bytes.length > ARRIVAL_LIMIT) refuse('arrival receipt is larger than 4096 bytes');
+  const a = parseStrict(decodeUtf8(bytes));
+  if (!sameMembers(a, ARRIVAL_FIELDS) || a.schema !== DELIVERY_ARRIVAL) refuse('not an ' + DELIVERY_ARRIVAL + ' receipt');
+  let ok = isTime(a.checked_at_ms) && typeof a.checker === 'string' && ARRIVAL_CHECKER.test(a.checker) &&
+    (a.verdict === 'accepted' || a.verdict === 'refused') && (a.site === null || atlasId(a.site)) &&
+    ['package_digest', 'trust_digest', 'key_fingerprint', 'capability_revision'].every(k => isDigestOrNull(a[k]));
+  if (a.verdict === 'accepted') ok = ok && a.reason === null;
+  else ok = ok && typeof a.reason === 'string' && /^[\x20-\x7e]{1,512}$/.test(a.reason);
+  if (!ok) refuse('arrival receipt has an invalid member');
+  canonicalRecord(bytes, 'arrival receipt');
+  return a;
+}
+
+function deliveryKind(bytes) {
+  let doc;
+  try {
+    doc = parseLoose(decodeUtf8(bytes));
+  } catch (error) {
+    if (error instanceof Refusal) return null;
+    throw error;
+  }
+  if (isObject(doc) && doc.schema === DELIVERY_ARRIVAL) return 'arrival';
+  if (isObject(doc) && doc.schema === DELIVERY_RESULT) return 'result';
+  return null;
+}
+
+async function cmdDelivery(opts, cwd, fs, nowMs) {
+  const [packageName, policyName, keyName] = [opts.positional[0], opts.trust, opts.trustedKey];
+  const extras = {};
+  for (const name of opts.positional.slice(1)) {
+    const data = readBytes(fs, resolvePath(cwd, name), name);
+    const kind = deliveryKind(data);
+    if (kind === null) refuse(name + ' is neither an arrival receipt nor a retest record');
+    if (extras[kind]) refuse('give at most one arrival receipt and one retest record');
+    extras[kind] = { name, data };
+  }
+  let arrival = null;
+  if (extras.arrival) {
+    try {
+      arrival = loadArrival(extras.arrival.data);
+    } catch (error) {
+      if (!(error instanceof Refusal)) throw error;
+      return { code: 1, out: ['Arrival ' + extras.arrival.name + ' FAIL | ' + error.message, 'Verdict FAIL'] };
+    }
+  }
+  const at = opts.at ?? (arrival ? arrival.checked_at_ms : nowMs);
+  const seen = { site: null, package_digest: null, trust_digest: null, key_fingerprint: null, capability_revision: null };
+  const out = [];
+  let reason = null;
+  let record = null;
+  let policy = null;
+  const step = async (fail, body) => {
+    try {
+      return await body();
+    } catch (error) {
+      if (error instanceof Refusal) out.push(fail + ' FAIL | ' + error.message);
+      throw error;
+    }
+  };
+  try {
+    await step('Trust ' + policyName, async () => {
+      const data = readBytes(fs, resolvePath(cwd, policyName), 'trust file');
+      seen.trust_digest = 'sha256:' + await sha256hex(data);
+      policy = loadDeliveryPolicy(data);
+      seen.site = policy.audience;
+    });
+    out.push('Trust ' + policyName + ' | site ' + policy.audience + ' | ' + seen.trust_digest);
+    const key = await step('Key ' + keyName, () => keyFromPem(decodeUtf8(readBytes(fs, resolvePath(cwd, keyName), 'trusted key file'))));
+    seen.key_fingerprint = key.fingerprint;
+    out.push('Key ' + keyName + ' | ' + key.fingerprint);
+    await step(packageName, async () => {
+      const data = readBytes(fs, resolvePath(cwd, packageName), 'package');
+      seen.package_digest = 'sha256:' + await sha256hex(data);
+      record = loadDeliveryPackage(data);
+      seen.capability_revision = record.manifest.capability_revision;
+      await verifyDelivery(record, policy, key, at);
+    });
+  } catch (error) {
+    if (!(error instanceof Refusal)) throw error;
+    reason = error.message;
+  }
+  let ok = reason === null;
+  if (ok) {
+    const m = record.manifest;
+    out.push(packageName + ' PASS | ' + DELIVERY + ' | ed25519 | site ' + m.audience + ' | capability ' + m.capability_id +
+      ' | revision ' + m.capability_revision + ' | ' + seen.package_digest);
+    for (const name of Object.keys(m.expected_files).sort(compareCodePoints)) out.push('File ' + name + ' | ' + m.expected_files[name]);
+  }
+  if (arrival !== null) {
+    const mine = { ...seen, verdict: ok ? 'accepted' : 'refused', reason };
+    const differ = ARRIVAL_FIELDS.slice(3).filter(k => arrival[k] !== mine[k]);
+    if (differ.length) {
+      out.push('Arrival ' + extras.arrival.name + ' FAIL | its ' + differ[0] + ' differs from this check');
+      ok = false;
+    } else {
+      out.push('Arrival ' + extras.arrival.name + ' MATCH | ' + arrival.verdict + ' at ' + arrival.checked_at_ms + ' | sha256:' +
+        await sha256hex(extras.arrival.data));
+    }
+  }
+  if (extras.result) {
+    const name = extras.result.name;
+    if (record === null || policy === null || reason !== null) {
+      out.push('Retest ' + name + ' FAIL | not checked, because the package was refused');
+      ok = false;
+    } else {
+      try {
+        const r = await checkDeliveryResult(extras.result.data, record.manifest, seen.package_digest, seen.trust_digest);
+        out.push('Retest ' + name + ' | ' + r.status + ' | bound to this package and trust file | target ' + r.plan.target_digest +
+          ' | result ' + r.result_digest);
+      } catch (error) {
+        if (!(error instanceof Refusal)) throw error;
+        out.push('Retest ' + name + ' FAIL | ' + error.message);
+        ok = false;
+      }
+    }
+  }
+  if (ok) {
+    // Only a delivery that passed every check gets the commands that apply it.
+    const base = [packageName, '--policy', policyName, '--key', keyName].map(shellQuote).join(' ');
+    out.push('Apply 1 | atlas-delivery plan ' + base + ' --target RELEASE_ARCHIVE');
+    out.push('Apply 2 | atlas-delivery check ' + base + ' --target RELEASE_ARCHIVE --approve-plan PLAN_DIGEST');
+    out.push('Verdict PASS (delivery: genuine under the trusted key and for site ' + policy.audience + ' at ' +
+      isoSeconds(Math.floor(at / 1000)) + ')');
+  } else {
+    out.push('Verdict FAIL');
+  }
+  return { code: ok ? 0 : 1, out };
+}
+
+// ---------- argument parsing, as in the shells ----------
+
+const COMMANDS = ['receipt', 'chain', 'repo', 'blu4', 'blu4-incident', 'delivery'];
+const USAGE = [
+  'predator-verify ' + CORE_VERSION + ' (browser page)',
+  'Usage:',
+  '  predator-verify receipt <file> (--trusted-key PEM | --trusted JSON) [--legacy-ed25519]',
+  '  predator-verify chain <files...> (--trusted-key PEM | --trusted JSON) [--legacy-ed25519]',
+  '  predator-verify repo [path] [--trusted-key PEM | --trusted JSON] [--legacy-ed25519]',
+  '  predator-verify blu4 <files...> --trust JSON   (BLU4 contract v1 objects, oldest first)',
+  '  predator-verify blu4-incident <bundle> --trust JSON   (check one incident bundle and print its timeline)',
+  '  predator-verify delivery <package> [arrival] [retest] --trust POLICY --trusted-key PEM [--at MS]   (ATL4S field check)',
+];
+
+function usageError(message) {
+  return { code: 2, out: [], err: ['Usage error: ' + message, ...USAGE] };
+}
+
+function parseArgv(argv) {
+  const [command, ...rest] = argv;
+  const opts = { command, positional: [], legacy: false, offline: false, staged: false };
+  const seen = new Set();
+  for (let i = 0; i < rest.length; i += 1) {
+    const a = rest[i];
+    if (a === '--') {
+      opts.positional.push(...rest.slice(i + 1));
+      break;
+    }
+    if (!a.startsWith('--')) {
+      opts.positional.push(a);
+      continue;
+    }
+    const [flag, inline] = a.includes('=') ? [a.slice(0, a.indexOf('=')), a.slice(a.indexOf('=') + 1)] : [a, undefined];
+    if (seen.has(flag)) return { error: flag + ' given more than once' };
+    seen.add(flag);
+    if (flag === '--trusted-key' || flag === '--trusted' || flag === '--trust') {
+      const value = inline ?? rest[++i];
+      if (!isNonempty(value)) return { error: flag + ' needs a value' };
+      opts[{ '--trusted': 'trusted', '--trusted-key': 'trustedKey', '--trust': 'trust' }[flag]] = value;
+    } else if (flag === '--at') {
+      const value = inline ?? rest[++i];
+      if (typeof value !== 'string' || !/^(?:0|[1-9][0-9]{0,15})$/.test(value) || Number(value) > Number.MAX_SAFE_INTEGER) {
+        return { error: flag + ' needs a whole number from 0 to 9007199254740991' };
+      }
+      opts.at = Number(value);
+    } else if (flag === '--legacy-ed25519' || flag === '--offline' || flag === '--staged') {
+      if (inline !== undefined) return { error: flag + ' takes no value' };
+      opts[{ '--legacy-ed25519': 'legacy', '--offline': 'offline', '--staged': 'staged' }[flag]] = true;
+    } else {
+      return { error: 'unknown option ' + flag };
+    }
+  }
+  if (opts.trusted !== undefined && opts.trustedKey !== undefined) {
+    return { error: 'use --trusted-key or --trusted, not both' };
+  }
+  return { opts };
+}
+
+// run(argv, { fs, cwd }) -> { code, out, err? }, the same contract as the shells' run().
+async function run(argv, { fs, cwd = '' } = {}) {
+  if (!SUBTLE) throw new Error('setCrypto was not called');
+  if (argv.length === 0) return { code: 2, out: [], err: USAGE };
+  if (!COMMANDS.includes(argv[0])) return usageError('unknown command ' + quote(argv[0]));
+  const { opts, error } = parseArgv(argv);
+  if (error) return usageError(error);
+  const c = opts.command;
+  const hasTrust = opts.trusted !== undefined || opts.trustedKey !== undefined;
+  if (opts.staged) return usageError('--staged reads git, which a browser page cannot; use the command-line verifier');
+  if (c === 'receipt' && opts.positional.length !== 1) return usageError('receipt takes exactly one file');
+  if (c === 'chain' && opts.positional.length < 1) return usageError('chain takes one or more files, oldest first');
+  if (c === 'repo' && opts.positional.length > 1) return usageError('repo takes at most one path');
+  if ((c === 'receipt' || c === 'chain') && !hasTrust) return usageError(c + ' needs --trusted-key or --trusted');
+  if (c === 'delivery') {
+    if (opts.trusted !== undefined || opts.legacy) {
+      return usageError('delivery takes --trust and --trusted-key, not --trusted, --legacy-ed25519, --staged or --min-generation');
+    }
+    if (opts.trust === undefined || opts.trustedKey === undefined || opts.positional.length < 1 || opts.positional.length > 3) {
+      return usageError('delivery needs one package, at most an arrival receipt and a retest record, --trust and --trusted-key');
+    }
+  }
+  if (opts.trust !== undefined && c !== 'blu4' && c !== 'blu4-incident' && c !== 'delivery') {
+    return usageError('--trust applies to blu4, blu4-incident and delivery only');
+  }
+  if (opts.at !== undefined && c !== 'delivery') return usageError('--at applies to delivery only');
+  if (c === 'blu4-incident' && (hasTrust || opts.legacy || opts.staged)) {
+    return usageError(c + ' takes --trust, not --trusted-key, --trusted, --legacy-ed25519 or --staged');
+  }
+  if (c === 'blu4-incident' && (opts.trust === undefined || opts.positional.length !== 1)) {
+    return usageError(c + ' needs --trust and exactly one bundle file');
+  }
+  if (c === 'blu4' && (hasTrust || opts.legacy || opts.staged)) {
+    return usageError('blu4 takes --trust, not --trusted-key, --trusted, --legacy-ed25519 or --staged');
+  }
+  if (c === 'blu4' && (opts.trust === undefined || opts.positional.length < 1)) {
+    return usageError('blu4 needs --trust and one or more files, oldest first');
+  }
+  cwd = normalizePath(cwd);
+  try {
+    if (c === 'receipt') return await cmdReceipt(opts, cwd, fs);
+    if (c === 'chain') return await cmdChain(opts, cwd, fs);
+    if (c === 'repo') return await cmdRepo(opts, cwd, fs);
+    if (c === 'blu4-incident') return await cmdBlu4Incident(opts, cwd, fs);
+    if (c === 'delivery') return await cmdDelivery(opts, cwd, fs, Date.now());
+    return await cmdBlu4(opts, cwd, fs);
+  } catch (error) {
+    if (error instanceof Refusal) return { code: 1, out: ['Verdict FAIL (' + error.message + ')'] };
+    throw error;
+  }
+}
+
+const BUILD = {"commit":"9ab0b683aaa18febad6abb877649c6cae0105f80"};
+const DATA = {"vectors":{"refusals/arrival-wrong-package.json":"eyJjYXBhYmlsaXR5X3JldmlzaW9uIjoic2hhMjU2OjRiZGVhZmQ2MWU1MjI0MmNhMzBiYTFmMzRlMGViZjE3N2NlNWU5MWVmMTI1NzA1MDJiODgwYTQzNWU0YmYyMWIiLCJjaGVja2VkX2F0X21zIjoxNzk2MzQ2MDAwMDAwLCJjaGVja2VyIjoicHJlZGF0b3ItZmllbGQtY2hlY2sgMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCIsImtleV9maW5nZXJwcmludCI6InNoYTI1Njo1MDNkOGVlNDZkNTgxYzY0OTk2NjU2OWFlMDk1ZTI3MDQxZGU4MzMyMmU4ZTA0ODBlNTUzOWUwMGQyZDVkODc0IiwicGFja2FnZV9kaWdlc3QiOiJzaGEyNTY6ZDZmNDE3OTU1OWI1Yzk5YmQ4NjhkOGQyYzAyNGVjNTJiMmIzMDg0NDAyMzQ4OGQ5MWFjY2Y1YmZmNmZhZmI5YSIsInJlYXNvbiI6bnVsbCwic2NoZW1hIjoiYXRsYXMuZGVsaXZlcnktYXJyaXZhbC92MSIsInNpdGUiOiJzaXRlLWEiLCJ0cnVzdF9kaWdlc3QiOiJzaGEyNTY6ZjBiOTM4ZTFhYTU0NzEwNzViZWU3OTE1MzY4MWY0MjIwOTVkMDIwY2Y3NTU2MTQyOTQwNTU2ZmE5YWRhNGE5MSIsInZlcmRpY3QiOiJhY2NlcHRlZCJ9","refusals/expired-package.json":"eyJtYW5pZmVzdCI6eyJhdWRpZW5jZSI6InNpdGUtYSIsImNhcGFiaWxpdHlfaWQiOiJhdGxhcy5wYWNrYWdlLW1hbmlmZXN0LWludGVncml0eTozMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzIiwiY2FwYWJpbGl0eV9yZXZpc2lvbiI6InNoYTI1Njo0YmRlYWZkNjFlNTIyNDJjYTMwYmExZjM0ZTBlYmYxNzdjZTVlOTFlZjEyNTcwNTAyYjg4MGE0MzVlNGJmMjFiIiwiZXZpZGVuY2Vfa2luZCI6InN5bnRoZXRpYyIsImV4cGVjdGVkX2ZpbGVzIjp7Ik1BTklGRVNULmpzb24iOiJzaGEyNTY6OWM1MDhlZmVjYWY0ZWU4ZjdkZTZmMmU3ODNiNzdhM2QzZjkzM2UzODE5OTEwOWY2MTRiZDliMGRkYTM2ZjU3ZCIsInJlbGVhc2UudGFyIjoic2hhMjU2OjVhZDVlNTU5NmJmMDFiOGQ2YzNkZGQxOWQxYmU1NjZiZGU5NjRjOGRkMWQ5NjI3ODQ5N2VmYTg4YWZlYWNhY2QifSwiZXhwaXJlc19hdCI6MTc5MDAwMDAwMCwibWF4X2FyY2hpdmVfYnl0ZXMiOjEwNDg1NzYsIm9wZXJhdGlvbiI6InZlcmlmeS1yZWxlYXNlLXppcC1zaGEyNTYvdjEiLCJzY2hlbWEiOiJhdGxhcy5kZWxpdmVyeS92MSIsInNvdXJjZV92ZXJpZmllciI6InNoYTI1Njo3YTQ1YzlkNDQ0ZTNmNGYxYmE4ZjcxMTZmYjYwMTlmM2VkMjkwNTFkZjZkZDQ1NGI2OTYzN2Y1N2YxOGYxNjkwIiwidHJ1c3RfcmVjZWlwdCI6InNoYTI1Njo4MDk3N2Y4MDk3MzkxYTg5MWU2NTU1N2ZlNzI0YjE5Njc1ZTU5ODJjMjYwN2Q3NzZkYTYzYmViYjQ4YmVhNTMyIn0sInNpZ25hdHVyZSI6IjA2YjYyYTA0NDc0ZGQyMjE1YTk4YmU0MDc3OGI0NjVhMWIxN2Q1MDg5NzdlMjJlNjY0MGViOTRlNzc4ZDBkYWUwZjVhMDA4NDMzMzljMjZiNzI4Zjc5Zjk4ZGJkNjQxNzk0YTI1NTVkZTUxZDE5Yjg3ZmVkZjMzYjUzNWI2ZjBlIn0=","refusals/noncanonical.json":"ewogIm1hbmlmZXN0IjogewogICJzY2hlbWEiOiAiYXRsYXMuZGVsaXZlcnkvdjEiLAogICJvcGVyYXRpb24iOiAidmVyaWZ5LXJlbGVhc2UtemlwLXNoYTI1Ni92MSIsCiAgImF1ZGllbmNlIjogInNpdGUtYSIsCiAgImV2aWRlbmNlX2tpbmQiOiAic3ludGhldGljIiwKICAiY2FwYWJpbGl0eV9pZCI6ICJhdGxhcy5wYWNrYWdlLW1hbmlmZXN0LWludGVncml0eTozMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzIiwKICAiY2FwYWJpbGl0eV9yZXZpc2lvbiI6ICJzaGEyNTY6NGJkZWFmZDYxZTUyMjQyY2EzMGJhMWYzNGUwZWJmMTc3Y2U1ZTkxZWYxMjU3MDUwMmI4ODBhNDM1ZTRiZjIxYiIsCiAgInRydXN0X3JlY2VpcHQiOiAic2hhMjU2OjgwOTc3ZjgwOTczOTFhODkxZTY1NTU3ZmU3MjRiMTk2NzVlNTk4MmMyNjA3ZDc3NmRhNjNiZWJiNDhiZWE1MzIiLAogICJzb3VyY2VfdmVyaWZpZXIiOiAic2hhMjU2OjdhNDVjOWQ0NDRlM2Y0ZjFiYThmNzExNmZiNjAxOWYzZWQyOTA1MWRmNmRkNDU0YjY5NjM3ZjU3ZjE4ZjE2OTAiLAogICJleHBlY3RlZF9maWxlcyI6IHsKICAgIk1BTklGRVNULmpzb24iOiAic2hhMjU2OjljNTA4ZWZlY2FmNGVlOGY3ZGU2ZjJlNzgzYjc3YTNkM2Y5MzNlMzgxOTkxMDlmNjE0YmQ5YjBkZGEzNmY1N2QiLAogICAicmVsZWFzZS50YXIiOiAic2hhMjU2OjVhZDVlNTU5NmJmMDFiOGQ2YzNkZGQxOWQxYmU1NjZiZGU5NjRjOGRkMWQ5NjI3ODQ5N2VmYTg4YWZlYWNhY2QiCiAgfSwKICAiZXhwaXJlc19hdCI6IDE4MzAyOTc2MDAsCiAgIm1heF9hcmNoaXZlX2J5dGVzIjogMTA0ODU3NgogfSwKICJzaWduYXR1cmUiOiAiMzZiMzZjYzU1NWE5YTg5MGU1ZmQ3NTYyMWQ1MmRhMjMyZTgwNDc3ZmUyZmZiYzg3YmNlOWIzYzlmYjkwYTJhNWU2N2VjZTFmNDI3ODQ3NjM1ZGE0NjY5N2E1MmMyOTAyNGZlODVhYjU1ZTVhOGVmMGYzZjdhY2IyNjQ3OGViMDkiCn0=","refusals/other-key.json":"eyJtYW5pZmVzdCI6eyJhdWRpZW5jZSI6InNpdGUtYSIsImNhcGFiaWxpdHlfaWQiOiJhdGxhcy5wYWNrYWdlLW1hbmlmZXN0LWludGVncml0eTozMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzIiwiY2FwYWJpbGl0eV9yZXZpc2lvbiI6InNoYTI1Njo0YmRlYWZkNjFlNTIyNDJjYTMwYmExZjM0ZTBlYmYxNzdjZTVlOTFlZjEyNTcwNTAyYjg4MGE0MzVlNGJmMjFiIiwiZXZpZGVuY2Vfa2luZCI6InN5bnRoZXRpYyIsImV4cGVjdGVkX2ZpbGVzIjp7Ik1BTklGRVNULmpzb24iOiJzaGEyNTY6OWM1MDhlZmVjYWY0ZWU4ZjdkZTZmMmU3ODNiNzdhM2QzZjkzM2UzODE5OTEwOWY2MTRiZDliMGRkYTM2ZjU3ZCIsInJlbGVhc2UudGFyIjoic2hhMjU2OjVhZDVlNTU5NmJmMDFiOGQ2YzNkZGQxOWQxYmU1NjZiZGU5NjRjOGRkMWQ5NjI3ODQ5N2VmYTg4YWZlYWNhY2QifSwiZXhwaXJlc19hdCI6MTgzMDI5NzYwMCwibWF4X2FyY2hpdmVfYnl0ZXMiOjEwNDg1NzYsIm9wZXJhdGlvbiI6InZlcmlmeS1yZWxlYXNlLXppcC1zaGEyNTYvdjEiLCJzY2hlbWEiOiJhdGxhcy5kZWxpdmVyeS92MSIsInNvdXJjZV92ZXJpZmllciI6InNoYTI1Njo3YTQ1YzlkNDQ0ZTNmNGYxYmE4ZjcxMTZmYjYwMTlmM2VkMjkwNTFkZjZkZDQ1NGI2OTYzN2Y1N2YxOGYxNjkwIiwidHJ1c3RfcmVjZWlwdCI6InNoYTI1Njo4MDk3N2Y4MDk3MzkxYTg5MWU2NTU1N2ZlNzI0YjE5Njc1ZTU5ODJjMjYwN2Q3NzZkYTYzYmViYjQ4YmVhNTMyIn0sInNpZ25hdHVyZSI6IjA3MDZiZGYzYzUxODdiYjVhYTMzZjgzZTU5YWFhZWQ5OWNmM2M0ODEyYmUyN2Y5YzBlYjcxZDRkYmI3M2YzMzdlZjM4NmI5OGU2OTg2NDBkZDQ2NGEwY2QwOTg1OTdkNTI4MzZmMjBkZWExNTA2NzAyMjM1ZGZiYTBlYTI0NTBmIn0=","refusals/other-site.json":"eyJtYW5pZmVzdCI6eyJhdWRpZW5jZSI6InNpdGUtYiIsImNhcGFiaWxpdHlfaWQiOiJhdGxhcy5wYWNrYWdlLW1hbmlmZXN0LWludGVncml0eTozMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzIiwiY2FwYWJpbGl0eV9yZXZpc2lvbiI6InNoYTI1Njo0YmRlYWZkNjFlNTIyNDJjYTMwYmExZjM0ZTBlYmYxNzdjZTVlOTFlZjEyNTcwNTAyYjg4MGE0MzVlNGJmMjFiIiwiZXZpZGVuY2Vfa2luZCI6InN5bnRoZXRpYyIsImV4cGVjdGVkX2ZpbGVzIjp7Ik1BTklGRVNULmpzb24iOiJzaGEyNTY6OWM1MDhlZmVjYWY0ZWU4ZjdkZTZmMmU3ODNiNzdhM2QzZjkzM2UzODE5OTEwOWY2MTRiZDliMGRkYTM2ZjU3ZCIsInJlbGVhc2UudGFyIjoic2hhMjU2OjVhZDVlNTU5NmJmMDFiOGQ2YzNkZGQxOWQxYmU1NjZiZGU5NjRjOGRkMWQ5NjI3ODQ5N2VmYTg4YWZlYWNhY2QifSwiZXhwaXJlc19hdCI6MTgzMDI5NzYwMCwibWF4X2FyY2hpdmVfYnl0ZXMiOjEwNDg1NzYsIm9wZXJhdGlvbiI6InZlcmlmeS1yZWxlYXNlLXppcC1zaGEyNTYvdjEiLCJzY2hlbWEiOiJhdGxhcy5kZWxpdmVyeS92MSIsInNvdXJjZV92ZXJpZmllciI6InNoYTI1Njo3YTQ1YzlkNDQ0ZTNmNGYxYmE4ZjcxMTZmYjYwMTlmM2VkMjkwNTFkZjZkZDQ1NGI2OTYzN2Y1N2YxOGYxNjkwIiwidHJ1c3RfcmVjZWlwdCI6InNoYTI1Njo4MDk3N2Y4MDk3MzkxYTg5MWU2NTU1N2ZlNzI0YjE5Njc1ZTU5ODJjMjYwN2Q3NzZkYTYzYmViYjQ4YmVhNTMyIn0sInNpZ25hdHVyZSI6IjRkY2E2ODEzZmZhMjZlNDEwMTQ4ZGRhNTkyM2ViOGU3ZWFkMDM5MDZlYjlkNjU3ODcwOTRkMjE0ZDBiYjI5ZDM5OGJhYWNmMTdjZGE4Yzc1Y2Y5MjJhYThkZjFhMTZmNTZiYWJkZGNmZWY5NjU3ZmJiNjYzMjdiOGIyOTU0OTA5In0=","refusals/result-status-forged.json":"eyJjYXBhYmlsaXR5X3JldmlzaW9uIjoic2hhMjU2OjRiZGVhZmQ2MWU1MjI0MmNhMzBiYTFmMzRlMGViZjE3N2NlNWU5MWVmMTI1NzA1MDJiODgwYTQzNWU0YmYyMWIiLCJjb21wYXJpc29ucyI6W3siZXhwZWN0ZWQiOiJzaGEyNTY6OWM1MDhlZmVjYWY0ZWU4ZjdkZTZmMmU3ODNiNzdhM2QzZjkzM2UzODE5OTEwOWY2MTRiZDliMGRkYTM2ZjU3ZCIsImZpbGUiOiJNQU5JRkVTVC5qc29uIiwibWF0Y2hlcyI6dHJ1ZSwib2JzZXJ2ZWQiOiJzaGEyNTY6OWM1MDhlZmVjYWY0ZWU4ZjdkZTZmMmU3ODNiNzdhM2QzZjkzM2UzODE5OTEwOWY2MTRiZDliMGRkYTM2ZjU3ZCJ9LHsiZXhwZWN0ZWQiOiJzaGEyNTY6NWFkNWU1NTk2YmYwMWI4ZDZjM2RkZDE5ZDFiZTU2NmJkZTk2NGM4ZGQxZDk2Mjc4NDk3ZWZhODhhZmVhY2FjZCIsImZpbGUiOiJyZWxlYXNlLnRhciIsIm1hdGNoZXMiOnRydWUsIm9ic2VydmVkIjoic2hhMjU2OjVhZDVlNTU5NmJmMDFiOGQ2YzNkZGQxOWQxYmU1NjZiZGU5NjRjOGRkMWQ5NjI3ODQ5N2VmYTg4YWZlYWNhY2QifV0sIm9wZXJhdGlvbiI6InZlcmlmeS1yZWxlYXNlLXppcC1zaGEyNTYvdjEiLCJwbGFuIjp7ImZpbGVfc2l6ZXMiOnsiTUFOSUZFU1QuanNvbiI6NTEyLCJyZWxlYXNlLnRhciI6NDA5NjB9LCJvcGVyYXRpb24iOiJ2ZXJpZnktcmVsZWFzZS16aXAtc2hhMjU2L3YxIiwicGFja2FnZV9kaWdlc3QiOiJzaGEyNTY6NTU5NzVkNmU3MjI5ODhkYmI0NjNjYTE0OGNlZjVlMWFiM2FkYzUyNTYxYjczMDc1ODAzNjllYmFiMmJkZDkzNiIsInBsYW5fZGlnZXN0Ijoic2hhMjU2OjJjZmQ0ZmZkNWZkMWQ2M2E2ZDI3N2M2Y2Q1M2Q4YjY4OWYzMDlkN2Y4YTk3MTI0ZDQ1ZGViMjZhYjJkNDFhMGIiLCJwb2xpY3lfZGlnZXN0Ijoic2hhMjU2OmYwYjkzOGUxYWE1NDcxMDc1YmVlNzkxNTM2ODFmNDIyMDk1ZDAyMGNmNzU1NjE0Mjk0MDU1NmZhOWFkYTRhOTEiLCJzY2hlbWEiOiJhdGxhcy5kZWxpdmVyeS1wbGFuL3YxIiwidGFyZ2V0X2RpZ2VzdCI6InNoYTI1NjpjYzllMzgyMmU3YmM3NjRkMTUzZDk2Y2FjZTQ2MjBiNTY1NGUxY2NlNTY4ZjMxYjcyZWVjMjUzMWE1YzY3NWFkIn0sInJlc3VsdF9kaWdlc3QiOiJzaGEyNTY6ZmE5ZWJhZDE4Y2YwZTY4OGNmYmJlNTgwYjE4MzA0OTA5Yzg0N2E3YjliMjY5MDMyNGE3MzBiZDE1ZGM4YjlkZSIsInNjaGVtYSI6ImF0bGFzLmRlbGl2ZXJ5LXJlc3VsdC92MSIsInN0YXR1cyI6Ik1JU01BVENIIn0K","refusals/tampered.json":"eyJtYW5pZmVzdCI6eyJhdWRpZW5jZSI6InNpdGUtYSIsImNhcGFiaWxpdHlfaWQiOiJhdGxhcy5wYWNrYWdlLW1hbmlmZXN0LWludGVncml0eTozMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzIiwiY2FwYWJpbGl0eV9yZXZpc2lvbiI6InNoYTI1Njo0YmRlYWZkNjFlNTIyNDJjYTMwYmExZjM0ZTBlYmYxNzdjZTVlOTFlZjEyNTcwNTAyYjg4MGE0MzVlNGJmMjFiIiwiZXZpZGVuY2Vfa2luZCI6InN5bnRoZXRpYyIsImV4cGVjdGVkX2ZpbGVzIjp7Ik1BTklGRVNULmpzb24iOiJzaGEyNTY6OWM1MDhlZmVjYWY0ZWU4ZjdkZTZmMmU3ODNiNzdhM2QzZjkzM2UzODE5OTEwOWY2MTRiZDliMGRkYTM2ZjU3ZCIsInJlbGVhc2UudGFyIjoic2hhMjU2OmNjNzQzMzE3MjE2ZmVjOWFkMTNkNjc1NTQzZjVlZjliMzU4NmJiYzBlZjUxODJlODE1NzYyODFhMTQzZmQ5NDgifSwiZXhwaXJlc19hdCI6MTgzMDI5NzYwMCwibWF4X2FyY2hpdmVfYnl0ZXMiOjEwNDg1NzYsIm9wZXJhdGlvbiI6InZlcmlmeS1yZWxlYXNlLXppcC1zaGEyNTYvdjEiLCJzY2hlbWEiOiJhdGxhcy5kZWxpdmVyeS92MSIsInNvdXJjZV92ZXJpZmllciI6InNoYTI1Njo3YTQ1YzlkNDQ0ZTNmNGYxYmE4ZjcxMTZmYjYwMTlmM2VkMjkwNTFkZjZkZDQ1NGI2OTYzN2Y1N2YxOGYxNjkwIiwidHJ1c3RfcmVjZWlwdCI6InNoYTI1Njo4MDk3N2Y4MDk3MzkxYTg5MWU2NTU1N2ZlNzI0YjE5Njc1ZTU5ODJjMjYwN2Q3NzZkYTYzYmViYjQ4YmVhNTMyIn0sInNpZ25hdHVyZSI6IjM2YjM2Y2M1NTVhOWE4OTBlNWZkNzU2MjFkNTJkYTIzMmU4MDQ3N2ZlMmZmYmM4N2JjZTliM2M5ZmI5MGEyYTVlNjdlY2UxZjQyNzg0NzYzNWRhNDY2OTdhNTJjMjkwMjRmZTg1YWI1NWU1YThlZjBmM2Y3YWNiMjY0NzhlYjA5In0=","refusals/unknown-member.json":"eyJtYW5pZmVzdCI6eyJhdWRpZW5jZSI6InNpdGUtYSIsImNhcGFiaWxpdHlfaWQiOiJhdGxhcy5wYWNrYWdlLW1hbmlmZXN0LWludGVncml0eTozMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzIiwiY2FwYWJpbGl0eV9yZXZpc2lvbiI6InNoYTI1Njo0YmRlYWZkNjFlNTIyNDJjYTMwYmExZjM0ZTBlYmYxNzdjZTVlOTFlZjEyNTcwNTAyYjg4MGE0MzVlNGJmMjFiIiwiZXZpZGVuY2Vfa2luZCI6InN5bnRoZXRpYyIsImV4cGVjdGVkX2ZpbGVzIjp7Ik1BTklGRVNULmpzb24iOiJzaGEyNTY6OWM1MDhlZmVjYWY0ZWU4ZjdkZTZmMmU3ODNiNzdhM2QzZjkzM2UzODE5OTEwOWY2MTRiZDliMGRkYTM2ZjU3ZCIsInJlbGVhc2UudGFyIjoic2hhMjU2OjVhZDVlNTU5NmJmMDFiOGQ2YzNkZGQxOWQxYmU1NjZiZGU5NjRjOGRkMWQ5NjI3ODQ5N2VmYTg4YWZlYWNhY2QifSwiZXhwaXJlc19hdCI6MTgzMDI5NzYwMCwibWF4X2FyY2hpdmVfYnl0ZXMiOjEwNDg1NzYsIm9wZXJhdGlvbiI6InZlcmlmeS1yZWxlYXNlLXppcC1zaGEyNTYvdjEiLCJzY2hlbWEiOiJhdGxhcy5kZWxpdmVyeS92MSIsInNvdXJjZV92ZXJpZmllciI6InNoYTI1Njo3YTQ1YzlkNDQ0ZTNmNGYxYmE4ZjcxMTZmYjYwMTlmM2VkMjkwNTFkZjZkZDQ1NGI2OTYzN2Y1N2YxOGYxNjkwIiwidHJ1c3RfcmVjZWlwdCI6InNoYTI1Njo4MDk3N2Y4MDk3MzkxYTg5MWU2NTU1N2ZlNzI0YjE5Njc1ZTU5ODJjMjYwN2Q3NzZkYTYzYmViYjQ4YmVhNTMyIn0sIm5vdGUiOiJ4Iiwic2lnbmF0dXJlIjoiMzZiMzZjYzU1NWE5YTg5MGU1ZmQ3NTYyMWQ1MmRhMjMyZTgwNDc3ZmUyZmZiYzg3YmNlOWIzYzlmYjkwYTJhNWU2N2VjZTFmNDI3ODQ3NjM1ZGE0NjY5N2E1MmMyOTAyNGZlODVhYjU1ZTVhOGVmMGYzZjdhY2IyNjQ3OGViMDkifQ==","trust/atlas.pub":"LS0tLS1CRUdJTiBQVUJMSUMgS0VZLS0tLS0KTUNvd0JRWURLMlZ3QXlFQTBFcXlNblFydEtzNkUyaTlSaFhrNXRBaVNyY2FBV3V2aFNDak1zbDNoemM9Ci0tLS0tRU5EIFBVQkxJQyBLRVktLS0tLQo=","trust/other.pub":"LS0tLS1CRUdJTiBQVUJMSUMgS0VZLS0tLS0KTUNvd0JRWURLMlZ3QXlFQW9KcWw5SHBuV1lBditWWDQzQzBxRktYSm5TTytsL2hrRW4vNU9EUlZwUEE9Ci0tLS0tRU5EIFBVQkxJQyBLRVktLS0tLQo=","trust/policy-expired.json":"eyJhdWRpZW5jZSI6InNpdGUtYSIsImV2aWRlbmNlX2tpbmQiOiJzeW50aGV0aWMiLCJleHBpcmVzX2F0IjoxNzkwMDAwMDAwLCJtYXhfYXJjaGl2ZV9ieXRlcyI6MTA0ODU3NiwicmV2b2tlZF9yZXZpc2lvbnMiOltdLCJzY2hlbWEiOiJhdGxhcy5kZWxpdmVyeS1sb2NhbC1wb2xpY3kvdjEifQ==","trust/policy-historical.json":"eyJhdWRpZW5jZSI6InNpdGUtYSIsImV2aWRlbmNlX2tpbmQiOiJoaXN0b3JpY2FsIiwiZXhwaXJlc19hdCI6MTgzMDI5NzYwMCwibWF4X2FyY2hpdmVfYnl0ZXMiOjEwNDg1NzYsInJldm9rZWRfcmV2aXNpb25zIjpbXSwic2NoZW1hIjoiYXRsYXMuZGVsaXZlcnktbG9jYWwtcG9saWN5L3YxIn0=","trust/policy-revoked.json":"eyJhdWRpZW5jZSI6InNpdGUtYSIsImV2aWRlbmNlX2tpbmQiOiJzeW50aGV0aWMiLCJleHBpcmVzX2F0IjoxODMwMjk3NjAwLCJtYXhfYXJjaGl2ZV9ieXRlcyI6MTA0ODU3NiwicmV2b2tlZF9yZXZpc2lvbnMiOlsic2hhMjU2OjRiZGVhZmQ2MWU1MjI0MmNhMzBiYTFmMzRlMGViZjE3N2NlNWU5MWVmMTI1NzA1MDJiODgwYTQzNWU0YmYyMWIiXSwic2NoZW1hIjoiYXRsYXMuZGVsaXZlcnktbG9jYWwtcG9saWN5L3YxIn0=","trust/policy-site-b.json":"eyJhdWRpZW5jZSI6InNpdGUtYiIsImV2aWRlbmNlX2tpbmQiOiJzeW50aGV0aWMiLCJleHBpcmVzX2F0IjoxODMwMjk3NjAwLCJtYXhfYXJjaGl2ZV9ieXRlcyI6MTA0ODU3NiwicmV2b2tlZF9yZXZpc2lvbnMiOltdLCJzY2hlbWEiOiJhdGxhcy5kZWxpdmVyeS1sb2NhbC1wb2xpY3kvdjEifQ==","trust/policy.json":"eyJhdWRpZW5jZSI6InNpdGUtYSIsImV2aWRlbmNlX2tpbmQiOiJzeW50aGV0aWMiLCJleHBpcmVzX2F0IjoxODMwMjk3NjAwLCJtYXhfYXJjaGl2ZV9ieXRlcyI6MTA0ODU3NiwicmV2b2tlZF9yZXZpc2lvbnMiOltdLCJzY2hlbWEiOiJhdGxhcy5kZWxpdmVyeS1sb2NhbC1wb2xpY3kvdjEifQ==","valid/arrival-accepted.json":"eyJjYXBhYmlsaXR5X3JldmlzaW9uIjoic2hhMjU2OjRiZGVhZmQ2MWU1MjI0MmNhMzBiYTFmMzRlMGViZjE3N2NlNWU5MWVmMTI1NzA1MDJiODgwYTQzNWU0YmYyMWIiLCJjaGVja2VkX2F0X21zIjoxNzk2MzQ2MDAwMDAwLCJjaGVja2VyIjoicHJlZGF0b3ItZmllbGQtY2hlY2sgMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCIsImtleV9maW5nZXJwcmludCI6InNoYTI1Njo1MDNkOGVlNDZkNTgxYzY0OTk2NjU2OWFlMDk1ZTI3MDQxZGU4MzMyMmU4ZTA0ODBlNTUzOWUwMGQyZDVkODc0IiwicGFja2FnZV9kaWdlc3QiOiJzaGEyNTY6NTU5NzVkNmU3MjI5ODhkYmI0NjNjYTE0OGNlZjVlMWFiM2FkYzUyNTYxYjczMDc1ODAzNjllYmFiMmJkZDkzNiIsInJlYXNvbiI6bnVsbCwic2NoZW1hIjoiYXRsYXMuZGVsaXZlcnktYXJyaXZhbC92MSIsInNpdGUiOiJzaXRlLWEiLCJ0cnVzdF9kaWdlc3QiOiJzaGEyNTY6ZjBiOTM4ZTFhYTU0NzEwNzViZWU3OTE1MzY4MWY0MjIwOTVkMDIwY2Y3NTU2MTQyOTQwNTU2ZmE5YWRhNGE5MSIsInZlcmRpY3QiOiJhY2NlcHRlZCJ9","valid/arrival-refused.json":"eyJjYXBhYmlsaXR5X3JldmlzaW9uIjoic2hhMjU2OjRiZGVhZmQ2MWU1MjI0MmNhMzBiYTFmMzRlMGViZjE3N2NlNWU5MWVmMTI1NzA1MDJiODgwYTQzNWU0YmYyMWIiLCJjaGVja2VkX2F0X21zIjoxNzk2MzQ2MDAwMDAwLCJjaGVja2VyIjoicHJlZGF0b3ItZmllbGQtY2hlY2sgMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCIsImtleV9maW5nZXJwcmludCI6InNoYTI1Njo1MDNkOGVlNDZkNTgxYzY0OTk2NjU2OWFlMDk1ZTI3MDQxZGU4MzMyMmU4ZTA0ODBlNTUzOWUwMGQyZDVkODc0IiwicGFja2FnZV9kaWdlc3QiOiJzaGEyNTY6OTRlY2U3YzFkMzVmMWY1ZTMzNzc3YTBmYjkyYWM0MTgyYzU1NjgxYTNmOGNiMWZkOGQ1OTJmM2ViMjkwNjU4OCIsInJlYXNvbiI6InRoZSBwYWNrYWdlIHNpZ25hdHVyZSBkb2VzIG5vdCB2ZXJpZnkgdW5kZXIgdGhlIHRydXN0ZWQga2V5Iiwic2NoZW1hIjoiYXRsYXMuZGVsaXZlcnktYXJyaXZhbC92MSIsInNpdGUiOiJzaXRlLWEiLCJ0cnVzdF9kaWdlc3QiOiJzaGEyNTY6ZjBiOTM4ZTFhYTU0NzEwNzViZWU3OTE1MzY4MWY0MjIwOTVkMDIwY2Y3NTU2MTQyOTQwNTU2ZmE5YWRhNGE5MSIsInZlcmRpY3QiOiJyZWZ1c2VkIn0=","valid/package.json":"eyJtYW5pZmVzdCI6eyJhdWRpZW5jZSI6InNpdGUtYSIsImNhcGFiaWxpdHlfaWQiOiJhdGxhcy5wYWNrYWdlLW1hbmlmZXN0LWludGVncml0eTozMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzIiwiY2FwYWJpbGl0eV9yZXZpc2lvbiI6InNoYTI1Njo0YmRlYWZkNjFlNTIyNDJjYTMwYmExZjM0ZTBlYmYxNzdjZTVlOTFlZjEyNTcwNTAyYjg4MGE0MzVlNGJmMjFiIiwiZXZpZGVuY2Vfa2luZCI6InN5bnRoZXRpYyIsImV4cGVjdGVkX2ZpbGVzIjp7Ik1BTklGRVNULmpzb24iOiJzaGEyNTY6OWM1MDhlZmVjYWY0ZWU4ZjdkZTZmMmU3ODNiNzdhM2QzZjkzM2UzODE5OTEwOWY2MTRiZDliMGRkYTM2ZjU3ZCIsInJlbGVhc2UudGFyIjoic2hhMjU2OjVhZDVlNTU5NmJmMDFiOGQ2YzNkZGQxOWQxYmU1NjZiZGU5NjRjOGRkMWQ5NjI3ODQ5N2VmYTg4YWZlYWNhY2QifSwiZXhwaXJlc19hdCI6MTgzMDI5NzYwMCwibWF4X2FyY2hpdmVfYnl0ZXMiOjEwNDg1NzYsIm9wZXJhdGlvbiI6InZlcmlmeS1yZWxlYXNlLXppcC1zaGEyNTYvdjEiLCJzY2hlbWEiOiJhdGxhcy5kZWxpdmVyeS92MSIsInNvdXJjZV92ZXJpZmllciI6InNoYTI1Njo3YTQ1YzlkNDQ0ZTNmNGYxYmE4ZjcxMTZmYjYwMTlmM2VkMjkwNTFkZjZkZDQ1NGI2OTYzN2Y1N2YxOGYxNjkwIiwidHJ1c3RfcmVjZWlwdCI6InNoYTI1Njo4MDk3N2Y4MDk3MzkxYTg5MWU2NTU1N2ZlNzI0YjE5Njc1ZTU5ODJjMjYwN2Q3NzZkYTYzYmViYjQ4YmVhNTMyIn0sInNpZ25hdHVyZSI6IjM2YjM2Y2M1NTVhOWE4OTBlNWZkNzU2MjFkNTJkYTIzMmU4MDQ3N2ZlMmZmYmM4N2JjZTliM2M5ZmI5MGEyYTVlNjdlY2UxZjQyNzg0NzYzNWRhNDY2OTdhNTJjMjkwMjRmZTg1YWI1NWU1YThlZjBmM2Y3YWNiMjY0NzhlYjA5In0=","valid/result-match.json":"eyJjYXBhYmlsaXR5X3JldmlzaW9uIjoic2hhMjU2OjRiZGVhZmQ2MWU1MjI0MmNhMzBiYTFmMzRlMGViZjE3N2NlNWU5MWVmMTI1NzA1MDJiODgwYTQzNWU0YmYyMWIiLCJjb21wYXJpc29ucyI6W3siZXhwZWN0ZWQiOiJzaGEyNTY6OWM1MDhlZmVjYWY0ZWU4ZjdkZTZmMmU3ODNiNzdhM2QzZjkzM2UzODE5OTEwOWY2MTRiZDliMGRkYTM2ZjU3ZCIsImZpbGUiOiJNQU5JRkVTVC5qc29uIiwibWF0Y2hlcyI6dHJ1ZSwib2JzZXJ2ZWQiOiJzaGEyNTY6OWM1MDhlZmVjYWY0ZWU4ZjdkZTZmMmU3ODNiNzdhM2QzZjkzM2UzODE5OTEwOWY2MTRiZDliMGRkYTM2ZjU3ZCJ9LHsiZXhwZWN0ZWQiOiJzaGEyNTY6NWFkNWU1NTk2YmYwMWI4ZDZjM2RkZDE5ZDFiZTU2NmJkZTk2NGM4ZGQxZDk2Mjc4NDk3ZWZhODhhZmVhY2FjZCIsImZpbGUiOiJyZWxlYXNlLnRhciIsIm1hdGNoZXMiOnRydWUsIm9ic2VydmVkIjoic2hhMjU2OjVhZDVlNTU5NmJmMDFiOGQ2YzNkZGQxOWQxYmU1NjZiZGU5NjRjOGRkMWQ5NjI3ODQ5N2VmYTg4YWZlYWNhY2QifV0sIm9wZXJhdGlvbiI6InZlcmlmeS1yZWxlYXNlLXppcC1zaGEyNTYvdjEiLCJwbGFuIjp7ImZpbGVfc2l6ZXMiOnsiTUFOSUZFU1QuanNvbiI6NTEyLCJyZWxlYXNlLnRhciI6NDA5NjB9LCJvcGVyYXRpb24iOiJ2ZXJpZnktcmVsZWFzZS16aXAtc2hhMjU2L3YxIiwicGFja2FnZV9kaWdlc3QiOiJzaGEyNTY6NTU5NzVkNmU3MjI5ODhkYmI0NjNjYTE0OGNlZjVlMWFiM2FkYzUyNTYxYjczMDc1ODAzNjllYmFiMmJkZDkzNiIsInBsYW5fZGlnZXN0Ijoic2hhMjU2OjJjZmQ0ZmZkNWZkMWQ2M2E2ZDI3N2M2Y2Q1M2Q4YjY4OWYzMDlkN2Y4YTk3MTI0ZDQ1ZGViMjZhYjJkNDFhMGIiLCJwb2xpY3lfZGlnZXN0Ijoic2hhMjU2OmYwYjkzOGUxYWE1NDcxMDc1YmVlNzkxNTM2ODFmNDIyMDk1ZDAyMGNmNzU1NjE0Mjk0MDU1NmZhOWFkYTRhOTEiLCJzY2hlbWEiOiJhdGxhcy5kZWxpdmVyeS1wbGFuL3YxIiwidGFyZ2V0X2RpZ2VzdCI6InNoYTI1NjpjYzllMzgyMmU3YmM3NjRkMTUzZDk2Y2FjZTQ2MjBiNTY1NGUxY2NlNTY4ZjMxYjcyZWVjMjUzMWE1YzY3NWFkIn0sInJlc3VsdF9kaWdlc3QiOiJzaGEyNTY6ZmE5ZWJhZDE4Y2YwZTY4OGNmYmJlNTgwYjE4MzA0OTA5Yzg0N2E3YjliMjY5MDMyNGE3MzBiZDE1ZGM4YjlkZSIsInNjaGVtYSI6ImF0bGFzLmRlbGl2ZXJ5LXJlc3VsdC92MSIsInN0YXR1cyI6Ik1BVENIIn0K","valid/result-mismatch.json":"eyJjYXBhYmlsaXR5X3JldmlzaW9uIjoic2hhMjU2OjRiZGVhZmQ2MWU1MjI0MmNhMzBiYTFmMzRlMGViZjE3N2NlNWU5MWVmMTI1NzA1MDJiODgwYTQzNWU0YmYyMWIiLCJjb21wYXJpc29ucyI6W3siZXhwZWN0ZWQiOiJzaGEyNTY6OWM1MDhlZmVjYWY0ZWU4ZjdkZTZmMmU3ODNiNzdhM2QzZjkzM2UzODE5OTEwOWY2MTRiZDliMGRkYTM2ZjU3ZCIsImZpbGUiOiJNQU5JRkVTVC5qc29uIiwibWF0Y2hlcyI6dHJ1ZSwib2JzZXJ2ZWQiOiJzaGEyNTY6OWM1MDhlZmVjYWY0ZWU4ZjdkZTZmMmU3ODNiNzdhM2QzZjkzM2UzODE5OTEwOWY2MTRiZDliMGRkYTM2ZjU3ZCJ9LHsiZXhwZWN0ZWQiOiJzaGEyNTY6NWFkNWU1NTk2YmYwMWI4ZDZjM2RkZDE5ZDFiZTU2NmJkZTk2NGM4ZGQxZDk2Mjc4NDk3ZWZhODhhZmVhY2FjZCIsImZpbGUiOiJyZWxlYXNlLnRhciIsIm1hdGNoZXMiOmZhbHNlLCJvYnNlcnZlZCI6InNoYTI1NjowZjk0OTMxYjNjYzRlOGJiMWM5ZjM0N2ZkNjU3ODFkZmFhZTcxYjEzOTExYzExMzI4YTc5NzdhZDg0YzQ3N2UxIn1dLCJvcGVyYXRpb24iOiJ2ZXJpZnktcmVsZWFzZS16aXAtc2hhMjU2L3YxIiwicGxhbiI6eyJmaWxlX3NpemVzIjp7Ik1BTklGRVNULmpzb24iOjUxMiwicmVsZWFzZS50YXIiOjQwOTYwfSwib3BlcmF0aW9uIjoidmVyaWZ5LXJlbGVhc2UtemlwLXNoYTI1Ni92MSIsInBhY2thZ2VfZGlnZXN0Ijoic2hhMjU2OjU1OTc1ZDZlNzIyOTg4ZGJiNDYzY2ExNDhjZWY1ZTFhYjNhZGM1MjU2MWI3MzA3NTgwMzY5ZWJhYjJiZGQ5MzYiLCJwbGFuX2RpZ2VzdCI6InNoYTI1NjoyY2ZkNGZmZDVmZDFkNjNhNmQyNzdjNmNkNTNkOGI2ODlmMzA5ZDdmOGE5NzEyNGQ0NWRlYjI2YWIyZDQxYTBiIiwicG9saWN5X2RpZ2VzdCI6InNoYTI1NjpmMGI5MzhlMWFhNTQ3MTA3NWJlZTc5MTUzNjgxZjQyMjA5NWQwMjBjZjc1NTYxNDI5NDA1NTZmYTlhZGE0YTkxIiwic2NoZW1hIjoiYXRsYXMuZGVsaXZlcnktcGxhbi92MSIsInRhcmdldF9kaWdlc3QiOiJzaGEyNTY6Y2M5ZTM4MjJlN2JjNzY0ZDE1M2Q5NmNhY2U0NjIwYjU2NTRlMWNjZTU2OGYzMWI3MmVlYzI1MzFhNWM2NzVhZCJ9LCJyZXN1bHRfZGlnZXN0Ijoic2hhMjU2OmNlZGUyNTllMWY1ZWM4MWNlZjFhZjRmMDBhZjFjMTg0Zjc4YzViZDM5ODA0MmI1ODc4MDlmZWE3YjAyNTViODMiLCJzY2hlbWEiOiJhdGxhcy5kZWxpdmVyeS1yZXN1bHQvdjEiLCJzdGF0dXMiOiJNSVNNQVRDSCJ9Cg=="},"cases":[{"name":"genuine","argv":["delivery","valid/package.json","--trust","trust/policy.json","--trusted-key","trust/atlas.pub","--at","1796346000000"],"exit":0,"out":["Trust trust/policy.json | site site-a | sha256:f0b938e1aa5471075bee79153681f422095d020cf7556142940556fa9ada4a91","Key trust/atlas.pub | sha256:503d8ee46d581c649966569ae095e27041de83322e8e0480e5539e00d2d5d874","valid/package.json PASS | atlas.delivery/v1 | ed25519 | site site-a | capability atlas.package-manifest-integrity:3333333333333333333333333333333333333333333333333333333333333333 | revision sha256:4bdeafd61e52242ca30ba1f34e0ebf177ce5e91ef12570502b880a435e4bf21b | sha256:55975d6e722988dbb463ca148cef5e1ab3adc52561b7307580369ebab2bdd936","File MANIFEST.json | sha256:9c508efecaf4ee8f7de6f2e783b77a3d3f933e38199109f614bd9b0dda36f57d","File release.tar | sha256:5ad5e5596bf01b8d6c3ddd19d1be566bde964c8dd1d96278497efa88afeacacd","Apply 1 | atlas-delivery plan valid/package.json --policy trust/policy.json --key trust/atlas.pub --target RELEASE_ARCHIVE","Apply 2 | atlas-delivery check valid/package.json --policy trust/policy.json --key trust/atlas.pub --target RELEASE_ARCHIVE --approve-plan PLAN_DIGEST","Verdict PASS (delivery: genuine under the trusted key and for site site-a at 2026-12-04T01:00:00Z)"]},{"name":"genuine-with-arrival-and-retest","argv":["delivery","valid/package.json","valid/arrival-accepted.json","valid/result-match.json","--trust","trust/policy.json","--trusted-key","trust/atlas.pub"],"exit":0,"out":["Trust trust/policy.json | site site-a | sha256:f0b938e1aa5471075bee79153681f422095d020cf7556142940556fa9ada4a91","Key trust/atlas.pub | sha256:503d8ee46d581c649966569ae095e27041de83322e8e0480e5539e00d2d5d874","valid/package.json PASS | atlas.delivery/v1 | ed25519 | site site-a | capability atlas.package-manifest-integrity:3333333333333333333333333333333333333333333333333333333333333333 | revision sha256:4bdeafd61e52242ca30ba1f34e0ebf177ce5e91ef12570502b880a435e4bf21b | sha256:55975d6e722988dbb463ca148cef5e1ab3adc52561b7307580369ebab2bdd936","File MANIFEST.json | sha256:9c508efecaf4ee8f7de6f2e783b77a3d3f933e38199109f614bd9b0dda36f57d","File release.tar | sha256:5ad5e5596bf01b8d6c3ddd19d1be566bde964c8dd1d96278497efa88afeacacd","Arrival valid/arrival-accepted.json MATCH | accepted at 1796346000000 | sha256:982a38a7f57d80ec4cddede28f04ea3c23c57844e1dd4a61415f39cc1fb3a051","Retest valid/result-match.json | MATCH | bound to this package and trust file | target sha256:cc9e3822e7bc764d153d96cace4620b5654e1cce568f31b72eec2531a5c675ad | result sha256:fa9ebad18cf0e688cfbbe580b18304909c847a7b9b2690324a730bd15dc8b9de","Apply 1 | atlas-delivery plan valid/package.json --policy trust/policy.json --key trust/atlas.pub --target RELEASE_ARCHIVE","Apply 2 | atlas-delivery check valid/package.json --policy trust/policy.json --key trust/atlas.pub --target RELEASE_ARCHIVE --approve-plan PLAN_DIGEST","Verdict PASS (delivery: genuine under the trusted key and for site site-a at 2026-12-04T01:00:00Z)"]},{"name":"retest-mismatch-is-reported","argv":["delivery","valid/package.json","valid/result-mismatch.json","--trust","trust/policy.json","--trusted-key","trust/atlas.pub","--at","1796346000000"],"exit":0,"out":["Trust trust/policy.json | site site-a | sha256:f0b938e1aa5471075bee79153681f422095d020cf7556142940556fa9ada4a91","Key trust/atlas.pub | sha256:503d8ee46d581c649966569ae095e27041de83322e8e0480e5539e00d2d5d874","valid/package.json PASS | atlas.delivery/v1 | ed25519 | site site-a | capability atlas.package-manifest-integrity:3333333333333333333333333333333333333333333333333333333333333333 | revision sha256:4bdeafd61e52242ca30ba1f34e0ebf177ce5e91ef12570502b880a435e4bf21b | sha256:55975d6e722988dbb463ca148cef5e1ab3adc52561b7307580369ebab2bdd936","File MANIFEST.json | sha256:9c508efecaf4ee8f7de6f2e783b77a3d3f933e38199109f614bd9b0dda36f57d","File release.tar | sha256:5ad5e5596bf01b8d6c3ddd19d1be566bde964c8dd1d96278497efa88afeacacd","Retest valid/result-mismatch.json | MISMATCH | bound to this package and trust file | target sha256:cc9e3822e7bc764d153d96cace4620b5654e1cce568f31b72eec2531a5c675ad | result sha256:cede259e1f5ec81cef1af4f00af1c184f78c5bd398042b587809fea7b0255b83","Apply 1 | atlas-delivery plan valid/package.json --policy trust/policy.json --key trust/atlas.pub --target RELEASE_ARCHIVE","Apply 2 | atlas-delivery check valid/package.json --policy trust/policy.json --key trust/atlas.pub --target RELEASE_ARCHIVE --approve-plan PLAN_DIGEST","Verdict PASS (delivery: genuine under the trusted key and for site site-a at 2026-12-04T01:00:00Z)"]},{"name":"tampered","argv":["delivery","refusals/tampered.json","--trust","trust/policy.json","--trusted-key","trust/atlas.pub","--at","1796346000000"],"exit":1,"out":["Trust trust/policy.json | site site-a | sha256:f0b938e1aa5471075bee79153681f422095d020cf7556142940556fa9ada4a91","Key trust/atlas.pub | sha256:503d8ee46d581c649966569ae095e27041de83322e8e0480e5539e00d2d5d874","refusals/tampered.json FAIL | the package signature does not verify under the trusted key","Verdict FAIL"]},{"name":"other-site","argv":["delivery","refusals/other-site.json","--trust","trust/policy.json","--trusted-key","trust/atlas.pub","--at","1796346000000"],"exit":1,"out":["Trust trust/policy.json | site site-a | sha256:f0b938e1aa5471075bee79153681f422095d020cf7556142940556fa9ada4a91","Key trust/atlas.pub | sha256:503d8ee46d581c649966569ae095e27041de83322e8e0480e5539e00d2d5d874","refusals/other-site.json FAIL | the package is for site \"site-b\"; this trust file is for site \"site-a\"","Verdict FAIL"]},{"name":"trust-file-for-another-site","argv":["delivery","valid/package.json","--trust","trust/policy-site-b.json","--trusted-key","trust/atlas.pub","--at","1796346000000"],"exit":1,"out":["Trust trust/policy-site-b.json | site site-b | sha256:3d7a88684e841e543e3ddc66872bf755e7b01e89863f7b51f54627fc388b20a1","Key trust/atlas.pub | sha256:503d8ee46d581c649966569ae095e27041de83322e8e0480e5539e00d2d5d874","valid/package.json FAIL | the package is for site \"site-a\"; this trust file is for site \"site-b\"","Verdict FAIL"]},{"name":"expired-trust-file","argv":["delivery","valid/package.json","--trust","trust/policy-expired.json","--trusted-key","trust/atlas.pub","--at","1796346000000"],"exit":1,"out":["Trust trust/policy-expired.json | site site-a | sha256:3c7938e99ba39d27dfc1f8065d30323bf160adec3ca67bddb1654bcc3e6cb57d","Key trust/atlas.pub | sha256:503d8ee46d581c649966569ae095e27041de83322e8e0480e5539e00d2d5d874","valid/package.json FAIL | the trust file expired at 2026-09-21T14:13:20Z","Verdict FAIL"]},{"name":"expired-package","argv":["delivery","refusals/expired-package.json","--trust","trust/policy.json","--trusted-key","trust/atlas.pub","--at","1796346000000"],"exit":1,"out":["Trust trust/policy.json | site site-a | sha256:f0b938e1aa5471075bee79153681f422095d020cf7556142940556fa9ada4a91","Key trust/atlas.pub | sha256:503d8ee46d581c649966569ae095e27041de83322e8e0480e5539e00d2d5d874","refusals/expired-package.json FAIL | the package expired at 2026-09-21T14:13:20Z","Verdict FAIL"]},{"name":"signed-by-another-key","argv":["delivery","refusals/other-key.json","--trust","trust/policy.json","--trusted-key","trust/atlas.pub","--at","1796346000000"],"exit":1,"out":["Trust trust/policy.json | site site-a | sha256:f0b938e1aa5471075bee79153681f422095d020cf7556142940556fa9ada4a91","Key trust/atlas.pub | sha256:503d8ee46d581c649966569ae095e27041de83322e8e0480e5539e00d2d5d874","refusals/other-key.json FAIL | the package signature does not verify under the trusted key","Verdict FAIL"]},{"name":"wrong-trusted-key","argv":["delivery","valid/package.json","--trust","trust/policy.json","--trusted-key","trust/other.pub","--at","1796346000000"],"exit":1,"out":["Trust trust/policy.json | site site-a | sha256:f0b938e1aa5471075bee79153681f422095d020cf7556142940556fa9ada4a91","Key trust/other.pub | sha256:744f36cca67eb1912cb282e08e86bd2fe0d09004a28cf6e7c6bd56cdd6bf65aa","valid/package.json FAIL | the package signature does not verify under the trusted key","Verdict FAIL"]},{"name":"revoked","argv":["delivery","valid/package.json","--trust","trust/policy-revoked.json","--trusted-key","trust/atlas.pub","--at","1796346000000"],"exit":1,"out":["Trust trust/policy-revoked.json | site site-a | sha256:1122de5cc4a5349757994190f28b068b123eb6e44f24f69274fa24d0b41578a1","Key trust/atlas.pub | sha256:503d8ee46d581c649966569ae095e27041de83322e8e0480e5539e00d2d5d874","valid/package.json FAIL | the trust file revokes this package's capability revision","Verdict FAIL"]},{"name":"evidence-kind","argv":["delivery","valid/package.json","--trust","trust/policy-historical.json","--trusted-key","trust/atlas.pub","--at","1796346000000"],"exit":1,"out":["Trust trust/policy-historical.json | site site-a | sha256:9075fc1242a4417e729bc6aa7f7bf40ca45e69e016247011fbc2d9a759d62754","Key trust/atlas.pub | sha256:503d8ee46d581c649966569ae095e27041de83322e8e0480e5539e00d2d5d874","valid/package.json FAIL | the package carries synthetic evidence; this trust file accepts historical","Verdict FAIL"]},{"name":"noncanonical","argv":["delivery","refusals/noncanonical.json","--trust","trust/policy.json","--trusted-key","trust/atlas.pub","--at","1796346000000"],"exit":1,"out":["Trust trust/policy.json | site site-a | sha256:f0b938e1aa5471075bee79153681f422095d020cf7556142940556fa9ada4a91","Key trust/atlas.pub | sha256:503d8ee46d581c649966569ae095e27041de83322e8e0480e5539e00d2d5d874","refusals/noncanonical.json FAIL | package is not canonical JSON","Verdict FAIL"]},{"name":"unknown-member","argv":["delivery","refusals/unknown-member.json","--trust","trust/policy.json","--trusted-key","trust/atlas.pub","--at","1796346000000"],"exit":1,"out":["Trust trust/policy.json | site site-a | sha256:f0b938e1aa5471075bee79153681f422095d020cf7556142940556fa9ada4a91","Key trust/atlas.pub | sha256:503d8ee46d581c649966569ae095e27041de83322e8e0480e5539e00d2d5d874","refusals/unknown-member.json FAIL | not an atlas.delivery/v1 package (expected exactly manifest and signature)","Verdict FAIL"]},{"name":"refused-arrival-reproduces","argv":["delivery","refusals/tampered.json","valid/arrival-refused.json","--trust","trust/policy.json","--trusted-key","trust/atlas.pub"],"exit":1,"out":["Trust trust/policy.json | site site-a | sha256:f0b938e1aa5471075bee79153681f422095d020cf7556142940556fa9ada4a91","Key trust/atlas.pub | sha256:503d8ee46d581c649966569ae095e27041de83322e8e0480e5539e00d2d5d874","refusals/tampered.json FAIL | the package signature does not verify under the trusted key","Arrival valid/arrival-refused.json MATCH | refused at 1796346000000 | sha256:48c16a79544cddfc90fbbd52a91fb46a739eb20309945e0d51f0f742c494f604","Verdict FAIL"]},{"name":"arrival-for-another-package","argv":["delivery","valid/package.json","refusals/arrival-wrong-package.json","--trust","trust/policy.json","--trusted-key","trust/atlas.pub"],"exit":1,"out":["Trust trust/policy.json | site site-a | sha256:f0b938e1aa5471075bee79153681f422095d020cf7556142940556fa9ada4a91","Key trust/atlas.pub | sha256:503d8ee46d581c649966569ae095e27041de83322e8e0480e5539e00d2d5d874","valid/package.json PASS | atlas.delivery/v1 | ed25519 | site site-a | capability atlas.package-manifest-integrity:3333333333333333333333333333333333333333333333333333333333333333 | revision sha256:4bdeafd61e52242ca30ba1f34e0ebf177ce5e91ef12570502b880a435e4bf21b | sha256:55975d6e722988dbb463ca148cef5e1ab3adc52561b7307580369ebab2bdd936","File MANIFEST.json | sha256:9c508efecaf4ee8f7de6f2e783b77a3d3f933e38199109f614bd9b0dda36f57d","File release.tar | sha256:5ad5e5596bf01b8d6c3ddd19d1be566bde964c8dd1d96278497efa88afeacacd","Arrival refusals/arrival-wrong-package.json FAIL | its package_digest differs from this check","Verdict FAIL"]},{"name":"retest-status-forged","argv":["delivery","valid/package.json","refusals/result-status-forged.json","--trust","trust/policy.json","--trusted-key","trust/atlas.pub","--at","1796346000000"],"exit":1,"out":["Trust trust/policy.json | site site-a | sha256:f0b938e1aa5471075bee79153681f422095d020cf7556142940556fa9ada4a91","Key trust/atlas.pub | sha256:503d8ee46d581c649966569ae095e27041de83322e8e0480e5539e00d2d5d874","valid/package.json PASS | atlas.delivery/v1 | ed25519 | site site-a | capability atlas.package-manifest-integrity:3333333333333333333333333333333333333333333333333333333333333333 | revision sha256:4bdeafd61e52242ca30ba1f34e0ebf177ce5e91ef12570502b880a435e4bf21b | sha256:55975d6e722988dbb463ca148cef5e1ab3adc52561b7307580369ebab2bdd936","File MANIFEST.json | sha256:9c508efecaf4ee8f7de6f2e783b77a3d3f933e38199109f614bd9b0dda36f57d","File release.tar | sha256:5ad5e5596bf01b8d6c3ddd19d1be566bde964c8dd1d96278497efa88afeacacd","Retest refusals/result-status-forged.json FAIL | the retest status does not follow from its comparisons","Verdict FAIL"]},{"name":"retest-not-checked-after-refusal","argv":["delivery","refusals/tampered.json","valid/result-match.json","--trust","trust/policy.json","--trusted-key","trust/atlas.pub","--at","1796346000000"],"exit":1,"out":["Trust trust/policy.json | site site-a | sha256:f0b938e1aa5471075bee79153681f422095d020cf7556142940556fa9ada4a91","Key trust/atlas.pub | sha256:503d8ee46d581c649966569ae095e27041de83322e8e0480e5539e00d2d5d874","refusals/tampered.json FAIL | the package signature does not verify under the trusted key","Retest valid/result-match.json FAIL | not checked, because the package was refused","Verdict FAIL"]}]};
+// SPDX-License-Identifier: MIT
+// The field check around the predator-verify core: take the package, the trust file and the key the operator was
+// handed, run `predator-verify delivery` on them in this page, and say in plain words whether the package is genuine
+// and for this site. Only a yes shows the apply command. Either way the page can save an arrival receipt
+// (atlas.delivery-arrival/v1) for the operator to carry back. build.mjs inlines this after the core, inside one
+// function, so the names below are the core's.
+/* global BUILD, DATA, run, memoryFs, setCrypto, normalizePath, sha256hex, canonicalJson, keyFromPem,
+   loadDeliveryPolicy, loadDeliveryPackage, Refusal, DELIVERY_ARRIVAL, shellQuote */
+
+const MAX_FILE = 1024 * 1024;
+const $ = id => document.getElementById(id);
+const DEC = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
+
+function fromBase64(b64) {
+  const bin = atob(b64);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i += 1) out[i] = bin.charCodeAt(i);
+  return out;
+}
+
+// ---------- what is this file? ----------
+
+function classify(bytes) {
+  let text;
+  try {
+    text = DEC.decode(bytes);
+  } catch {
+    return 'other';
+  }
+  if (/PRIVATE KEY-----/.test(text)) return 'private';
+  if (text.trimStart().startsWith('-----BEGIN PUBLIC KEY-----')) return 'key';
+  let v;
+  try {
+    v = JSON.parse(text);
+  } catch {
+    return 'other';
+  }
+  const obj = x => x !== null && typeof x === 'object' && !Array.isArray(x);
+  if (!obj(v)) return 'other';
+  if (v.schema === 'atlas.delivery-local-policy/v1') return 'trust';
+  if (obj(v.manifest) && ('signature' in v)) return 'package';
+  if (v.schema === DELIVERY_ARRIVAL) return 'arrival';
+  return 'other';
+}
+
+const WHAT = { package: 'package', trust: 'trust file', key: 'key' };
+const state = { items: [], last: null };
+
+function el(tag, cls, text) {
+  const node = document.createElement(tag);
+  if (cls) node.className = cls;
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+
+function sentence(text) {
+  return text.charAt(0).toUpperCase() + text.slice(1) + (/[.!?]$/.test(text) ? '' : '.');
+}
+
+// What the person in the field should do about each refusal. The reasons are the verifier's own words.
+function advice(reason) {
+  if (/signature does not verify/.test(reason)) {
+    return 'The package was changed after it was signed, or it was signed by someone other than the key in your ' +
+      'trust folder. Do not use it. Report it and ask for the package again through your own channel.';
+  }
+  if (/is for site/.test(reason)) {
+    return 'This package was made for a different site. Do not apply it here. Check that you brought the right ' +
+      'package and the right trust folder.';
+  }
+  if (/trust file expired/.test(reason)) {
+    return 'Your trust file is out of date. Ask the operator for a current one; do not change the date on this machine.';
+  }
+  if (/package expired/.test(reason)) return 'The package is past its use-by time. Ask the operator for a fresh one.';
+  if (/revokes/.test(reason)) return 'The operator has withdrawn this package. Do not apply it.';
+  if (/evidence/.test(reason)) return 'The package and the trust file do not agree on what kind of evidence this is. Do not apply it.';
+  return 'The files could not be checked as given. Do not apply anything; ask the operator for the package and trust folder again.';
+}
+
+// ---------- the check ----------
+
+function pick(kind) {
+  return state.items.filter(i => i.kind === kind);
+}
+
+async function check() {
+  const box = $('result');
+  box.replaceChildren();
+  box.hidden = false;
+  const missing = ['package', 'trust', 'key'].filter(k => pick(k).length === 0);
+  const extra = ['package', 'trust', 'key'].filter(k => pick(k).length > 1);
+  const priv = pick('private');
+  if (priv.length) {
+    box.className = 'result refused';
+    box.append(el('p', 'verdict', 'Stop: that is a private key'));
+    box.append(el('p', 'why', priv.map(i => i.path).join(', ') + ' holds a private key. The page did not read it and ' +
+      'never needs one. Keep private keys off this media.'));
+    state.last = null;
+    box.focus();
+    return;
+  }
+  if (missing.length || extra.length) {
+    box.className = 'result waiting';
+    const need = extra.length ? 'Give exactly one ' + extra.map(k => WHAT[k]).join(' and one ') + '.'
+      : 'Still needed: ' + missing.map(k => WHAT[k] + (k === 'trust' ? ' (policy.json)' : k === 'key' ? ' (atlas.pub)' : '')).join(', ') + '.';
+    box.append(el('p', 'why', need));
+    box.append(el('p', 'note', 'Nothing has been checked yet, so there is no verdict and no command.'));
+    state.last = null;
+    return;
+  }
+  const [pkg, trust, key] = [pick('package')[0], pick('trust')[0], pick('key')[0]];
+  const at = Date.now();
+  const argv = ['delivery', pkg.path, '--trust', trust.path, '--trusted-key', key.path, '--at', String(at)];
+  const fs = memoryFs({ [pkg.path]: pkg.bytes, [trust.path]: trust.bytes, [key.path]: key.bytes });
+  const r = await run(argv, { fs });
+  const genuine = r.code === 0;
+  const failLine = r.out.find(l => / FAIL \| /.test(l));
+  const reason = genuine ? null : failLine ? failLine.slice(failLine.indexOf(' FAIL | ') + 8) : 'the check did not pass';
+  const arrival = await arrivalReceipt({ pkg, trust, key, at, genuine, reason });
+  state.last = { genuine, arrival };
+
+  if (genuine) {
+    const site = /\| site (\S+) \|/.exec(r.out.find(l => l.includes(' PASS | ')))[1];
+    box.className = 'result genuine';
+    box.append(el('p', 'verdict', 'Genuine, and for this site'));
+    box.append(el('p', 'why', 'Signed by the key in ' + key.path + ', unchanged since signing, made for site ' + site +
+      ', and in date. You may apply it.'));
+    const apply = r.out.filter(l => l.startsWith('Apply '));
+    const steps = [
+      ['Step 1: see the plan', 'Replace RELEASE_ARCHIVE with the path of the release archive this repairs. Nothing changes yet; it prints a plan and its plan_digest.'],
+      ['Step 2: apply the approved plan', 'Read the plan first. Then run this with the same archive, and replace PLAN_DIGEST with the plan_digest step 1 printed.'],
+    ];
+    apply.forEach((line, i) => {
+      const block = el('div', 'step');
+      block.append(el('h3', '', steps[i][0]));
+      const cmd = el('code', 'cmd', line.slice(line.indexOf(' | ') + 3));
+      cmd.id = 'apply-' + (i + 1);
+      block.append(cmd);
+      block.append(el('p', 'note', steps[i][1]));
+      box.append(block);
+    });
+  } else {
+    box.className = 'result refused';
+    box.append(el('p', 'verdict', 'Do not apply this package'));
+    box.append(el('p', 'why', sentence(reason)));
+    box.append(el('p', 'todo', advice(reason)));
+  }
+
+  const receipt = el('div', 'receipt');
+  receipt.append(el('h3', '', 'Arrival receipt'));
+  receipt.append(el('p', 'note', 'Save this and carry it back to the operator. It records what this check saw: the ' +
+    'package and trust file digests, the verdict and the time on this machine. It is not signed; the operator ' +
+    're-checks it with predator-verify delivery.'));
+  const save = el('button', 'act', 'Save arrival receipt');
+  save.id = 'save-receipt';
+  save.type = 'button';
+  save.addEventListener('click', saveReceipt);
+  receipt.append(save);
+  box.append(receipt);
+
+  const more = el('details');
+  more.append(el('summary', '', 'What was checked'));
+  more.append(el('pre', 'lines', r.out.filter(l => !l.startsWith('Apply ')).join('\n')));
+  const same = el('p', 'note');
+  same.append('Same check on the command line: ', el('code', '', 'predator-verify ' + argv.map(shellQuote).join(' ')));
+  more.append(same);
+  box.append(more);
+  box.focus();
+}
+
+async function digestOf(bytes) {
+  return 'sha256:' + await sha256hex(bytes);
+}
+
+// The receipt holds what this check saw, computed the way the shells compute it, so `predator-verify delivery`
+// with the same files reproduces every member (docs/research/atl4s-field-arrival-v1.md).
+async function arrivalReceipt({ pkg, trust, key, at, genuine, reason }) {
+  const quietly = async f => {
+    try {
+      return await f();
+    } catch (error) {
+      if (error instanceof Refusal) return null;
+      throw error;
+    }
+  };
+  const policy = await quietly(() => loadDeliveryPolicy(trust.bytes));
+  const pem = policy ? await quietly(async () => {
+    let text;
+    try {
+      text = DEC.decode(key.bytes);
+    } catch {
+      return null;
+    }
+    return keyFromPem(text);
+  }) : null;
+  const record = policy && pem ? await quietly(() => loadDeliveryPackage(pkg.bytes)) : null;
+  const doc = {
+    schema: DELIVERY_ARRIVAL,
+    checked_at_ms: at,
+    checker: 'predator-field-check ' + BUILD.commit,
+    verdict: genuine ? 'accepted' : 'refused',
+    reason,
+    site: policy ? policy.audience : null,
+    package_digest: policy && pem ? await digestOf(pkg.bytes) : null,
+    trust_digest: await digestOf(trust.bytes),
+    key_fingerprint: pem ? pem.fingerprint : null,
+    capability_revision: record ? record.manifest.capability_revision : null,
+  };
+  return canonicalJson(doc);
+}
+
+function saveReceipt() {
+  if (!state.last) return;
+  const doc = JSON.parse(state.last.arrival);
+  const stamp = new Date(doc.checked_at_ms).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}Z$/, 'Z');
+  const name = 'arrival-' + (doc.site || 'unknown-site').replace(/[^A-Za-z0-9._-]/g, '_') + '-' + stamp + '.json';
+  const url = URL.createObjectURL(new Blob([state.last.arrival], { type: 'application/json' }));
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = name;
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+// ---------- reading what was given ----------
+
+async function readEntry(entry, acc) {
+  if (entry.isFile) {
+    const file = await new Promise((resolve, reject) => entry.file(resolve, reject));
+    acc.push({ path: normalizePath(entry.fullPath), file });
+  } else if (entry.isDirectory) {
+    const reader = entry.createReader();
+    for (;;) {
+      const batch = await new Promise((resolve, reject) => reader.readEntries(resolve, reject));
+      if (!batch.length) break;
+      for (const e of batch) await readEntry(e, acc);
+    }
+  }
+}
+
+async function load(records) {
+  const items = [];
+  for (const { path, file } of records) {
+    const p = normalizePath(path) || file.name;
+    if (file.size > MAX_FILE) {
+      items.push({ path: p, kind: 'other' });
+      continue;
+    }
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    const kind = classify(bytes);
+    // A private key is never kept, not even in memory for this check.
+    items.push(kind === 'private' ? { path: p, kind } : { path: p, kind, bytes });
+  }
+  // A new package, trust file or key replaces the one given before, so files can be given one at a time.
+  const kept = state.items.filter(old => !items.some(n => n.kind === old.kind && ['package', 'trust', 'key'].includes(n.kind)));
+  state.items = [...kept.filter(i => i.kind !== 'private'), ...items].filter(i => ['package', 'trust', 'key', 'private'].includes(i.kind));
+  const have = $('have');
+  have.replaceChildren();
+  const list = el('ul');
+  for (const k of ['package', 'trust', 'key']) {
+    const got = pick(k);
+    list.append(el('li', '', WHAT[k] + ': ' + (got.length ? got.map(i => i.path).join(', ') : 'not yet')));
+  }
+  const ignored = items.filter(i => !['package', 'trust', 'key', 'private'].includes(i.kind));
+  if (ignored.length) list.append(el('li', '', 'not used: ' + ignored.map(i => i.path).join(', ')));
+  have.append(list);
+  await check();
+}
+
+// ---------- self-test: the recorded field-check cases, run in this page ----------
+
+async function selfTest() {
+  const fs = memoryFs(Object.fromEntries(Object.entries(DATA.vectors).map(([k, v]) => [k, fromBase64(v)])));
+  const out = [];
+  let ok = 0;
+  for (const c of DATA.cases) {
+    const r = await run(c.argv, { fs });
+    const same = r.code === c.exit && r.out.join('\n') === c.out.join('\n');
+    if (same) ok += 1;
+    out.push((same ? 'ok ' : 'MISMATCH ') + c.name);
+  }
+  const pass = ok === DATA.cases.length;
+  out.push('Cases ' + ok + '/' + DATA.cases.length, 'Built from AetherAi4/Predator ' + BUILD.commit,
+    pass ? 'Self-test PASS' : 'Self-test FAIL');
+  return { pass, out, ok, total: DATA.cases.length };
+}
+
+// ---------- start ----------
+
+async function ed25519Works() {
+  try {
+    const der = fromBase64('MCowBQYDK2VwAyEAP9ya4Yf/ko8sXuVIcCh+EvFvdcsXSXzT6cp2K6a/rz0=');
+    await crypto.subtle.importKey('spki', der, { name: 'Ed25519' }, false, ['verify']);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+async function start() {
+  setCrypto({ subtle: crypto.subtle, mlDsa65: null });
+  $('build').textContent = BUILD.commit;
+  $('case-count').textContent = String(DATA.cases.length);
+  window.predatorFieldCheck = { selfTest, build: BUILD, receipt: () => (state.last ? state.last.arrival : null) };
+  if (!globalThis.crypto || !crypto.subtle || !(await ed25519Works())) {
+    $('unsupported').hidden = false;
+    $('drop').hidden = true;
+    document.body.dataset.ready = 'unsupported';
+    return;
+  }
+  const zone = $('drop');
+  zone.addEventListener('dragover', e => {
+    e.preventDefault();
+    zone.classList.add('over');
+  });
+  zone.addEventListener('dragleave', () => zone.classList.remove('over'));
+  zone.addEventListener('drop', async e => {
+    e.preventDefault();
+    zone.classList.remove('over');
+    const records = [];
+    const entries = [...e.dataTransfer.items].map(i => i.webkitGetAsEntry && i.webkitGetAsEntry()).filter(Boolean);
+    if (entries.length) for (const entry of entries) await readEntry(entry, records);
+    else for (const f of e.dataTransfer.files) records.push({ path: f.name, file: f });
+    await load(records);
+  });
+  window.addEventListener('dragover', e => e.preventDefault());
+  window.addEventListener('drop', e => e.preventDefault());
+  for (const id of ['files', 'folder']) {
+    $(id).addEventListener('change', async e => {
+      const records = [...e.target.files].map(f => ({ path: f.webkitRelativePath || f.name, file: f }));
+      e.target.value = '';
+      await load(records);
+    });
+  }
+  $('selftest').addEventListener('click', async () => {
+    const box = $('selftest-out');
+    box.hidden = false;
+    box.textContent = 'Running…';
+    const r = await selfTest();
+    box.textContent = r.out.slice(-3).join('\n');
+  });
+  document.body.dataset.ready = 'yes';
+}
+
+start();
+})();
+</script>
+</body>
+</html>
