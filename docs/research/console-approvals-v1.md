@@ -13,6 +13,9 @@ operator enrolled in the same `blu4.trust/v1` file that already enrols operators
 [BLU4 answers](blu4-answer-queue-v1.md). It says nothing here about thresholds, lapse times chosen in deployment,
 or which calls a gate holds: those stay private.
 
+A routine class of gate holds can be answered once with a signed, expiring rule: see
+[standing approvals v1](standing-approvals-v1.md) (Lane 170).
+
 ## `predator.approval-card/v1` (unsigned)
 
 A question, written by whatever asked: the execution gate (`gate-hold`), the BLU4 answer queue (`blu4-answer`), the

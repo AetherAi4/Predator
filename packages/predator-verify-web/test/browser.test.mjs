@@ -13,6 +13,8 @@
 //      16 incident bundle runs print exactly tools/blu4-incident-vectors/expected/, which both shells match;
 //      all 15 incident bundle v2 runs (swarm steps and budget breaches) print exactly what the Python shell prints;
 //      all 18 console approval runs print exactly what the Python shell prints, and a dropped card binds its approval;
+//      all 20 mission runs print exactly what the Python shell prints, and a drop reads drivers first, coverage last;
+//      all 13 mission pack runs print exactly what the Python shell prints, and a dropped pack folder is checked whole;
 //   3. the page makes zero network requests while opening, checking files and self-testing, and its
 //      CSP blocks every request a script inside it tries to make;
 //   4. an unknown receipt type is refused and never shown as a pass, even when its signature verifies;
@@ -101,10 +103,32 @@ for (const [rel, data] of Object.entries(tree(consoleDir))) {
 }
 const consoleRuns = JSON.parse(readFileSync(join(consoleDir, 'cases.json'), 'utf8')).cases.map(r => ({ name: r.name,
   argv: ['blu4', ...r.files.map(f => 'tools/console-approvals-vectors/' + f), '--trust', 'tools/console-approvals-vectors/trust.json'] }));
-for (const r of consoleRuns) {
+// Lane 164: drivers, missions, steers and coverage, held to the pinned three-shell results.
+const missionDir = join(repo, 'tools', 'mission-vectors');
+const missionFiles = {};
+for (const [rel, data] of Object.entries(tree(missionDir))) {
+  if (rel.endsWith('.json') && rel !== 'manifest.json') missionFiles['tools/mission-vectors/' + rel] = data;
+}
+const missionRuns = JSON.parse(readFileSync(join(missionDir, 'cases.json'), 'utf8')).cases.map(r => ({ name: r.name,
+  argv: ['blu4', ...r.files.map(f => 'tools/mission-vectors/' + f), '--trust', 'tools/mission-vectors/trust.json'] }));
+for (const r of [...consoleRuns, ...missionRuns]) {
   const py = spawnSync(python, ['-I', '-c',
     'import sys; sys.path.insert(0, "tools"); from verify_core.cli import main; sys.exit(main(sys.argv[1:]))', ...r.argv],
   { cwd: repo, encoding: 'utf8' });
+  r.expected = { code: py.status, stdout: py.stdout };
+}
+
+// Lane 174: mission report packs, held to what the Python shell prints for the same folders.
+const packDir = join(repo, 'tools', 'mission-pack-vectors');
+const packFiles = {};
+for (const [rel, data] of Object.entries(tree(packDir))) {
+  if (rel !== 'manifest.json' && rel !== 'crosscheck.mjs') packFiles[rel] = data;
+}
+const packRuns = JSON.parse(readFileSync(join(packDir, 'cases.json'), 'utf8')).cases.map(r => ({ name: r.name, argv: r.argv }));
+for (const r of packRuns) {
+  const py = spawnSync(python, ['-I', '-c',
+    'import sys; sys.path.insert(0, sys.argv[1]); from verify_core.cli import main; sys.exit(main(sys.argv[2:]))',
+    join(repo, 'tools'), ...r.argv], { cwd: packDir, encoding: 'utf8' });
   r.expected = { code: py.status, stdout: py.stdout };
 }
 
@@ -332,6 +356,38 @@ for (const name of browsers) {
     await s.context.close();
   });
 
+  await check(name + ': 20 mission runs match the pinned results, and a drop reads drivers first and coverage last', async () => {
+    const bad = [];
+    for (const r of missionRuns) {
+      const got = await page.evaluate(([argv, files]) => window.predatorVerify.run(argv, files), [r.argv, missionFiles]);
+      const stdout = got.out.join('\n') + '\n';
+      if (got.code !== r.expected.code || stdout !== r.expected.stdout) bad.push(r.name + '\n' + stdout + '---\n' + r.expected.stdout);
+    }
+    out.missions = missionRuns.length - bad.length + '/' + missionRuns.length;
+    assert.deepEqual(bad, []);
+    const trust = readFileSync(join(missionDir, 'trust.json'));
+    const file = (...p) => readFileSync(join(missionDir, ...p));
+    // Named so a plain name order would read coverage before its mission and the drivers last.
+    let s = await open(browser, fileUrl, record);
+    await dropFiles(s.page, writeFiles(name + '-mission', { 'a-coverage.json': file('coverage', 'repo-picked.json'),
+      'b-steer.json': file('steers', 'branch-A04.json'), 'm-mission.json': file('missions', 'repo-picked.json'),
+      'y-driver.json': file('drivers', 'local-1.json'), 'z-driver.json': file('drivers', 'scripted-1.json'),
+      'trust.json': trust }));
+    let v = await verdictOf(s.page);
+    assert.equal(v.word, 'PASS', v.text);
+    assert.match(v.text, /m-mission\.json PASS \| predator\.mission\/v1 \| ed25519 \| operator fixture-mission-operator-01 \| sha256:[0-9a-f]{64} \| mission m-fixture-1 AetherAi4\/mission-fixture@[0-9a-f]{12} picked \| drivers given\n/);
+    assert.match(v.text, /b-steer\.json PASS \| predator\.mission-steer\/v1 .* \| steer branch root of m-fixture-1\n/);
+    assert.match(v.text, /a-coverage\.json COVERAGE \| predator\.mission-coverage\/v1 \| m-fixture-1 \| 1 not_tried, 1 tried_nothing, 1 hypothesis \| sha256:/);
+    await s.context.close();
+    s = await open(browser, fileUrl, record);
+    await dropFiles(s.page, writeFiles(name + '-mission-bad', { 'a-mission.json': file('missions', 'repo-picked-api-says-none-leaves.json'),
+      'z-driver.json': file('drivers', 'api-1.json'), 'trust.json': trust }));
+    v = await verdictOf(s.page);
+    assert.equal(v.word, 'FAIL', v.text);
+    assert.match(v.text, /driver api-1 sends data off the machine and the mission says none leaves/);
+    await s.context.close();
+  });
+
   await check(name + ': 18 console approval runs match the pinned results, and a dropped card binds its approval', async () => {
     const bad = [];
     for (const r of consoleRuns) {
@@ -357,6 +413,31 @@ for (const name of browsers) {
     v = await verdictOf(s.page);
     assert.equal(v.word, 'FAIL', v.text);
     assert.match(v.text, /card_digest is not the digest of the card in this run/);
+    await s.context.close();
+  });
+
+  await check(name + ': 13 mission pack runs match the Python shell, and a dropped pack is checked whole', async () => {
+    const bad = [];
+    for (const r of packRuns) {
+      const got = await page.evaluate(([argv, files]) => window.predatorVerify.run(argv, files), [r.argv, packFiles]);
+      const stdout = got.out.join('\n') + '\n';
+      if (got.code !== r.expected.code || stdout !== r.expected.stdout) bad.push(r.name + '\n' + stdout + '---\n' + r.expected.stdout);
+    }
+    out.missionPack = packRuns.length - bad.length + '/' + packRuns.length;
+    assert.deepEqual(bad, []);
+    const folder = sub => Object.fromEntries(readdirSync(join(packDir, sub)).map(f => [f, readFileSync(join(packDir, sub, f))]));
+    let s = await open(browser, fileUrl, record);
+    await dropFiles(s.page, writeFiles(name + '-pack', folder('valid')));
+    let v = await verdictOf(s.page);
+    assert.equal(v.word, 'PASS', v.text);
+    assert.match(v.text, /Findings 4 \| verified 1, supported 1, claimed 2/);
+    assert.match(v.text, /operator keys in the pack's own trust\.json/);
+    await s.context.close();
+    s = await open(browser, fileUrl, record);
+    await dropFiles(s.page, writeFiles(name + '-pack-bad', folder('refusals/removed-approval')));
+    v = await verdictOf(s.page);
+    assert.equal(v.word, 'FAIL', v.text);
+    assert.match(v.text, /approvals\.json differs from the signed manifest/);
     await s.context.close();
   });
 

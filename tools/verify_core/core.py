@@ -45,6 +45,7 @@ USAGE = [
     "  predator-verify blu4-incident <bundle> --trust JSON   (check one incident bundle and print its timeline)",
     "  predator-verify catalog <file> --trust JSON [--at MS] [--min-generation N]   (ATL4S catalog v1)",
     "  predator-verify delivery <package> [arrival] [retest] --trust POLICY --trusted-key PEM [--at MS]   (ATL4S field check)",
+    "  predator-verify mission-pack <folder> [--trust JSON]   (one R4D mission report pack)",
     "Every command also accepts --offline, which asserts what is always true: no network access.",
     "Exit 0 only when every check passes. 1 means a check failed. 2 means the command was malformed.",
     "PASS means signature and chain integrity under the keys you trust.",
@@ -346,7 +347,33 @@ SENSOR_STOP_RULE = "blu4.sensor-stop"
 CARD = "predator.approval-card/v1"
 APPR = "predator.operator-approval/v1"
 TSTART = "predator.task-start/v1"
-CONSOLE = (APPR, TSTART)
+# R4D missions (docs/research/r4d-mission-v1.md, Lane 164). Additive: nothing above changes. A mission and a steer
+# are operator-signed with the same byte rules; a driver and a coverage record are unsigned and read like cards.
+MISSION = "predator.mission/v1"
+STEER = "predator.mission-steer/v1"
+DRIVER = "predator.driver/v1"
+MCOV = "predator.mission-coverage/v1"
+CONSOLE = (APPR, TSTART, MISSION, STEER)
+MISSION_ROLES = ["SCOUT", "TRACE", "FIXER", "SKEPTIC", "CLASSICAL_AUDITOR", "QUANTUM_PLANNER", "AQRC"]
+MISSION_MODES = ["full", "category", "picked", "suggested"]
+MISSION_SPEEDS = ["step", "to_finding", "to_budget"]
+STEER_ACTIONS = ["advance", "branch", "hold", "prune", "stop"]
+DRIVER_KINDS = ["api", "local", "offline"]
+MCOV_STATES = ["not_tried", "tried_nothing", "hypothesis", "verified", "not_applicable"]
+DRIVER_FIELDS = ["schema", "driver_id", "kind", "model_id", "endpoint_class", "sends_data_off_machine",
+                 "secret_ref"]
+MCOV_FIELDS = ["schema", "mission_id", "mission_digest", "chains"]
+MISSION_SAFE = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]{0,63}")
+MISSION_REPO = re.compile(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+")
+MISSION_SHA = re.compile(r"[0-9a-f]{40}")
+MISSION_USD = re.compile(r"(0|[1-9][0-9]{0,6})\.[0-9]{2}")
+MISSION_PATH = re.compile(r"[A-Za-z0-9_.@+-][A-Za-z0-9_.@+/-]{0,255}")
+DRIVER_MODEL = re.compile(r"[a-z0-9][a-z0-9_.-]{0,63}/[A-Za-z0-9][A-Za-z0-9_.-]{0,134}")
+DRIVER_ALIASES = ["auto", "default", "best", "fast", "cheap", "flash", "sol", "master", "captain", "router",
+                  "latest"]
+SECRET_REF = re.compile(r"(env|keychain|file):[A-Za-z0-9_.@/-]{1,128}")
+SECRET_LIKE = re.compile(r"(sk-|sk_|ghp_|gho_|ghs_|ghu_|github_pat_|xox[abpr]-|AKIA|AIza|glpat-|hf_|eyJ)"
+                         r"|[A-Za-z0-9+_-]{40,}")
 CARD_FIELDS = ["schema", "card_id", "kind", "asked_by", "action", "argument_digest", "rule", "scope", "asked_at_ms",
                "lapses_at_ms", "subject"]
 CARD_KINDS = ["gate-hold", "blu4-answer", "waiver", "promotion"]
@@ -398,10 +425,15 @@ BLU4_FIELDS = {
            "produced", "nonce", "shown_at_ms", "at_ms", "lapses_at_ms"],
     TSTART: ["schema", "signer", "signer_key_fingerprint", "chain_id", "catalog_digest", "target", "action",
              "scope_receipt_digest", "engagement_id", "nonce", "shown_at_ms", "at_ms"],
+    MISSION: ["schema", "signer", "signer_key_fingerprint", "mission_id", "where", "what", "who", "limits",
+              "data_leaves_machine", "scope_receipt_digest", "brief", "nonce", "at_ms"],
+    STEER: ["schema", "signer", "signer_key_fingerprint", "mission_id", "mission_digest", "node_id", "action", "with",
+            "speed", "nonce", "at_ms"],
 }
 BLU4_ROLE = {OBS: "sensor", HOLD: "receiver", WOULD: "receiver", CAP: "owner", ACT: "receiver", REC: "receiver",
              ANS: "operator", GANS: "operator", POLICY: "owner", PROMO: "owner", DEMO: "receiver",
-             LSTOP: "receiver", LRES: "receiver", APPR: "operator", TSTART: "operator"}
+             LSTOP: "receiver", LRES: "receiver", APPR: "operator", TSTART: "operator",
+             MISSION: "operator", STEER: "operator"}
 BLU4_PARENTS = {OBS: [OBS], HOLD: [OBS], WOULD: [OBS], CAP: [CAP], ACT: [HOLD, REC], REC: [ACT],
                 ANS: [HOLD, WOULD], POLICY: [POLICY], PROMO: [PROMO, DEMO], DEMO: [PROMO], LSTOP: [LSTOP, LRES],
                 LRES: [LSTOP]}
@@ -729,6 +761,9 @@ def _is_nonce(v):
 
 
 def _check_console_statement(s, bad):
+    if s["schema"] in (MISSION, STEER):
+        _check_mission_statement(s, bad)
+        return
     if s["schema"] == APPR:
         if not _is_console_id(s["card_id"]):
             bad("card_id")
@@ -820,6 +855,8 @@ def check_console_links(r, cards, used):
     s = r["statement"]
     if s["nonce"] in used["nonces"]:
         refuse("nonce already used in this run (replay)")
+    if s["schema"] in (MISSION, STEER):
+        check_mission_links(r, used)
     if s["schema"] == APPR:
         if s["card_id"] in used["cards"]:
             refuse("card already answered in this run")
@@ -840,8 +877,279 @@ def check_console_links(r, cards, used):
     used["nonces"].add(s["nonce"])
 
 
-def console_note(r, cards):
+# ---------- R4D missions (Lane 164) ----------
+# docs/research/r4d-mission-v1.md. The brief is rebuilt here from the mission's own members, exactly as the
+# signer builds it, so what the operator read is what was signed.
+
+def _mission_text(v, limit):
+    """Contract v1 text a person reads: printable ASCII, no double quote, no backslash, not only spaces."""
+    return (isinstance(v, str) and 0 < len(v) <= limit and v.replace(" ", "") != ""
+            and all(0x20 <= ord(c) <= 0x7E for c in v) and '"' not in v and "\\" not in v)
+
+
+def _mission_safe(v):
+    return isinstance(v, str) and MISSION_SAFE.fullmatch(v) is not None
+
+
+def _cents(v):
+    """Exact USD text as integer cents, or None."""
+    if not isinstance(v, str) or MISSION_USD.fullmatch(v) is None:
+        return None
+    whole, frac = v.split(".")
+    return int(whole) * 100 + int(frac)
+
+
+def _sorted_distinct(v, test, limit):
+    return (isinstance(v, list) and len(v) <= limit and all(test(x) for x in v)
+            and all(i == 0 or v[i - 1] < x for i, x in enumerate(v)))
+
+
+def _some(items):
+    more = len(items) - 6
+    return ", ".join(items[:6]) + (" and " + str(more) + " more" if more > 0 else "")
+
+
+def mission_brief(s):
+    where, what, limits = s["where"], s["what"], s["limits"]
+    mode, ids = what["mode"], what["chain_ids"]
+    if mode == "full":
+        chains = ("every preregistered range chain that is not held out" if where["kind"] == "target"
+                  else "every chain in the library")
+    elif mode == "category":
+        chains = "every chain in " + ("category " if len(ids) == 1 else "categories ") + _some(ids)
+    else:
+        chains = (str(len(ids)) + " " + mode + (" chain" if len(ids) == 1 else " chains") + " (" + _some(ids)
+                  + ")")
+    groups = []
+    for role in MISSION_ROLES:
+        ds = s["who"]["roles"][role]
+        for g in groups:
+            if g[0] == ds:
+                g[1].append(role)
+                break
+        else:
+            groups.append((ds, [role]))
+
+    def chain(ds):
+        return ds[0] if len(ds) == 1 else ds[0] + " falling back to " + " then ".join(ds[1:])
+
+    if len(groups) == 1:
+        drivers = "driver " + chain(groups[0][0]) + " for all seven roles"
+    else:
+        drivers = "drivers " + ", ".join(chain(ds) + " for " + " and ".join(rs) for ds, rs in groups)
+    if where["kind"] == "repo":
+        place = ("analyzes a local clone of " + where["repo"] + " at commit " + where["commit"] + ", "
+                 + ("the whole tree" if not where["paths"] else "paths " + _some(where["paths"])))
+        leaves = ("code may leave this machine for its off-machine drivers" if s["data_leaves_machine"]
+                  else "no code leaves this machine")
+    else:
+        place = "runs against owned guest " + where["target"]
+        leaves = ("run data may leave this machine for its off-machine drivers" if s["data_leaves_machine"]
+                  else "no run data leaves this machine")
+    goal = " toward the goal: " + what["goal"] if what["goal"] else ""
+    stops = {"step": "it stops after every step for you to steer",
+             "to_finding": "it runs until its first hypothesis, or until only the wrap-up reserve is left",
+             "to_budget": "it runs until only the wrap-up reserve is left"}[limits["speed"]]
+    caps = ("capped at $" + limits["usd_per_role"] + " per role and $" + limits["usd_total"] + " in all with $"
+            + limits["wrap_up_reserve_usd"] + " kept to wrap up, fan-out " + str(limits["fanout_width"])
+            + ", depth " + str(limits["max_depth"]))
+    return ("Mission " + s["mission_id"] + " " + place + ", with " + chains + goal + "; " + drivers + "; " + caps
+            + "; " + stops + "; " + leaves + ".")
+
+
+def _check_mission_statement(s, bad):
+    if s["schema"] == STEER:
+        if not _mission_safe(s["mission_id"]):
+            bad("mission_id")
+        if not is_digest(s["mission_digest"]):
+            bad("mission_digest")
+        if not _mission_safe(s["node_id"]):
+            bad("node_id")
+        if not isinstance(s["action"], str) or s["action"] not in STEER_ACTIONS:
+            bad("action")
+        w = s["with"]
+        if (not _same_members(w, ["chain_id", "driver_id"])
+                or (w["chain_id"] is not None and not _is_console_id(w["chain_id"]))
+                or (w["driver_id"] is not None and not _mission_safe(w["driver_id"]))
+                or (s["action"] == "branch") != (w["chain_id"] is not None)
+                or (w["driver_id"] is not None and s["action"] not in ("advance", "branch"))):
+            bad("with")
+        if s["speed"] is not None and (not isinstance(s["speed"], str) or s["speed"] not in MISSION_SPEEDS):
+            bad("speed")
+        if not _is_nonce(s["nonce"]):
+            bad("nonce")
+        if not _is_time(s["at_ms"]):
+            bad("at_ms")
+        return
+    if not _mission_safe(s["mission_id"]):
+        bad("mission_id")
+    where = s["where"]
+    if not is_object(where) or where.get("kind") not in ("repo", "target"):
+        bad("where")
+    if where["kind"] == "repo":
+        if (not _same_members(where, ["kind", "repo", "commit", "paths"])
+                or not isinstance(where["repo"], str) or MISSION_REPO.fullmatch(where["repo"]) is None
+                or not isinstance(where["commit"], str) or MISSION_SHA.fullmatch(where["commit"]) is None
+                or not _sorted_distinct(where["paths"], lambda p: isinstance(p, str)
+                                        and MISSION_PATH.fullmatch(p) is not None and ".." not in p.split("/"), 64)):
+            bad("where")
+    elif not _same_members(where, ["kind", "target"]) or not _mission_safe(where["target"]):
+        bad("where")
+    what = s["what"]
+    if (not _same_members(what, ["mode", "chain_ids", "goal"]) or not isinstance(what["mode"], str)
+            or what["mode"] not in MISSION_MODES or not _sorted_distinct(what["chain_ids"], _is_console_id, 512)
+            or (what["mode"] == "full") != (len(what["chain_ids"]) == 0)
+            or (what["goal"] is not None and not _mission_text(what["goal"], 200))):
+        bad("what")
+    who = s["who"]
+    if not _same_members(who, ["roles"]) or not _same_members(who["roles"], MISSION_ROLES):
+        bad("who")
+    for role in MISSION_ROLES:
+        ds = who["roles"][role]
+        if (not isinstance(ds, list) or not 1 <= len(ds) <= 5 or not all(_mission_safe(d) for d in ds)
+                or len(set(ds)) != len(ds)):
+            bad("who")
+    limits = s["limits"]
+    if not _same_members(limits, ["usd_per_role", "usd_total", "wrap_up_reserve_usd", "fanout_width", "max_depth",
+                                  "speed"]):
+        bad("limits")
+    per_role, total, reserve = (_cents(limits[m]) for m in ("usd_per_role", "usd_total", "wrap_up_reserve_usd"))
+    if (per_role is None or total is None or reserve is None or per_role == 0 or total == 0
+            or total < 7 * per_role + reserve
+            or type(limits["fanout_width"]) is not int or not 1 <= limits["fanout_width"] <= 32
+            or type(limits["max_depth"]) is not int or not 1 <= limits["max_depth"] <= 32
+            or not isinstance(limits["speed"], str) or limits["speed"] not in MISSION_SPEEDS):
+        bad("limits")
+    if not isinstance(s["data_leaves_machine"], bool):
+        bad("data_leaves_machine")
+    if not is_digest(s["scope_receipt_digest"]):
+        bad("scope_receipt_digest")
+    if not _mission_text(s["brief"], 2048):
+        bad("brief")
+    if not _is_nonce(s["nonce"]):
+        bad("nonce")
+    if not _is_time(s["at_ms"]):
+        bad("at_ms")
+    if s["brief"] != mission_brief(s):
+        refuse("the brief is not the sentence this mission makes")
+
+
+def _mission_unsigned(data):
+    """A driver or coverage record in these bytes, or None (they are then checked as an envelope)."""
+    if len(data) > BLU4_LIMIT:
+        return None
+    try:
+        value = parse_strict(decode_utf8(data))
+    except Refusal:
+        return None
+    if not is_object(value) or value.get("schema") not in (DRIVER, MCOV) or "statement" in value:
+        return None
+    return value
+
+
+def check_driver(d):
+    """Shape of an unsigned predator.driver/v1. Returns its digest."""
+    if not _same_members(d, DRIVER_FIELDS):
+        refuse("not a " + DRIVER + " (unexpected or missing members)")
+    if not _mission_safe(d["driver_id"]):
+        refuse("invalid driver driver_id")
+    if not isinstance(d["kind"], str) or d["kind"] not in DRIVER_KINDS:
+        refuse("invalid driver kind")
+    m = d["model_id"]
+    if (not isinstance(m, str) or DRIVER_MODEL.fullmatch(m) is None or m.split("/")[0] == "openrouter"
+            or m.split("/", 1)[1].lower() in DRIVER_ALIASES):
+        refuse("invalid driver model_id (one exact provider/model id, not a router or alias)")
+    if not _mission_safe(d["endpoint_class"]):
+        refuse("invalid driver endpoint_class")
+    off = d["sends_data_off_machine"]
+    if (not isinstance(off, bool) or (d["kind"] == "api" and not off) or (d["kind"] == "offline" and off)):
+        refuse("invalid driver sends_data_off_machine")
+    ref = d["secret_ref"]
+    if ref is not None and (not isinstance(ref, str) or SECRET_REF.fullmatch(ref) is None
+                            or d["kind"] == "offline"):
+        refuse("invalid driver secret_ref")
+    if ref is not None and SECRET_LIKE.search(ref.split(":", 1)[1]) is not None:
+        refuse("driver secret_ref looks like a key itself")
+    return "sha256:" + sha256hex(canonical_json(d).encode("ascii"))
+
+
+def check_mission_coverage(c, missions):
+    """Shape of an unsigned predator.mission-coverage/v1, and its tie to a mission given earlier in the run."""
+    if not _same_members(c, MCOV_FIELDS):
+        refuse("not a " + MCOV + " (unexpected or missing members)")
+    if not _mission_safe(c["mission_id"]) or not is_digest(c["mission_digest"]):
+        refuse("invalid coverage mission")
+    rows = c["chains"]
+    if not isinstance(rows, list) or not rows:
+        refuse("invalid coverage chains")
+    counts = {}
+    for i, row in enumerate(rows):
+        if (not _same_members(row, ["chain_id", "state", "reason", "records"]) or not _is_console_id(row["chain_id"])
+                or not isinstance(row["state"], str) or row["state"] not in MCOV_STATES
+                or not _sorted_distinct(row["records"], is_digest, 64)
+                or (i > 0 and not rows[i - 1]["chain_id"] < row["chain_id"])):
+            refuse("invalid coverage row")
+        if (row["state"] == "not_applicable") != (row["reason"] is not None) or (
+                row["reason"] is not None and not _mission_text(row["reason"], 256)):
+            refuse("invalid coverage reason (only not_applicable carries one)")
+        if row["state"] == "verified" and not row["records"]:
+            refuse("coverage says verified with no record: verified needs the native check's receipt")
+        if row["state"] == "not_tried" and row["records"]:
+            refuse("coverage says not_tried but cites records")
+        counts[row["state"]] = counts.get(row["state"], 0) + 1
+    m = missions.get(c["mission_digest"])
+    note = " | mission not given"
+    if m is not None:
+        if m["mission_id"] != c["mission_id"]:
+            refuse("coverage mission_id is not its mission's")
+        if m["what"]["mode"] in ("picked", "suggested") and [r["chain_id"] for r in rows] != m["what"]["chain_ids"]:
+            refuse("coverage rows are not its mission's chains")
+        note = ""
+    summary = ", ".join(str(counts[k]) + " " + k for k in MCOV_STATES if k in counts)
+    return summary + note
+
+
+def check_mission_links(r, used):
+    """A mission's drivers, and a steer's mission, when they are given earlier in the run."""
     s = r["statement"]
+    if s["schema"] == MISSION:
+        named = sorted({d for ds in s["who"]["roles"].values() for d in ds})
+        given = used["drivers"]
+        for d in named:
+            if d in given and given[d]["sends_data_off_machine"] and not s["data_leaves_machine"]:
+                refuse("driver " + d + " sends data off the machine and the mission says none leaves")
+        used["missions"][r["digest"]] = s
+        return
+    m = used["missions"].get(s["mission_digest"])
+    if m is None:
+        return
+    if m["mission_id"] != s["mission_id"]:
+        refuse("steer mission_id is not its mission's")
+    w = s["with"]
+    if (w["chain_id"] is not None and m["what"]["mode"] in ("picked", "suggested")
+            and w["chain_id"] not in m["what"]["chain_ids"]):
+        refuse("steer opens a chain outside its mission")
+    if w["driver_id"] is not None and not any(w["driver_id"] in ds for ds in m["who"]["roles"].values()):
+        refuse("steer names a driver its mission does not")
+
+
+def mission_note(r, used):
+    s = r["statement"]
+    if s["schema"] == MISSION:
+        w = s["where"]
+        place = w["repo"] + "@" + w["commit"][:12] if w["kind"] == "repo" else "guest " + w["target"]
+        named = sorted({d for ds in s["who"]["roles"].values() for d in ds})
+        missing = [d for d in named if d not in used["drivers"]]
+        return (" | mission " + s["mission_id"] + " " + place + " " + s["what"]["mode"]
+                + (" | drivers not given: " + ", ".join(missing) if missing else " | drivers given"))
+    return (" | steer " + s["action"] + " " + s["node_id"] + " of " + s["mission_id"]
+            + ("" if s["mission_digest"] in used["missions"] else " | mission not given"))
+
+
+def console_note(r, cards, used=None):
+    s = r["statement"]
+    if s["schema"] in (MISSION, STEER):
+        return mission_note(r, used)
     if s["schema"] == APPR:
         return (" | " + s["answer"] + " card " + s["card_id"]
                 + ("" if s["card_id"] in cards else " | card not given"))
@@ -1106,7 +1414,7 @@ def _blu4_run(opts, cwd):
     seen = {}
     order = []
     cards = {}
-    used = {"nonces": set(), "cards": set()}
+    used = {"nonces": set(), "cards": set(), "drivers": {}, "missions": {}}
     for name in opts["positional"]:
         try:
             try:
@@ -1122,6 +1430,21 @@ def _blu4_run(opts, cwd):
                 cards[card["card_id"]] = {"card": card, "digest": digest}
                 out.append(name + " CARD | " + CARD + " | " + card["kind"] + " " + card["card_id"] + " | " + digest)
                 continue
+            extra = _mission_unsigned(data)
+            if extra is not None and extra["schema"] == DRIVER:
+                digest = check_driver(extra)
+                if extra["driver_id"] in used["drivers"]:
+                    refuse("driver appears twice in this run")
+                used["drivers"][extra["driver_id"]] = extra
+                out.append(name + " DRIVER | " + DRIVER + " | " + extra["kind"] + " " + extra["driver_id"] + " "
+                           + extra["model_id"] + (" | sends data off the machine" if extra["sends_data_off_machine"]
+                                                  else "") + " | " + digest)
+                continue
+            if extra is not None:
+                summary = check_mission_coverage(extra, used["missions"])
+                out.append(name + " COVERAGE | " + MCOV + " | " + extra["mission_id"] + " | " + summary + " | sha256:"
+                           + sha256hex(canonical_json(extra).encode("ascii")))
+                continue
             r = verify_blu4_bytes(data, trust)
             check_blu4_links(r, seen)
             if r["schema"] in CONSOLE:
@@ -1131,7 +1454,7 @@ def _blu4_run(opts, cwd):
             order.append(r)
             note = (" | sensor stopped cleanly" if r["schema"] == OBS
                     and r["statement"]["rule_id"] == SENSOR_STOP_RULE
-                    else console_note(r, cards) if r["schema"] in CONSOLE else "")
+                    else console_note(r, cards, used) if r["schema"] in CONSOLE else "")
             out.append(name + " PASS | " + r["schema"] + " | " + r["profile"] + " | " + r["role"] + " "
                        + r["signer"] + " | " + r["digest"] + note)
         except Refusal as error:
@@ -2740,9 +3063,259 @@ def cmd_fixtures():
     return (0 if ok else 1), out
 
 
+# ---------- mission report packs (Lane 174) ----------
+# docs/research/mission-pack-v1.md. A folder: manifest.json (predator.mission-pack/v1, signed by an operator
+# under BLU4 contract v1 byte rules) and exactly the files it lists.
+
+PACK = "predator.mission-pack/v1"
+PACK_FIELDS = ["schema", "signer", "signer_key_fingerprint", "mission_id", "mission_digest", "task_id", "files"]
+PACK_FILES = ["approvals.json", "cost.json", "coverage.json", "drivers.json", "findings.json", "mission.json",
+              "receipts.json", "scope.json", "summary.html", "trust.json"]
+PACK_ITEMS = {"coverage.json": ("chains", "chains"), "findings.json": ("findings", "findings"),
+              "receipts.json": ("receipts", "receipts"), "approvals.json": ("approvals", "approvals"),
+              "drivers.json": ("drivers", "drivers")}
+PACK_MISSION = "predator.mission/v1"
+PACK_SCHEMAS = {"coverage.json": "predator.mission-coverage/v1", "findings.json": "predator.mission-pack.findings/v1",
+                "receipts.json": "predator.mission-pack.receipts/v1", "approvals.json": "predator.mission-pack.approvals/v1",
+                "drivers.json": "predator.mission-pack.drivers/v1", "cost.json": "predator.mission-pack.cost/v1",
+                "scope.json": "predator.mission-pack.scope/v1"}
+PACK_OUTCOMES = ["not_tried", "tried_nothing", "hypothesis", "verified", "not_applicable"]
+PACK_PROOF = ["verified", "supported", "claimed"]
+PACK_EVIDENCE = ["matched", "missing", "mismatch"]
+PACK_FILE_LIMIT = 4194304
+PACK_PASS = ("Verdict PASS (mission pack: the operator's signature, every file's digest, the mission record, "
+             "each finding's proof and each approval verify)")
+
+
+def pack_proof(evidence, receipt):
+    """Lane 172's rule, as the pack states it: never rounded up."""
+    if evidence == "matched" and receipt:
+        return "verified"
+    return "supported" if evidence == "matched" else "claimed"
+
+
+def _pack_bytes(base, name):
+    path = os.path.join(base, name)
+    if os.path.islink(path) or not os.path.isfile(path):
+        refuse(name + " is listed in the signed manifest but missing from the folder")
+    data = read_bytes(path, name)
+    if len(data) > PACK_FILE_LIMIT:
+        refuse(name + " is larger than 4194304 bytes")
+    return data
+
+
+def _pack_json(data, name):
+    try:
+        return parse_strict(decode_utf8(data))
+    except Refusal as error:
+        refuse(name + ": " + str(error))
+
+
+def _pack_operator_envelope(data, trust, schema, name):
+    env = _pack_json(data, name)
+    if (not _same_members(env, ["signatures", "statement"]) or not is_object(env["statement"])
+            or not is_object(env["signatures"])):
+        refuse(name + " is not a signed envelope")
+    if data != canonical_json(env).encode("ascii"):
+        refuse(name + " is not canonical JSON")
+    s = env["statement"]
+    if s.get("schema") != schema:
+        refuse(name + " is not a " + schema)
+    if not _same_members(env["signatures"], [ED]):
+        refuse(name + ": signatures must be exactly Ed25519")
+    try:
+        key = _trusted(trust, s.get("signer"), "operator", s.get("signer_key_fingerprint"))
+    except Refusal as error:
+        refuse(name + ": " + str(error))
+    try:
+        _ed_check(key, (schema + "\x00").encode("ascii") + canonical_json(s).encode("ascii"), env["signatures"][ED])
+    except Refusal:
+        refuse(name + ": the operator's signature does not verify")
+    return s, key
+
+
+def _pack_changed(name, data, signed):
+    reason = name + " differs from the signed manifest: it was changed after the operator signed the pack"
+    try:
+        doc = parse_strict(decode_utf8(data))
+    except Refusal:
+        return reason
+    if name in PACK_ITEMS and is_object(doc) and isinstance(doc.get(PACK_ITEMS[name][0]), list):
+        n = len(doc[PACK_ITEMS[name][0]])
+        if signed is not None and n != signed:
+            word = "removed" if n < signed else "added"
+            reason += " (it holds %d %s, the operator signed %d: one was %s)" % (n, PACK_ITEMS[name][1], signed, word)
+    return reason
+
+
+def _pack_check_coverage(cov, mission, signed_mission):
+    if not is_object(cov) or cov.get("schema") != PACK_SCHEMAS["coverage.json"]:
+        refuse("coverage.json is not a predator.mission-coverage/v1")
+    if cov.get("mission_id") != signed_mission:
+        refuse("coverage.json is the coverage of mission " + quote(cov.get("mission_id")) + ", not "
+               + quote(signed_mission))
+    selected = (mission.get("what") or {}).get("chain_ids") if is_object(mission.get("what")) else None
+    seen = set()
+    for c in cov["chains"] if isinstance(cov.get("chains"), list) else refuse("coverage.json has no chains list"):
+        if not is_object(c) or not _is_id(c.get("chain_id")) or c["chain_id"] in seen:
+            refuse("coverage.json has a cell with no chain id or a repeated one")
+        seen.add(c["chain_id"])
+        if c.get("outcome") not in PACK_OUTCOMES:
+            refuse("coverage.json: chain " + c["chain_id"] + " has an unknown outcome")
+        if c["outcome"] == "not_applicable" and not is_nonempty(c.get("reason")):
+            refuse("coverage.json: chain " + c["chain_id"] + " does not apply but gives no reason")
+        if isinstance(selected, list) and selected and c["chain_id"] not in selected:
+            refuse("coverage.json: chain " + c["chain_id"] + " was not selected by the signed mission")
+    return cov["chains"]
+
+
+def _pack_check_findings(fin, rec_doc, cells):
+    if not is_object(fin) or fin.get("schema") != PACK_SCHEMAS["findings.json"] or not isinstance(fin.get("findings"), list):
+        refuse("findings.json is not a predator.mission-pack.findings/v1")
+    if not is_object(rec_doc) or rec_doc.get("schema") != PACK_SCHEMAS["receipts.json"] or not isinstance(rec_doc.get("receipts"), list):
+        refuse("receipts.json is not a predator.mission-pack.receipts/v1")
+    by_id = {}
+    for f in fin["findings"]:
+        if not is_object(f) or not _is_id(f.get("finding_id")) or f["finding_id"] in by_id or not is_digest(f.get("finding_digest")):
+            refuse("findings.json has a finding with no id, a repeated id or no digest")
+        if f.get("evidence") not in PACK_EVIDENCE or f.get("proof") not in PACK_PROOF or not isinstance(f.get("receipt"), bool):
+            refuse("findings.json: finding " + f["finding_id"] + " has no evidence state, receipt flag or proof word")
+        by_id[f["finding_id"]] = f
+    key = None
+    if rec_doc["receipts"]:
+        if not isinstance(rec_doc.get("range_key_pem"), str):
+            refuse("receipts.json carries receipts but no range key")
+        key = key_from_pem(rec_doc["range_key_pem"])
+        key["name"] = "range key in receipts.json"
+    good = set()
+    for item in rec_doc["receipts"]:
+        if not _same_members(item, ["finding_id", "envelope"]) or item["finding_id"] not in by_id:
+            refuse("receipts.json has a receipt for a finding this pack does not list")
+        fid = item["finding_id"]
+        r = verify_receipt_bytes(canonical_json(item["envelope"]).encode("ascii"), {"keys": [key]})
+        if not r["ok"]:
+            refuse("the receipt for finding " + fid + " does not verify: " + r["reason"])
+        s = r["statement"]
+        if (s.get("chain_id") != "r4d-finding/" + fid or s.get("seq") != 0 or s.get("prev") is not None
+                or s.get("payload_digest") != by_id[fid]["finding_digest"]):
+            refuse("the receipt for finding " + fid + " signs a different finding")
+        good.add(fid)
+    counts = {p: 0 for p in PACK_PROOF}
+    for fid, f in sorted(by_id.items()):
+        has = fid in good
+        if f["receipt"] != has:
+            refuse("finding " + fid + (" says it has a signed receipt, but none in this pack verifies for it" if f["receipt"]
+                                       else " has a verified receipt the finding does not mention"))
+        want = pack_proof(f["evidence"], has)
+        if f["proof"] != want:
+            refuse("finding " + fid + " is marked " + f["proof"] + " but its receipt and evidence make it " + want
+                   + "; proof is never rounded up")
+        counts[f["proof"]] += 1
+    for c in cells:
+        if c["outcome"] == "verified" and c.get("unverified_reason") is None and not any(
+                f["proof"] == "verified" and f.get("chain_id") == c["chain_id"] for f in by_id.values()):
+            refuse("coverage.json says chain " + c["chain_id"] + " is verified, but no verified finding in this pack proves it")
+    return counts, key
+
+
+def _pack_check_approvals(doc, trust):
+    if not is_object(doc) or doc.get("schema") != PACK_SCHEMAS["approvals.json"] or not isinstance(doc.get("approvals"), list):
+        refuse("approvals.json is not a predator.mission-pack.approvals/v1")
+    seen = set()
+    for a in doc["approvals"]:
+        if not is_object(a) or not is_object(a.get("envelope")):
+            refuse("approvals.json has an approval with no signed record")
+        try:
+            r = verify_blu4_bytes(canonical_json(a["envelope"]).encode("ascii"), trust)
+        except Refusal as error:
+            refuse("an approval in approvals.json does not verify: " + str(error))
+        s = r["statement"]
+        if s["schema"] != APPR:
+            refuse("approvals.json holds a record that is not an operator approval")
+        if r["digest"] in seen:
+            refuse("approvals.json lists the same approval twice")
+        seen.add(r["digest"])
+        if (a.get("record_digest") != r["digest"] or a.get("card_id") != s["card_id"] or a.get("answer") != s["answer"]
+                or a.get("signer") != s["signer"] or a.get("at_ms") != s["at_ms"] or a.get("kind") != s["kind"]
+                or a.get("card_digest") != s["card_digest"]):
+            refuse("approvals.json says something about approval " + s["card_id"] + " that its signed record does not")
+    rules = doc.get("standing_rules") if isinstance(doc.get("standing_rules"), list) else []
+    return len(doc["approvals"]), len(rules)
+
+
+def cmd_mission_pack(opts, cwd):
+    base = os.path.join(cwd, opts["positional"][0])
+    if not os.path.isdir(base):
+        refuse("not a folder: " + opts["positional"][0])
+    names = sorted(os.listdir(base))
+    if "manifest.json" not in names:
+        refuse("no manifest.json: this folder is not a mission pack")
+    if opts["trust"] is not None:
+        trust = load_blu4_trust(opts["trust"], cwd)
+        basis = "operator keys in your " + opts["trust"]
+    else:
+        trust = load_blu4_trust(os.path.join(base, "trust.json"), cwd)
+        basis = "operator keys in the pack's own trust.json (pass --trust to rest the check on a key you hold)"
+    manifest = _pack_bytes(base, "manifest.json")
+    if len(manifest) > BLU4_LIMIT:
+        refuse("manifest.json exceeds 32768 bytes")
+    m, key = _pack_operator_envelope(manifest, trust, PACK, "manifest.json")
+    if not _same_members(m, PACK_FIELDS) or not _is_id(m["mission_id"]) or not is_digest(m["mission_digest"]) \
+            or not (m["task_id"] is None or _is_id(m["task_id"])) or not isinstance(m["files"], list):
+        refuse("manifest.json has unexpected or missing members")
+    listed = {}
+    for f in m["files"]:
+        if (not _same_members(f, ["path", "digest", "items"]) or not isinstance(f["path"], str)
+                or not is_digest(f["digest"]) or not (f["items"] is None or _is_time(f["items"]))):
+            refuse("manifest.json lists a file it does not describe")
+        listed[f["path"]] = f
+    if sorted(listed) != PACK_FILES or [f["path"] for f in m["files"]] != PACK_FILES:
+        refuse("manifest.json does not list exactly the files of a mission pack v1")
+    for name in names:
+        if name != "manifest.json" and name not in listed:
+            refuse(name + " is in the folder but not in the signed manifest")
+    data = {}
+    for name in PACK_FILES:
+        data[name] = _pack_bytes(base, name)
+        if "sha256:" + sha256hex(data[name]) != listed[name]["digest"]:
+            refuse(_pack_changed(name, data[name], listed[name]["items"]))
+    if "sha256:" + sha256hex(data["mission.json"]) != m["mission_digest"]:
+        refuse("the manifest names a different mission record")
+    mission, _k = _pack_operator_envelope(data["mission.json"], trust, PACK_MISSION, "mission.json")
+    if mission.get("mission_id") != m["mission_id"]:
+        refuse("mission.json is mission " + quote(mission.get("mission_id")) + ", the manifest says " + quote(m["mission_id"]))
+    docs = {}
+    for name, schema in PACK_SCHEMAS.items():
+        docs[name] = _pack_json(data[name], name)
+        if not is_object(docs[name]) or docs[name].get("schema") != schema:
+            refuse(name + " is not a " + schema)
+    cells = _pack_check_coverage(docs["coverage.json"], mission, m["mission_id"])
+    counts, range_key = _pack_check_findings(docs["findings.json"], docs["receipts.json"], cells)
+    n_approvals, n_rules = _pack_check_approvals(docs["approvals.json"], trust)
+    where = mission.get("where") if is_object(mission.get("where")) else {}
+    against = (str(where.get("repo")) + " at " + str(where.get("commit"))) if where.get("kind") == "repo" \
+        else "owned guest " + str(where.get("target"))
+    by_outcome = {o: sum(1 for c in cells if c["outcome"] == o) for o in PACK_OUTCOMES}
+    out = [
+        "Mission " + m["mission_id"] + " | " + against,
+        "Signed by operator " + m["signer"] + " key " + key["fingerprint"],
+        "Files %d of %d match the signed manifest" % (len(PACK_FILES), len(PACK_FILES)),
+        "Coverage %d chains | " % len(cells) + ", ".join("%s %d" % (o, by_outcome[o]) for o in PACK_OUTCOMES),
+        "Findings %d | verified %d, supported %d, claimed %d" % (sum(counts.values()), counts["verified"],
+                                                                 counts["supported"], counts["claimed"]),
+        "Approvals %d signed answers verify | standing rules used %d" % (n_approvals, n_rules),
+    ]
+    if range_key is not None:
+        out.append("Receipts checked under the range key in receipts.json " + range_key["fingerprint"])
+    out.append("Trust " + basis)
+    out.append(PACK_PASS)
+    return 0, out
+
+
 # ---------- argument parsing ----------
 
-COMMANDS = ["receipt", "chain", "repo", "fixtures", "blu4", "blu4-why", "blu4-incident", "catalog", "delivery"]
+COMMANDS = ["receipt", "chain", "repo", "fixtures", "blu4", "blu4-why", "blu4-incident", "catalog", "delivery",
+            "mission-pack"]
 
 
 def usage_error(message):
@@ -2834,8 +3407,10 @@ def run(argv, cwd=None):
             return usage_error("delivery needs one package, at most an arrival receipt and a retest record, --trust and --trusted-key")
     if c in ("receipt", "chain") and not has_trust:
         return usage_error(c + " needs --trusted-key or --trusted")
-    if opts["trust"] is not None and c not in ("blu4", "blu4-why", "blu4-incident", "catalog", "delivery"):
-        return usage_error("--trust applies to blu4, blu4-why, blu4-incident, catalog and delivery only")
+    if opts["trust"] is not None and c not in ("blu4", "blu4-why", "blu4-incident", "catalog", "delivery", "mission-pack"):
+        return usage_error("--trust applies to blu4, blu4-why, blu4-incident, catalog, delivery and mission-pack only")
+    if c == "mission-pack" and (has_trust or opts["legacy"] or opts["staged"] or len(opts["positional"]) != 1):
+        return usage_error("mission-pack takes exactly one folder and at most --trust")
     if opts["at"] is not None and c not in ("catalog", "delivery"):
         return usage_error("--at applies to catalog and delivery only")
     if opts["min_generation"] is not None and c != "catalog":
@@ -2869,6 +3444,8 @@ def run(argv, cwd=None):
             code, out = cmd_catalog(opts, cwd, int(time.time() * 1000))
         elif c == "delivery":
             code, out = cmd_delivery(opts, cwd, int(time.time() * 1000))
+        elif c == "mission-pack":
+            code, out = cmd_mission_pack(opts, cwd)
         else:
             code, out = cmd_fixtures()
     except Refusal as error:

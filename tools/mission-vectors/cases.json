@@ -1,0 +1,178 @@
+{
+ "schema": "predator.mission-vectors/v1",
+ "trust": "trust.json",
+ "cases": [
+  {
+   "name": "mission-with-its-drivers",
+   "files": [
+    "drivers/scripted-1.json",
+    "drivers/local-1.json",
+    "missions/repo-picked.json"
+   ],
+   "expect": 0
+  },
+  {
+   "name": "mission-drivers-not-given",
+   "files": [
+    "missions/repo-picked.json"
+   ],
+   "expect": 0
+  },
+  {
+   "name": "mission-with-an-api-driver-that-says-data-leaves",
+   "files": [
+    "drivers/scripted-1.json",
+    "drivers/local-1.json",
+    "drivers/api-1.json",
+    "missions/repo-picked-api.json"
+   ],
+   "expect": 0
+  },
+  {
+   "name": "target-mission",
+   "files": [
+    "missions/target-full.json"
+   ],
+   "expect": 0
+  },
+  {
+   "name": "mission-steers-and-coverage",
+   "files": [
+    "drivers/scripted-1.json",
+    "drivers/local-1.json",
+    "missions/repo-picked.json",
+    "steers/branch-A04.json",
+    "steers/advance-local.json",
+    "coverage/repo-picked.json"
+   ],
+   "expect": 0
+  },
+  {
+   "name": "steer-mission-not-given",
+   "files": [
+    "steers/branch-A04.json"
+   ],
+   "expect": 0
+  },
+  {
+   "name": "mission-altered",
+   "files": [
+    "missions/repo-picked-altered.json"
+   ],
+   "expect": 1,
+   "why": "the scope receipt digest changed after signing"
+  },
+  {
+   "name": "mission-short-commit",
+   "files": [
+    "missions/repo-picked-short-commit.json"
+   ],
+   "expect": 1,
+   "why": "a commit that is not a full sha"
+  },
+  {
+   "name": "mission-wrong-brief",
+   "files": [
+    "missions/repo-picked-wrong-brief.json"
+   ],
+   "expect": 1,
+   "why": "the brief is not the sentence the mission makes"
+  },
+  {
+   "name": "mission-total-short",
+   "files": [
+    "missions/repo-total-short.json"
+   ],
+   "expect": 1,
+   "why": "usd_total does not cover one step and the reserve"
+  },
+  {
+   "name": "mission-off-machine-driver-says-none-leaves",
+   "files": [
+    "drivers/scripted-1.json",
+    "drivers/local-1.json",
+    "drivers/api-1.json",
+    "missions/repo-picked-api-says-none-leaves.json"
+   ],
+   "expect": 1,
+   "why": "a driver in the run sends data off the machine and the mission says none leaves"
+  },
+  {
+   "name": "mission-by-an-unenrolled-key",
+   "files": [
+    "missions/repo-picked-stranger.json"
+   ],
+   "expect": 1,
+   "why": "a signer not in the trust file"
+  },
+  {
+   "name": "mission-by-the-receiver",
+   "files": [
+    "missions/repo-picked-by-receiver.json"
+   ],
+   "expect": 1,
+   "why": "a receiver key may not sign a mission"
+  },
+  {
+   "name": "mission-replayed",
+   "files": [
+    "missions/repo-picked.json",
+    "missions/repo-picked.json"
+   ],
+   "expect": 1,
+   "why": "the same signed mission twice"
+  },
+  {
+   "name": "mission-nonce-reused",
+   "files": [
+    "missions/repo-picked.json",
+    "missions/repo-category-reused-nonce.json"
+   ],
+   "expect": 1,
+   "why": "a second mission reusing the first one's nonce"
+  },
+  {
+   "name": "steer-chain-outside-its-mission",
+   "files": [
+    "missions/repo-picked.json",
+    "steers/branch-outside.json"
+   ],
+   "expect": 1,
+   "why": "a branch onto a chain the picked mission does not name"
+  },
+  {
+   "name": "steer-driver-outside-its-mission",
+   "files": [
+    "missions/repo-picked.json",
+    "steers/advance-unknown-driver.json"
+   ],
+   "expect": 1,
+   "why": "a steer names a driver its mission does not"
+  },
+  {
+   "name": "coverage-verified-without-a-record",
+   "files": [
+    "missions/repo-picked.json",
+    "coverage/verified-without-a-record.json"
+   ],
+   "expect": 1,
+   "why": "verified needs the native check's receipt"
+  },
+  {
+   "name": "driver-with-a-key-in-its-ref",
+   "files": [
+    "drivers/api-1-key-in-ref.json"
+   ],
+   "expect": 1,
+   "why": "secret_ref holds what looks like a key"
+  },
+  {
+   "name": "driver-names-a-router",
+   "files": [
+    "drivers/router.json"
+   ],
+   "expect": 1,
+   "why": "a router, not one exact model"
+  }
+ ]
+}

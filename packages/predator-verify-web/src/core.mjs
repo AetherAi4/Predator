@@ -470,7 +470,32 @@ const GROUP_MAX = 256;
 const CARD = 'predator.approval-card/v1';
 const APPR = 'predator.operator-approval/v1';
 const TSTART = 'predator.task-start/v1';
-const CONSOLE = [APPR, TSTART];
+// R4D missions (docs/research/r4d-mission-v1.md, Lane 164). Additive: nothing above changes. A mission and a steer
+// are operator-signed with the same byte rules; a driver and a coverage record are unsigned and read like cards.
+const MISSION = 'predator.mission/v1';
+const STEER = 'predator.mission-steer/v1';
+const DRIVER = 'predator.driver/v1';
+const MCOV = 'predator.mission-coverage/v1';
+const MISSION_ROLES = ['SCOUT', 'TRACE', 'FIXER', 'SKEPTIC', 'CLASSICAL_AUDITOR', 'QUANTUM_PLANNER', 'AQRC'];
+const MISSION_MODES = ['full', 'category', 'picked', 'suggested'];
+const MISSION_SPEEDS = ['step', 'to_finding', 'to_budget'];
+const STEER_ACTIONS = ['advance', 'branch', 'hold', 'prune', 'stop'];
+const DRIVER_KINDS = ['api', 'local', 'offline'];
+const MCOV_STATES = ['not_tried', 'tried_nothing', 'hypothesis', 'verified', 'not_applicable'];
+const DRIVER_FIELDS = ['schema', 'driver_id', 'kind', 'model_id', 'endpoint_class', 'sends_data_off_machine',
+  'secret_ref'];
+const MCOV_FIELDS = ['schema', 'mission_id', 'mission_digest', 'chains'];
+const MISSION_SAFE = /^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/;
+const MISSION_REPO = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
+const MISSION_SHA = /^[0-9a-f]{40}$/;
+const MISSION_USD = /^(0|[1-9][0-9]{0,6})\.[0-9]{2}$/;
+const MISSION_PATH = /^[A-Za-z0-9_.@+-][A-Za-z0-9_.@+/-]{0,255}$/;
+const DRIVER_MODEL = /^[a-z0-9][a-z0-9_.-]{0,63}\/[A-Za-z0-9][A-Za-z0-9_.-]{0,134}$/;
+const DRIVER_ALIASES = ['auto', 'default', 'best', 'fast', 'cheap', 'flash', 'sol', 'master', 'captain', 'router',
+  'latest'];
+const SECRET_REF = /^(env|keychain|file):[A-Za-z0-9_.@/-]{1,128}$/;
+const SECRET_LIKE = /(sk-|sk_|ghp_|gho_|ghs_|ghu_|github_pat_|xox[abpr]-|AKIA|AIza|glpat-|hf_|eyJ)|[A-Za-z0-9+_-]{40,}/;
+const CONSOLE = [APPR, TSTART, MISSION, STEER];
 const CARD_FIELDS = ['schema', 'card_id', 'kind', 'asked_by', 'action', 'argument_digest', 'rule', 'scope', 'asked_at_ms',
   'lapses_at_ms', 'subject'];
 const CARD_KINDS = ['gate-hold', 'blu4-answer', 'waiver', 'promotion'];
@@ -512,11 +537,16 @@ const BLU4_FIELDS = {
     'produced', 'nonce', 'shown_at_ms', 'at_ms', 'lapses_at_ms'],
   [TSTART]: ['schema', 'signer', 'signer_key_fingerprint', 'chain_id', 'catalog_digest', 'target', 'action',
     'scope_receipt_digest', 'engagement_id', 'nonce', 'shown_at_ms', 'at_ms'],
+  [MISSION]: ['schema', 'signer', 'signer_key_fingerprint', 'mission_id', 'where', 'what', 'who', 'limits',
+    'data_leaves_machine', 'scope_receipt_digest', 'brief', 'nonce', 'at_ms'],
+  [STEER]: ['schema', 'signer', 'signer_key_fingerprint', 'mission_id', 'mission_digest', 'node_id', 'action', 'with',
+    'speed', 'nonce', 'at_ms'],
 };
 export const BLU4_SCHEMAS = Object.keys(BLU4_FIELDS);
 const BLU4_ROLE = { [OBS]: 'sensor', [HOLD]: 'receiver', [WOULD]: 'receiver', [CAP]: 'owner',
   [ACT]: 'receiver', [REC]: 'receiver', [ANS]: 'operator', [GANS]: 'operator', [LSTOP]: 'receiver',
-  [LRES]: 'receiver', [APPR]: 'operator', [TSTART]: 'operator' };
+  [LRES]: 'receiver', [APPR]: 'operator', [TSTART]: 'operator',
+  [MISSION]: 'operator', [STEER]: 'operator' };
 const BLU4_PARENTS = { [OBS]: [OBS], [HOLD]: [OBS], [WOULD]: [OBS], [CAP]: [CAP], [ACT]: [HOLD, REC],
   [REC]: [ACT], [ANS]: [HOLD, WOULD], [LSTOP]: [LSTOP, LRES], [LRES]: [LSTOP] };
 const CONTRACT_KINDS = [OBS, HOLD, WOULD, CAP, ACT, REC];
@@ -757,6 +787,10 @@ function isConsoleText(v, limit) {
 const isNonce = v => typeof v === 'string' && NONCE.test(v);
 
 function checkConsoleStatement(s, bad) {
+  if (s.schema === MISSION || s.schema === STEER) {
+    checkMissionStatement(s, bad);
+    return;
+  }
   if (s.schema === APPR) {
     if (!isConsoleId(s.card_id)) bad('card_id');
     if (!isDigest(s.card_digest)) bad('card_digest');
@@ -822,6 +856,7 @@ async function checkApprovalCard(card) {
 function checkConsoleLinks(r, cards, used) {
   const s = r.statement;
   if (used.nonces.has(s.nonce)) refuse('nonce already used in this run (replay)');
+  if (s.schema === MISSION || s.schema === STEER) checkMissionLinks(r, used);
   if (s.schema === APPR) {
     if (used.cards.has(s.card_id)) refuse('card already answered in this run');
     const c = cards.get(s.card_id);
@@ -837,8 +872,248 @@ function checkConsoleLinks(r, cards, used) {
   used.nonces.add(s.nonce);
 }
 
-function consoleNote(r, cards) {
+// ---------- R4D missions (Lane 164) ----------
+// docs/research/r4d-mission-v1.md. The brief is rebuilt here from the mission's own members, exactly as the
+// signer builds it, so what the operator read is what was signed.
+
+// Contract v1 text a person reads: printable ASCII, no double quote, no backslash, not only spaces.
+function missionText(v, limit) {
+  if (typeof v !== 'string' || v.length === 0 || v.length > limit || v.replaceAll(' ', '') === '') return false;
+  for (let i = 0; i < v.length; i++) {
+    const n = v.charCodeAt(i);
+    if (n < 0x20 || n > 0x7e || n === 0x22 || n === 0x5c) return false;
+  }
+  return true;
+}
+const missionSafe = v => typeof v === 'string' && MISSION_SAFE.test(v);
+
+// Exact USD text as integer cents, or null.
+function cents(v) {
+  if (typeof v !== 'string' || !MISSION_USD.test(v)) return null;
+  const [whole, frac] = v.split('.');
+  return Number(whole) * 100 + Number(frac);
+}
+
+const sortedDistinct = (v, test, limit) => Array.isArray(v) && v.length <= limit && v.every(test) &&
+  v.every((x, i) => i === 0 || v[i - 1] < x);
+
+function some(items) {
+  const more = items.length - 6;
+  return items.slice(0, 6).join(', ') + (more > 0 ? ' and ' + more + ' more' : '');
+}
+
+function missionBrief(s) {
+  const { where, what, limits } = s;
+  const ids = what.chain_ids;
+  let chains;
+  if (what.mode === 'full') {
+    chains = where.kind === 'target' ? 'every preregistered range chain that is not held out' : 'every chain in the library';
+  } else if (what.mode === 'category') {
+    chains = 'every chain in ' + (ids.length === 1 ? 'category ' : 'categories ') + some(ids);
+  } else {
+    chains = ids.length + ' ' + what.mode + (ids.length === 1 ? ' chain' : ' chains') + ' (' + some(ids) + ')';
+  }
+  const groups = [];
+  for (const role of MISSION_ROLES) {
+    const ds = s.who.roles[role];
+    const g = groups.find(x => x[0].length === ds.length && x[0].every((d, i) => d === ds[i]));
+    if (g) g[1].push(role);
+    else groups.push([ds, [role]]);
+  }
+  const chain = ds => ds.length === 1 ? ds[0] : ds[0] + ' falling back to ' + ds.slice(1).join(' then ');
+  const drivers = groups.length === 1 ? 'driver ' + chain(groups[0][0]) + ' for all seven roles'
+    : 'drivers ' + groups.map(([ds, rs]) => chain(ds) + ' for ' + rs.join(' and ')).join(', ');
+  let place, leaves;
+  if (where.kind === 'repo') {
+    place = 'analyzes a local clone of ' + where.repo + ' at commit ' + where.commit + ', ' +
+      (where.paths.length === 0 ? 'the whole tree' : 'paths ' + some(where.paths));
+    leaves = s.data_leaves_machine ? 'code may leave this machine for its off-machine drivers' : 'no code leaves this machine';
+  } else {
+    place = 'runs against owned guest ' + where.target;
+    leaves = s.data_leaves_machine ? 'run data may leave this machine for its off-machine drivers'
+      : 'no run data leaves this machine';
+  }
+  const goal = what.goal ? ' toward the goal: ' + what.goal : '';
+  const stops = { step: 'it stops after every step for you to steer',
+    to_finding: 'it runs until its first hypothesis, or until only the wrap-up reserve is left',
+    to_budget: 'it runs until only the wrap-up reserve is left' }[limits.speed];
+  const caps = 'capped at $' + limits.usd_per_role + ' per role and $' + limits.usd_total + ' in all with $' +
+    limits.wrap_up_reserve_usd + ' kept to wrap up, fan-out ' + limits.fanout_width + ', depth ' + limits.max_depth;
+  return 'Mission ' + s.mission_id + ' ' + place + ', with ' + chains + goal + '; ' + drivers + '; ' + caps + '; ' +
+    stops + '; ' + leaves + '.';
+}
+
+const missionPath = p => typeof p === 'string' && MISSION_PATH.test(p) && !p.split('/').includes('..');
+
+function checkMissionStatement(s, bad) {
+  if (s.schema === STEER) {
+    if (!missionSafe(s.mission_id)) bad('mission_id');
+    if (!isDigest(s.mission_digest)) bad('mission_digest');
+    if (!missionSafe(s.node_id)) bad('node_id');
+    if (!STEER_ACTIONS.includes(s.action)) bad('action');
+    const w = s.with;
+    if (!sameMembers(w, ['chain_id', 'driver_id']) ||
+        (w.chain_id !== null && !isConsoleId(w.chain_id)) ||
+        (w.driver_id !== null && !missionSafe(w.driver_id)) ||
+        (s.action === 'branch') !== (w.chain_id !== null) ||
+        (w.driver_id !== null && !['advance', 'branch'].includes(s.action))) bad('with');
+    if (s.speed !== null && !MISSION_SPEEDS.includes(s.speed)) bad('speed');
+    if (!isNonce(s.nonce)) bad('nonce');
+    if (!isTime(s.at_ms)) bad('at_ms');
+    return;
+  }
+  if (!missionSafe(s.mission_id)) bad('mission_id');
+  const where = s.where;
+  if (!isObject(where) || !['repo', 'target'].includes(where.kind)) bad('where');
+  if (where.kind === 'repo') {
+    if (!sameMembers(where, ['kind', 'repo', 'commit', 'paths']) ||
+        typeof where.repo !== 'string' || !MISSION_REPO.test(where.repo) ||
+        typeof where.commit !== 'string' || !MISSION_SHA.test(where.commit) ||
+        !sortedDistinct(where.paths, missionPath, 64)) bad('where');
+  } else if (!sameMembers(where, ['kind', 'target']) || !missionSafe(where.target)) {
+    bad('where');
+  }
+  const what = s.what;
+  if (!sameMembers(what, ['mode', 'chain_ids', 'goal']) || !MISSION_MODES.includes(what.mode) ||
+      !sortedDistinct(what.chain_ids, isConsoleId, 512) || (what.mode === 'full') !== (what.chain_ids.length === 0) ||
+      (what.goal !== null && !missionText(what.goal, 200))) bad('what');
+  const who = s.who;
+  if (!sameMembers(who, ['roles']) || !sameMembers(who.roles, MISSION_ROLES)) bad('who');
+  for (const role of MISSION_ROLES) {
+    const ds = who.roles[role];
+    if (!Array.isArray(ds) || ds.length < 1 || ds.length > 5 || !ds.every(missionSafe) ||
+        new Set(ds).size !== ds.length) bad('who');
+  }
+  const limits = s.limits;
+  if (!sameMembers(limits, ['usd_per_role', 'usd_total', 'wrap_up_reserve_usd', 'fanout_width', 'max_depth', 'speed'])) {
+    bad('limits');
+  }
+  const [perRole, total, reserve] = ['usd_per_role', 'usd_total', 'wrap_up_reserve_usd'].map(m => cents(limits[m]));
+  if (perRole === null || total === null || reserve === null || perRole === 0 || total === 0 ||
+      total < 7 * perRole + reserve ||
+      !Number.isSafeInteger(limits.fanout_width) || limits.fanout_width < 1 || limits.fanout_width > 32 ||
+      !Number.isSafeInteger(limits.max_depth) || limits.max_depth < 1 || limits.max_depth > 32 ||
+      !MISSION_SPEEDS.includes(limits.speed)) bad('limits');
+  if (typeof s.data_leaves_machine !== 'boolean') bad('data_leaves_machine');
+  if (!isDigest(s.scope_receipt_digest)) bad('scope_receipt_digest');
+  if (!missionText(s.brief, 2048)) bad('brief');
+  if (!isNonce(s.nonce)) bad('nonce');
+  if (!isTime(s.at_ms)) bad('at_ms');
+  if (s.brief !== missionBrief(s)) refuse('the brief is not the sentence this mission makes');
+}
+
+// A driver or coverage record in these bytes, or null (they are then checked as an envelope).
+function missionUnsigned(bytes) {
+  if (bytes.length > BLU4_LIMIT) return null;
+  let value;
+  try {
+    value = parseStrict(decodeUtf8(bytes));
+  } catch (error) {
+    if (!(error instanceof Refusal)) throw error;
+    return null;
+  }
+  if (!isObject(value) || ![DRIVER, MCOV].includes(value.schema) || Object.hasOwn(value, 'statement')) return null;
+  return value;
+}
+
+// Shape of an unsigned predator.driver/v1.
+function checkDriver(d) {
+  if (!sameMembers(d, DRIVER_FIELDS)) refuse('not a ' + DRIVER + ' (unexpected or missing members)');
+  if (!missionSafe(d.driver_id)) refuse('invalid driver driver_id');
+  if (!DRIVER_KINDS.includes(d.kind)) refuse('invalid driver kind');
+  const m = d.model_id;
+  if (typeof m !== 'string' || !DRIVER_MODEL.test(m) || m.split('/')[0] === 'openrouter' ||
+      DRIVER_ALIASES.includes(m.slice(m.indexOf('/') + 1).toLowerCase())) {
+    refuse('invalid driver model_id (one exact provider/model id, not a router or alias)');
+  }
+  if (!missionSafe(d.endpoint_class)) refuse('invalid driver endpoint_class');
+  const off = d.sends_data_off_machine;
+  if (typeof off !== 'boolean' || (d.kind === 'api' && !off) || (d.kind === 'offline' && off)) {
+    refuse('invalid driver sends_data_off_machine');
+  }
+  const ref = d.secret_ref;
+  if (ref !== null && (typeof ref !== 'string' || !SECRET_REF.test(ref) || d.kind === 'offline')) {
+    refuse('invalid driver secret_ref');
+  }
+  if (ref !== null && SECRET_LIKE.test(ref.slice(ref.indexOf(':') + 1))) refuse('driver secret_ref looks like a key itself');
+}
+
+// Shape of an unsigned predator.mission-coverage/v1, and its tie to a mission given earlier in the run.
+function checkMissionCoverage(c, missions) {
+  if (!sameMembers(c, MCOV_FIELDS)) refuse('not a ' + MCOV + ' (unexpected or missing members)');
+  if (!missionSafe(c.mission_id) || !isDigest(c.mission_digest)) refuse('invalid coverage mission');
+  const rows = c.chains;
+  if (!Array.isArray(rows) || rows.length === 0) refuse('invalid coverage chains');
+  const counts = new Map();
+  rows.forEach((row, i) => {
+    if (!sameMembers(row, ['chain_id', 'state', 'reason', 'records']) || !isConsoleId(row.chain_id) ||
+        !MCOV_STATES.includes(row.state) || !sortedDistinct(row.records, isDigest, 64) ||
+        (i > 0 && !(rows[i - 1].chain_id < row.chain_id))) refuse('invalid coverage row');
+    if ((row.state === 'not_applicable') !== (row.reason !== null) ||
+        (row.reason !== null && !missionText(row.reason, 256))) {
+      refuse('invalid coverage reason (only not_applicable carries one)');
+    }
+    if (row.state === 'verified' && row.records.length === 0) {
+      refuse("coverage says verified with no record: verified needs the native check's receipt");
+    }
+    if (row.state === 'not_tried' && row.records.length > 0) refuse('coverage says not_tried but cites records');
+    counts.set(row.state, (counts.get(row.state) ?? 0) + 1);
+  });
+  const m = missions.get(c.mission_digest);
+  let note = ' | mission not given';
+  if (m !== undefined) {
+    if (m.mission_id !== c.mission_id) refuse("coverage mission_id is not its mission's");
+    if (['picked', 'suggested'].includes(m.what.mode) &&
+        JSON.stringify(rows.map(r => r.chain_id)) !== JSON.stringify(m.what.chain_ids)) {
+      refuse("coverage rows are not its mission's chains");
+    }
+    note = '';
+  }
+  return MCOV_STATES.filter(k => counts.has(k)).map(k => counts.get(k) + ' ' + k).join(', ') + note;
+}
+
+// A mission's drivers, and a steer's mission, when they are given earlier in the run.
+function checkMissionLinks(r, used) {
   const s = r.statement;
+  if (s.schema === MISSION) {
+    const named = [...new Set(Object.values(s.who.roles).flat())].sort();
+    for (const d of named) {
+      const g = used.drivers.get(d);
+      if (g && g.sends_data_off_machine && !s.data_leaves_machine) {
+        refuse('driver ' + d + ' sends data off the machine and the mission says none leaves');
+      }
+    }
+    used.missions.set(r.digest, s);
+    return;
+  }
+  const m = used.missions.get(s.mission_digest);
+  if (m === undefined) return;
+  if (m.mission_id !== s.mission_id) refuse("steer mission_id is not its mission's");
+  const w = s.with;
+  if (w.chain_id !== null && ['picked', 'suggested'].includes(m.what.mode) && !m.what.chain_ids.includes(w.chain_id)) {
+    refuse('steer opens a chain outside its mission');
+  }
+  if (w.driver_id !== null && !Object.values(m.who.roles).some(ds => ds.includes(w.driver_id))) {
+    refuse('steer names a driver its mission does not');
+  }
+}
+
+function missionNote(r, used) {
+  const s = r.statement;
+  if (s.schema === MISSION) {
+    const w = s.where;
+    const place = w.kind === 'repo' ? w.repo + '@' + w.commit.slice(0, 12) : 'guest ' + w.target;
+    const missing = [...new Set(Object.values(s.who.roles).flat())].sort().filter(d => !used.drivers.has(d));
+    return ' | mission ' + s.mission_id + ' ' + place + ' ' + s.what.mode +
+      (missing.length ? ' | drivers not given: ' + missing.join(', ') : ' | drivers given');
+  }
+  return ' | steer ' + s.action + ' ' + s.node_id + ' of ' + s.mission_id +
+    (used.missions.has(s.mission_digest) ? '' : ' | mission not given');
+}
+
+function consoleNote(r, cards, used) {
+  const s = r.statement;
+  if (s.schema === MISSION || s.schema === STEER) return missionNote(r, used);
   if (s.schema === APPR) return ' | ' + s.answer + ' card ' + s.card_id + (cards.has(s.card_id) ? '' : ' | card not given');
   return ' | start ' + s.chain_id + ' on ' + s.target;
 }
@@ -969,7 +1244,7 @@ async function cmdBlu4(opts, cwd, fs) {
   const seen = new Map();
   const order = [];
   const cards = new Map();
-  const used = { nonces: new Set(), cards: new Set() };
+  const used = { nonces: new Set(), cards: new Set(), drivers: new Map(), missions: new Map() };
   for (const name of opts.positional) {
     try {
       const bytes = fs.read(resolvePath(cwd, name));
@@ -980,6 +1255,21 @@ async function cmdBlu4(opts, cwd, fs) {
         if (cards.has(card.card_id)) refuse('card appears twice in this run');
         cards.set(card.card_id, { card, digest });
         out.push(name + ' CARD | ' + CARD + ' | ' + card.kind + ' ' + card.card_id + ' | ' + digest);
+        continue;
+      }
+      const extra = missionUnsigned(bytes);
+      if (extra !== null && extra.schema === DRIVER) {
+        checkDriver(extra);
+        const digest = 'sha256:' + await sha256hex(utf8(canonicalJson(extra)));
+        if (used.drivers.has(extra.driver_id)) refuse('driver appears twice in this run');
+        used.drivers.set(extra.driver_id, extra);
+        out.push(name + ' DRIVER | ' + DRIVER + ' | ' + extra.kind + ' ' + extra.driver_id + ' ' + extra.model_id +
+          (extra.sends_data_off_machine ? ' | sends data off the machine' : '') + ' | ' + digest);
+        continue;
+      }
+      if (extra !== null) {
+        const summary = checkMissionCoverage(extra, used.missions);
+        out.push(name + ' COVERAGE | ' + MCOV + ' | ' + extra.mission_id + ' | ' + summary + ' | ' + 'sha256:' + await sha256hex(utf8(canonicalJson(extra))));
         continue;
       }
       const r = await verifyBlu4Bytes(bytes, trust);
@@ -993,7 +1283,7 @@ async function cmdBlu4(opts, cwd, fs) {
       seen.set(r.digest, r);
       order.push(r);
       const note = r.schema === OBS && r.statement.rule_id === SENSOR_STOP_RULE ? ' | sensor stopped cleanly'
-        : CONSOLE.includes(r.schema) ? consoleNote(r, cards) : '';
+        : CONSOLE.includes(r.schema) ? consoleNote(r, cards, used) : '';
       out.push(name + ' PASS | ' + r.schema + ' | ' + r.profile + ' | ' + r.role + ' ' + r.signer + ' | ' + r.digest +
         note);
     } catch (error) {
@@ -2153,9 +2443,283 @@ async function cmdDelivery(opts, cwd, fs, nowMs) {
   return { code: ok ? 0 : 1, out };
 }
 
+// ---------- mission report packs (Lane 174) ----------
+// docs/research/mission-pack-v1.md. A folder: manifest.json (predator.mission-pack/v1, signed by an operator
+// under BLU4 contract v1 byte rules) and exactly the files it lists.
+
+const PACK = 'predator.mission-pack/v1';
+const PACK_FIELDS = ['schema', 'signer', 'signer_key_fingerprint', 'mission_id', 'mission_digest', 'task_id', 'files'];
+const PACK_FILES = ['approvals.json', 'cost.json', 'coverage.json', 'drivers.json', 'findings.json', 'mission.json',
+  'receipts.json', 'scope.json', 'summary.html', 'trust.json'];
+const PACK_ITEMS = { 'coverage.json': 'chains', 'findings.json': 'findings', 'receipts.json': 'receipts',
+  'approvals.json': 'approvals', 'drivers.json': 'drivers' };
+const PACK_MISSION = 'predator.mission/v1';
+const PACK_SCHEMAS = { 'coverage.json': 'predator.mission-coverage/v1', 'findings.json': 'predator.mission-pack.findings/v1',
+  'receipts.json': 'predator.mission-pack.receipts/v1', 'approvals.json': 'predator.mission-pack.approvals/v1',
+  'drivers.json': 'predator.mission-pack.drivers/v1', 'cost.json': 'predator.mission-pack.cost/v1',
+  'scope.json': 'predator.mission-pack.scope/v1' };
+const PACK_OUTCOMES = ['not_tried', 'tried_nothing', 'hypothesis', 'verified', 'not_applicable'];
+const PACK_PROOF = ['verified', 'supported', 'claimed'];
+const PACK_EVIDENCE = ['matched', 'missing', 'mismatch'];
+const PACK_FILE_LIMIT = 4194304;
+const PACK_PASS = "Verdict PASS (mission pack: the operator's signature, every file's digest, the mission record, " +
+  "each finding's proof and each approval verify)";
+
+// Lane 172's rule, as the pack states it: never rounded up.
+export function packProof(evidence, receipt) {
+  if (evidence === 'matched' && receipt) return 'verified';
+  return evidence === 'matched' ? 'supported' : 'claimed';
+}
+
+function packBytes(fs, base, name) {
+  const path = joinPath(base, name);
+  if (!fs.isFile(path)) refuse(name + ' is listed in the signed manifest but missing from the folder');
+  const data = readBytes(fs, path, name);
+  if (data.length > PACK_FILE_LIMIT) refuse(name + ' is larger than 4194304 bytes');
+  return data;
+}
+
+function packJson(data, name) {
+  try {
+    return parseStrict(decodeUtf8(data));
+  } catch (error) {
+    if (error instanceof Refusal) refuse(name + ': ' + error.message);
+    throw error;
+  }
+}
+
+async function packOperatorEnvelope(data, trust, schema, name) {
+  const env = packJson(data, name);
+  if (!sameMembers(env, ['signatures', 'statement']) || !isObject(env.statement) || !isObject(env.signatures)) {
+    refuse(name + ' is not a signed envelope');
+  }
+  if (!sameBytes(data, utf8(canonicalJson(env)))) refuse(name + ' is not canonical JSON');
+  const s = env.statement;
+  if (s.schema !== schema) refuse(name + ' is not a ' + schema);
+  if (!sameMembers(env.signatures, [ED])) refuse(name + ': signatures must be exactly Ed25519');
+  let key;
+  try {
+    key = trusted(trust, s.signer, 'operator', s.signer_key_fingerprint);
+  } catch (error) {
+    if (error instanceof Refusal) refuse(name + ': ' + error.message);
+    throw error;
+  }
+  try {
+    await edCheck(key, schemaMessage(schema, s), env.signatures[ED]);
+  } catch (error) {
+    if (error instanceof Refusal) refuse(name + ": the operator's signature does not verify");
+    throw error;
+  }
+  return { s, key };
+}
+
+function packChanged(name, data, signed) {
+  let reason = name + ' differs from the signed manifest: it was changed after the operator signed the pack';
+  let doc;
+  try {
+    doc = parseStrict(decodeUtf8(data));
+  } catch (error) {
+    if (error instanceof Refusal) return reason;
+    throw error;
+  }
+  const member = PACK_ITEMS[name];
+  if (member && isObject(doc) && Array.isArray(doc[member])) {
+    const n = doc[member].length;
+    if (signed !== null && n !== signed) {
+      reason += ' (it holds ' + n + ' ' + member + ', the operator signed ' + signed + ': one was ' +
+        (n < signed ? 'removed' : 'added') + ')';
+    }
+  }
+  return reason;
+}
+
+function packCheckCoverage(cov, mission, signedMission) {
+  if (!isObject(cov) || cov.schema !== PACK_SCHEMAS['coverage.json']) refuse('coverage.json is not a predator.mission-coverage/v1');
+  if (cov.mission_id !== signedMission) {
+    refuse('coverage.json is the coverage of mission ' + quote(cov.mission_id ?? null) + ', not ' + quote(signedMission));
+  }
+  const selected = isObject(mission.what) ? mission.what.chain_ids : undefined;
+  if (!Array.isArray(cov.chains)) refuse('coverage.json has no chains list');
+  const seen = new Set();
+  for (const c of cov.chains) {
+    if (!isObject(c) || !isId(c.chain_id) || seen.has(c.chain_id)) refuse('coverage.json has a cell with no chain id or a repeated one');
+    seen.add(c.chain_id);
+    if (!PACK_OUTCOMES.includes(c.outcome)) refuse('coverage.json: chain ' + c.chain_id + ' has an unknown outcome');
+    if (c.outcome === 'not_applicable' && !isNonempty(c.reason)) {
+      refuse('coverage.json: chain ' + c.chain_id + ' does not apply but gives no reason');
+    }
+    if (Array.isArray(selected) && selected.length && !selected.includes(c.chain_id)) {
+      refuse('coverage.json: chain ' + c.chain_id + ' was not selected by the signed mission');
+    }
+  }
+  return cov.chains;
+}
+
+async function packCheckFindings(fin, recDoc, cells) {
+  if (!isObject(fin) || fin.schema !== PACK_SCHEMAS['findings.json'] || !Array.isArray(fin.findings)) {
+    refuse('findings.json is not a predator.mission-pack.findings/v1');
+  }
+  if (!isObject(recDoc) || recDoc.schema !== PACK_SCHEMAS['receipts.json'] || !Array.isArray(recDoc.receipts)) {
+    refuse('receipts.json is not a predator.mission-pack.receipts/v1');
+  }
+  const byId = new Map();
+  for (const f of fin.findings) {
+    if (!isObject(f) || !isId(f.finding_id) || byId.has(f.finding_id) || !isDigest(f.finding_digest)) {
+      refuse('findings.json has a finding with no id, a repeated id or no digest');
+    }
+    if (!PACK_EVIDENCE.includes(f.evidence) || !PACK_PROOF.includes(f.proof) || typeof f.receipt !== 'boolean') {
+      refuse('findings.json: finding ' + f.finding_id + ' has no evidence state, receipt flag or proof word');
+    }
+    byId.set(f.finding_id, f);
+  }
+  let key = null;
+  if (recDoc.receipts.length) {
+    if (typeof recDoc.range_key_pem !== 'string') refuse('receipts.json carries receipts but no range key');
+    key = await keyFromPem(recDoc.range_key_pem);
+    key.name = 'range key in receipts.json';
+  }
+  const good = new Set();
+  for (const item of recDoc.receipts) {
+    if (!sameMembers(item, ['finding_id', 'envelope']) || !byId.has(item.finding_id)) {
+      refuse('receipts.json has a receipt for a finding this pack does not list');
+    }
+    const fid = item.finding_id;
+    const r = await verifyReceiptBytes(utf8(canonicalJson(item.envelope)), { keys: [key] });
+    if (!r.ok) refuse('the receipt for finding ' + fid + ' does not verify: ' + r.reason);
+    const s = r.statement;
+    if (s.chain_id !== 'r4d-finding/' + fid || s.seq !== 0 || s.prev !== null ||
+        s.payload_digest !== byId.get(fid).finding_digest) {
+      refuse('the receipt for finding ' + fid + ' signs a different finding');
+    }
+    good.add(fid);
+  }
+  const counts = { verified: 0, supported: 0, claimed: 0 };
+  for (const fid of [...byId.keys()].sort(compareCodePoints)) {
+    const f = byId.get(fid);
+    const has = good.has(fid);
+    if (f.receipt !== has) {
+      refuse('finding ' + fid + (f.receipt ? ' says it has a signed receipt, but none in this pack verifies for it'
+        : ' has a verified receipt the finding does not mention'));
+    }
+    const want = packProof(f.evidence, has);
+    if (f.proof !== want) {
+      refuse('finding ' + fid + ' is marked ' + f.proof + ' but its receipt and evidence make it ' + want +
+        '; proof is never rounded up');
+    }
+    counts[f.proof] += 1;
+  }
+  for (const c of cells) {
+    if (c.outcome === 'verified' && (c.unverified_reason === null || c.unverified_reason === undefined) &&
+        ![...byId.values()].some(f => f.proof === 'verified' && f.chain_id === c.chain_id)) {
+      refuse('coverage.json says chain ' + c.chain_id + ' is verified, but no verified finding in this pack proves it');
+    }
+  }
+  return { counts, key };
+}
+
+async function packCheckApprovals(doc, trust) {
+  if (!isObject(doc) || doc.schema !== PACK_SCHEMAS['approvals.json'] || !Array.isArray(doc.approvals)) {
+    refuse('approvals.json is not a predator.mission-pack.approvals/v1');
+  }
+  const seen = new Set();
+  for (const a of doc.approvals) {
+    if (!isObject(a) || !isObject(a.envelope)) refuse('approvals.json has an approval with no signed record');
+    let r;
+    try {
+      r = await verifyBlu4Bytes(utf8(canonicalJson(a.envelope)), trust);
+    } catch (error) {
+      if (error instanceof Refusal) refuse('an approval in approvals.json does not verify: ' + error.message);
+      throw error;
+    }
+    const s = r.statement;
+    if (s.schema !== APPR) refuse('approvals.json holds a record that is not an operator approval');
+    if (seen.has(r.digest)) refuse('approvals.json lists the same approval twice');
+    seen.add(r.digest);
+    if (a.record_digest !== r.digest || a.card_id !== s.card_id || a.answer !== s.answer || a.signer !== s.signer ||
+        a.at_ms !== s.at_ms || a.kind !== s.kind || a.card_digest !== s.card_digest) {
+      refuse('approvals.json says something about approval ' + s.card_id + ' that its signed record does not');
+    }
+  }
+  const rules = Array.isArray(doc.standing_rules) ? doc.standing_rules : [];
+  return [doc.approvals.length, rules.length];
+}
+
+async function cmdMissionPack(opts, cwd, fs) {
+  const base = resolvePath(cwd, opts.positional[0]);
+  const entries = fs.list(base);
+  if (entries === null) refuse('not a folder: ' + opts.positional[0]);
+  const names = entries.map(e => e.name).sort(compareCodePoints);
+  if (!names.includes('manifest.json')) refuse('no manifest.json: this folder is not a mission pack');
+  let trust;
+  let basis;
+  if (opts.trust !== undefined) {
+    trust = await loadBlu4Trust(opts.trust, cwd, fs);
+    basis = 'operator keys in your ' + opts.trust;
+  } else {
+    trust = await loadBlu4Trust(joinPath(base, 'trust.json'), '', fs);
+    basis = "operator keys in the pack's own trust.json (pass --trust to rest the check on a key you hold)";
+  }
+  const manifest = packBytes(fs, base, 'manifest.json');
+  if (manifest.length > BLU4_LIMIT) refuse('manifest.json exceeds 32768 bytes');
+  const { s: m, key } = await packOperatorEnvelope(manifest, trust, PACK, 'manifest.json');
+  if (!sameMembers(m, PACK_FIELDS) || !isId(m.mission_id) || !isDigest(m.mission_digest) ||
+      !(m.task_id === null || isId(m.task_id)) || !Array.isArray(m.files)) {
+    refuse('manifest.json has unexpected or missing members');
+  }
+  const listed = new Map();
+  for (const f of m.files) {
+    if (!sameMembers(f, ['path', 'digest', 'items']) || typeof f.path !== 'string' || !isDigest(f.digest) ||
+        !(f.items === null || isTime(f.items))) {
+      refuse('manifest.json lists a file it does not describe');
+    }
+    listed.set(f.path, f);
+  }
+  const order = m.files.map(f => f.path);
+  if ([...listed.keys()].sort(compareCodePoints).join('\n') !== PACK_FILES.join('\n') || order.join('\n') !== PACK_FILES.join('\n')) {
+    refuse('manifest.json does not list exactly the files of a mission pack v1');
+  }
+  for (const name of names) {
+    if (name !== 'manifest.json' && !listed.has(name)) refuse(name + ' is in the folder but not in the signed manifest');
+  }
+  const data = {};
+  for (const name of PACK_FILES) {
+    data[name] = packBytes(fs, base, name);
+    if ('sha256:' + await sha256hex(data[name]) !== listed.get(name).digest) refuse(packChanged(name, data[name], listed.get(name).items));
+  }
+  if ('sha256:' + await sha256hex(data['mission.json']) !== m.mission_digest) refuse('the manifest names a different mission record');
+  const { s: mission } = await packOperatorEnvelope(data['mission.json'], trust, PACK_MISSION, 'mission.json');
+  if (mission.mission_id !== m.mission_id) {
+    refuse('mission.json is mission ' + quote(mission.mission_id ?? null) + ', the manifest says ' + quote(m.mission_id));
+  }
+  const docs = {};
+  for (const [name, schema] of Object.entries(PACK_SCHEMAS)) {
+    docs[name] = packJson(data[name], name);
+    if (!isObject(docs[name]) || docs[name].schema !== schema) refuse(name + ' is not a ' + schema);
+  }
+  const cells = packCheckCoverage(docs['coverage.json'], mission, m.mission_id);
+  const { counts, key: rangeKey } = await packCheckFindings(docs['findings.json'], docs['receipts.json'], cells);
+  const [nApprovals, nRules] = await packCheckApprovals(docs['approvals.json'], trust);
+  const where = isObject(mission.where) ? mission.where : {};
+  const against = where.kind === 'repo' ? String(where.repo) + ' at ' + String(where.commit) : 'owned guest ' + String(where.target);
+  const by = o => cells.filter(c => c.outcome === o).length;
+  const out = [
+    'Mission ' + m.mission_id + ' | ' + against,
+    'Signed by operator ' + m.signer + ' key ' + key.fingerprint,
+    'Files ' + PACK_FILES.length + ' of ' + PACK_FILES.length + ' match the signed manifest',
+    'Coverage ' + cells.length + ' chains | ' + PACK_OUTCOMES.map(o => o + ' ' + by(o)).join(', '),
+    'Findings ' + (counts.verified + counts.supported + counts.claimed) + ' | verified ' + counts.verified +
+      ', supported ' + counts.supported + ', claimed ' + counts.claimed,
+    'Approvals ' + nApprovals + ' signed answers verify | standing rules used ' + nRules,
+  ];
+  if (rangeKey !== null) out.push('Receipts checked under the range key in receipts.json ' + rangeKey.fingerprint);
+  out.push('Trust ' + basis);
+  out.push(PACK_PASS);
+  return { code: 0, out };
+}
+
 // ---------- argument parsing, as in the shells ----------
 
-const COMMANDS = ['receipt', 'chain', 'repo', 'blu4', 'blu4-incident', 'delivery'];
+const COMMANDS = ['receipt', 'chain', 'repo', 'blu4', 'blu4-incident', 'delivery', 'mission-pack'];
 export const USAGE = [
   'predator-verify ' + CORE_VERSION + ' (browser page)',
   'Usage:',
@@ -2165,6 +2729,7 @@ export const USAGE = [
   '  predator-verify blu4 <files...> --trust JSON   (BLU4 contract v1 objects, oldest first)',
   '  predator-verify blu4-incident <bundle> --trust JSON   (check one incident bundle and print its timeline)',
   '  predator-verify delivery <package> [arrival] [retest] --trust POLICY --trusted-key PEM [--at MS]   (ATL4S field check)',
+  '  predator-verify mission-pack <folder> [--trust JSON]   (one R4D mission report pack)',
 ];
 
 function usageError(message) {
@@ -2233,8 +2798,11 @@ export async function run(argv, { fs, cwd = '' } = {}) {
       return usageError('delivery needs one package, at most an arrival receipt and a retest record, --trust and --trusted-key');
     }
   }
-  if (opts.trust !== undefined && c !== 'blu4' && c !== 'blu4-incident' && c !== 'delivery') {
-    return usageError('--trust applies to blu4, blu4-incident and delivery only');
+  if (opts.trust !== undefined && c !== 'blu4' && c !== 'blu4-incident' && c !== 'delivery' && c !== 'mission-pack') {
+    return usageError('--trust applies to blu4, blu4-incident, delivery and mission-pack only');
+  }
+  if (c === 'mission-pack' && (hasTrust || opts.legacy || opts.positional.length !== 1)) {
+    return usageError('mission-pack takes exactly one folder and at most --trust');
   }
   if (opts.at !== undefined && c !== 'delivery') return usageError('--at applies to delivery only');
   if (c === 'blu4-incident' && (hasTrust || opts.legacy || opts.staged)) {
@@ -2256,6 +2824,7 @@ export async function run(argv, { fs, cwd = '' } = {}) {
     if (c === 'repo') return await cmdRepo(opts, cwd, fs);
     if (c === 'blu4-incident') return await cmdBlu4Incident(opts, cwd, fs);
     if (c === 'delivery') return await cmdDelivery(opts, cwd, fs, Date.now());
+    if (c === 'mission-pack') return await cmdMissionPack(opts, cwd, fs);
     return await cmdBlu4(opts, cwd, fs);
   } catch (error) {
     if (error instanceof Refusal) return { code: 1, out: ['Verdict FAIL (' + error.message + ')'] };

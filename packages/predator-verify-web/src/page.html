@@ -46,6 +46,9 @@
       <li>BLU4 objects with their <code>blu4.trust/v1</code> file. The page orders them parent first. The built-in
         key is for receipts only, so BLU4 objects without their trust file are refused.</li>
       <li>ATL4S catalogs are refused here. Check them with <code>predator-verify catalog</code>.</li>
+      <li>A mission report pack: the whole folder with its <code>manifest.json</code>, like
+        <code>predator-verify mission-pack</code>. To check it under an operator key you got yourself, drop that
+        <code>blu4.trust/v1</code> file beside the folder.</li>
       <li>A folder that holds <code>docs/research/</code>. The page checks every receipt in it, like
         <code>predator-verify repo</code>.</li>
     </ul>

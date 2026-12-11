@@ -12,8 +12,10 @@ const MAX_FILE = 4 * 1024 * 1024;
 const CATALOG = 'atlas.delivery-catalog/v1';
 const CATALOG_TRUST = 'atlas.delivery-catalog-trust/v1';
 const INCIDENT = 'blu4.incident-bundle/v1';
+const MISSION_PACK = 'predator.mission-pack/v1';
 const APPROVAL_CARD = 'predator.approval-card/v1';
-const CONSOLE_RECORDS = ['predator.operator-approval/v1', 'predator.task-start/v1'];
+const CONSOLE_RECORDS = ['predator.operator-approval/v1', 'predator.task-start/v1', 'predator.mission/v1',
+  'predator.mission-steer/v1'];
 const $ = id => document.getElementById(id);
 
 function fromBase64(b64) {
@@ -50,12 +52,19 @@ function classify(path, bytes) {
   if (v.schema === BLU4_TRUST) return { kind: 'blu4trust' };
   if (v.schema === CATALOG_TRUST) return { kind: 'catalogtrust' };
   if (v.schema === INCIDENT || v.schema === 'blu4.incident-bundle/v2') return { kind: 'incident' };
+  // Lane 174: a mission report pack is a folder; its manifest names the folder to check.
+  if (obj(v.statement) && v.statement.schema === MISSION_PACK && /(^|\/)manifest\.json$/.test(path)) return { kind: 'pack' };
   if (obj(v.statement) && typeof v.statement.schema === 'string' && (v.statement.schema.startsWith('blu4.') ||
       CONSOLE_RECORDS.includes(v.statement.schema))) {
     return { kind: 'blu4', statement: v.statement };
   }
   // Lane 134: an unsigned approval card goes in the same run, so an approval can be bound to it.
   if (v.schema === APPROVAL_CARD && !('statement' in v)) return { kind: 'blu4', card: true };
+  // Lane 164: a driver goes first like a card; mission coverage goes after the mission it names.
+  if (v.schema === 'predator.driver/v1' && !('statement' in v)) return { kind: 'blu4', card: true };
+  if (v.schema === 'predator.mission-coverage/v1' && !('statement' in v)) {
+    return { kind: 'blu4', statement: { mission_digest: v.mission_digest } };
+  }
   if (obj(v.statement) && v.statement.schema === CATALOG) return { kind: 'catalog' };
   if (obj(v.manifest) && v.manifest.schema === 'atlas.delivery/v1') return { kind: 'delivery' };
   if (obj(v.statement) && obj(v.signatures)) return { kind: 'receipt' };
@@ -78,7 +87,7 @@ async function orderBlu4(items) {
   for (const it of items) digests.set('sha256:' + await sha256hex(it.bytes), it);
   const deps = it => {
     const s = it.statement || {};
-    const named = [s.parent, s.capability, ...(Array.isArray(s.evidence) ? s.evidence : [])];
+    const named = [s.parent, s.capability, s.mission_digest, ...(Array.isArray(s.evidence) ? s.evidence : [])];
     return named.filter(d => typeof d === 'string' && digests.has(d) && digests.get(d) !== it).map(d => digests.get(d));
   };
   const done = new Set();
@@ -130,6 +139,27 @@ async function plan(items, { legacy }) {
       if (!/(^|\/)docs\/research\//.test(it.path) && !outside.includes(it) && it.kind !== 'private') {
         skip(it.path, 'outside docs/research, not checked');
       }
+    }
+    return { runs, notes };
+  }
+
+  const packs = items.filter(i => i.kind === 'pack').sort(byName);
+  if (packs.length) {
+    const dirOf = p => (p.includes('/') ? p.slice(0, p.lastIndexOf('/')) : '.');
+    const dirs = packs.map(it => dirOf(it.path));
+    const inside = it => dirs.some(d => d === '.' || it.path.startsWith(d + '/'));
+    const pins = items.filter(i => i.kind === 'blu4trust' && !inside(i));
+    if (pins.length > 1) {
+      fail('(trust)', 'drop at most one blu4.trust/v1 file beside a mission pack, not ' + pins.length);
+      return { runs, notes };
+    }
+    for (const d of dirs) {
+      const argv = ['mission-pack', d];
+      if (pins.length === 1) argv.push('--trust', pins[0].path);
+      runs.push({ title: 'Mission pack ' + d, argv });
+    }
+    for (const it of items) {
+      if (!inside(it) && !pins.includes(it) && it.kind !== 'private') skip(it.path, 'dropped with a mission pack, not checked');
     }
     return { runs, notes };
   }
@@ -236,6 +266,10 @@ function basisOf(r) {
   const named = keys => keys.map(k => k.name + ' ' + k.fingerprint).join(', ');
   const used = keysUsed(r.result);
   if (argv[0] === 'blu4' || argv[0] === 'blu4-incident') return 'the signers named in your ' + argv[argv.indexOf('--trust') + 1];
+  if (argv[0] === 'mission-pack') {
+    return argv.includes('--trust') ? 'the operators named in your ' + argv[argv.indexOf('--trust') + 1]
+      : "the operator keys in the pack's own trust.json; drop the operator's trust file beside the folder to rest it on yours";
+  }
   if (argv.includes(BUILTIN)) return 'the key published in this page: ' + named(used);
   const pem = argv.indexOf('--trusted-key');
   if (pem >= 0) return 'your key ' + argv[pem + 1] + ' ' + used.map(k => k.fingerprint).join(', ');
@@ -255,9 +289,11 @@ async function check() {
   if (!state.items.length) return;
   const files = {};
   for (const it of state.items) if (it.bytes) files[it.path] = it.bytes;
-  files[BUILTIN] = fromBase64(DATA.publishedKeys);
-  const fs = memoryFs(files);
   const { runs, notes } = await plan(state.items, { legacy: state.legacy });
+  // The built-in key file joins the dropped files only for a run that names it: a mission pack dropped at the root
+  // must see exactly the files that were dropped.
+  if (runs.some(r => r.argv.includes(BUILTIN))) files[BUILTIN] = fromBase64(DATA.publishedKeys);
+  const fs = memoryFs(files);
   const results = [];
   for (const r of runs) results.push({ ...r, result: await run(r.argv, { fs }) });
   show(results, notes);
