@@ -36,5 +36,5 @@ namespaces = true
 # The same record ships inside the package as predator_verify/vendor.json.
 [tool.predator-verify]
 source-repo = "https://github.com/AetherAi4/Predator"
-source-commit = "9ab0b683aaa18febad6abb877649c6cae0105f80"
-vendor-record-sha256 = "5cb0825aba809006f562faf7aad970b1fa132e5eee123fb9db7f225b83396315"
+source-commit = "91c5047d8393635981dd0ad031dd261c6b938841"
+vendor-record-sha256 = "2e877f885a9042a58b0b517e1190c0e0bf3ac397ca0a97315d7c40fab2b18326"
