@@ -44,6 +44,7 @@ export const USAGE = [
   '  predator-verify blu4-incident <bundle> --trust JSON   (check one incident bundle and print its timeline)',
   '  predator-verify catalog <file> --trust JSON [--at MS] [--min-generation N]   (ATL4S catalog v1)',
   '  predator-verify delivery <package> [arrival] [retest] --trust POLICY --trusted-key PEM [--at MS]   (ATL4S field check)',
+  '  predator-verify mission-pack <folder> [--trust JSON]   (one R4D mission report pack)',
   'Every command also accepts --offline, which asserts what is always true: no network access.',
   'Exit 0 only when every check passes. 1 means a check failed. 2 means the command was malformed.',
   'PASS means signature and chain integrity under the keys you trust.',
@@ -2587,9 +2588,293 @@ function cmdFixtures() {
   }
 }
 
+// ---------- mission report packs (Lane 174) ----------
+// docs/research/mission-pack-v1.md. A folder: manifest.json (predator.mission-pack/v1, signed by an operator
+// under BLU4 contract v1 byte rules) and exactly the files it lists.
+
+const PACK = 'predator.mission-pack/v1';
+const PACK_FIELDS = ['schema', 'signer', 'signer_key_fingerprint', 'mission_id', 'mission_digest', 'task_id', 'files'];
+const PACK_FILES = ['approvals.json', 'cost.json', 'coverage.json', 'drivers.json', 'findings.json', 'mission.json',
+  'receipts.json', 'scope.json', 'summary.html', 'trust.json'];
+const PACK_ITEMS = { 'coverage.json': 'chains', 'findings.json': 'findings', 'receipts.json': 'receipts',
+  'approvals.json': 'approvals', 'drivers.json': 'drivers' };
+const PACK_MISSION = 'predator.mission/v1';
+const PACK_SCHEMAS = { 'coverage.json': 'predator.mission-coverage/v1', 'findings.json': 'predator.mission-pack.findings/v1',
+  'receipts.json': 'predator.mission-pack.receipts/v1', 'approvals.json': 'predator.mission-pack.approvals/v1',
+  'drivers.json': 'predator.mission-pack.drivers/v1', 'cost.json': 'predator.mission-pack.cost/v1',
+  'scope.json': 'predator.mission-pack.scope/v1' };
+const PACK_OUTCOMES = ['not_tried', 'tried_nothing', 'hypothesis', 'verified', 'not_applicable'];
+const PACK_PROOF = ['verified', 'supported', 'claimed'];
+const PACK_EVIDENCE = ['matched', 'missing', 'mismatch'];
+const PACK_FILE_LIMIT = 4194304;
+const PACK_PASS = "Verdict PASS (mission pack: the operator's signature, every file's digest, the mission record, " +
+  "each finding's proof and each approval verify)";
+
+// Lane 172's rule, as the pack states it: never rounded up.
+export function packProof(evidence, receipt) {
+  if (evidence === 'matched' && receipt) return 'verified';
+  return evidence === 'matched' ? 'supported' : 'claimed';
+}
+
+function packBytes(base, name) {
+  const path = join(base, name);
+  let st;
+  try {
+    st = lstatSync(path);
+  } catch {
+    st = null;
+  }
+  if (!st || !st.isFile()) refuse(name + ' is listed in the signed manifest but missing from the folder');
+  const data = readBytes(path, name);
+  if (data.length > PACK_FILE_LIMIT) refuse(name + ' is larger than 4194304 bytes');
+  return data;
+}
+
+function packJson(data, name) {
+  try {
+    return parseStrict(decodeUtf8(data));
+  } catch (error) {
+    if (error instanceof Refusal) refuse(name + ': ' + error.message);
+    throw error;
+  }
+}
+
+function packOperatorEnvelope(data, trust, schema, name) {
+  const env = packJson(data, name);
+  if (!sameMembers(env, ['signatures', 'statement']) || !isObject(env.statement) || !isObject(env.signatures)) {
+    refuse(name + ' is not a signed envelope');
+  }
+  if (!data.equals(Buffer.from(canonicalJson(env), 'ascii'))) refuse(name + ' is not canonical JSON');
+  const s = env.statement;
+  if (s.schema !== schema) refuse(name + ' is not a ' + schema);
+  if (!sameMembers(env.signatures, [ED])) refuse(name + ': signatures must be exactly Ed25519');
+  let key;
+  try {
+    key = trusted(trust, s.signer, 'operator', s.signer_key_fingerprint);
+  } catch (error) {
+    if (error instanceof Refusal) refuse(name + ': ' + error.message);
+    throw error;
+  }
+  try {
+    edCheck(key, schemaMessage(schema, s), env.signatures[ED]);
+  } catch (error) {
+    if (error instanceof Refusal) refuse(name + ": the operator's signature does not verify");
+    throw error;
+  }
+  return { s, key };
+}
+
+function packChanged(name, data, signed) {
+  let reason = name + ' differs from the signed manifest: it was changed after the operator signed the pack';
+  let doc;
+  try {
+    doc = parseStrict(decodeUtf8(data));
+  } catch (error) {
+    if (error instanceof Refusal) return reason;
+    throw error;
+  }
+  const member = PACK_ITEMS[name];
+  if (member && isObject(doc) && Array.isArray(doc[member])) {
+    const n = doc[member].length;
+    if (signed !== null && n !== signed) {
+      reason += ' (it holds ' + n + ' ' + member + ', the operator signed ' + signed + ': one was ' +
+        (n < signed ? 'removed' : 'added') + ')';
+    }
+  }
+  return reason;
+}
+
+function packCheckCoverage(cov, mission, signedMission) {
+  if (!isObject(cov) || cov.schema !== PACK_SCHEMAS['coverage.json']) refuse('coverage.json is not a predator.mission-coverage/v1');
+  if (cov.mission_id !== signedMission) {
+    refuse('coverage.json is the coverage of mission ' + quote(cov.mission_id ?? null) + ', not ' + quote(signedMission));
+  }
+  const selected = isObject(mission.what) ? mission.what.chain_ids : undefined;
+  if (!Array.isArray(cov.chains)) refuse('coverage.json has no chains list');
+  const seen = new Set();
+  for (const c of cov.chains) {
+    if (!isObject(c) || !isId(c.chain_id) || seen.has(c.chain_id)) refuse('coverage.json has a cell with no chain id or a repeated one');
+    seen.add(c.chain_id);
+    if (!PACK_OUTCOMES.includes(c.outcome)) refuse('coverage.json: chain ' + c.chain_id + ' has an unknown outcome');
+    if (c.outcome === 'not_applicable' && !isNonempty(c.reason)) {
+      refuse('coverage.json: chain ' + c.chain_id + ' does not apply but gives no reason');
+    }
+    if (Array.isArray(selected) && selected.length && !selected.includes(c.chain_id)) {
+      refuse('coverage.json: chain ' + c.chain_id + ' was not selected by the signed mission');
+    }
+  }
+  return cov.chains;
+}
+
+function packCheckFindings(fin, recDoc, cells) {
+  if (!isObject(fin) || fin.schema !== PACK_SCHEMAS['findings.json'] || !Array.isArray(fin.findings)) {
+    refuse('findings.json is not a predator.mission-pack.findings/v1');
+  }
+  if (!isObject(recDoc) || recDoc.schema !== PACK_SCHEMAS['receipts.json'] || !Array.isArray(recDoc.receipts)) {
+    refuse('receipts.json is not a predator.mission-pack.receipts/v1');
+  }
+  const byId = new Map();
+  for (const f of fin.findings) {
+    if (!isObject(f) || !isId(f.finding_id) || byId.has(f.finding_id) || !isDigest(f.finding_digest)) {
+      refuse('findings.json has a finding with no id, a repeated id or no digest');
+    }
+    if (!PACK_EVIDENCE.includes(f.evidence) || !PACK_PROOF.includes(f.proof) || typeof f.receipt !== 'boolean') {
+      refuse('findings.json: finding ' + f.finding_id + ' has no evidence state, receipt flag or proof word');
+    }
+    byId.set(f.finding_id, f);
+  }
+  let key = null;
+  if (recDoc.receipts.length) {
+    if (typeof recDoc.range_key_pem !== 'string') refuse('receipts.json carries receipts but no range key');
+    key = keyFromPem(recDoc.range_key_pem);
+    key.name = 'range key in receipts.json';
+  }
+  const good = new Set();
+  for (const item of recDoc.receipts) {
+    if (!sameMembers(item, ['finding_id', 'envelope']) || !byId.has(item.finding_id)) {
+      refuse('receipts.json has a receipt for a finding this pack does not list');
+    }
+    const fid = item.finding_id;
+    const r = verifyReceiptBytes(Buffer.from(canonicalJson(item.envelope), 'ascii'), { keys: [key] });
+    if (!r.ok) refuse('the receipt for finding ' + fid + ' does not verify: ' + r.reason);
+    const s = r.statement;
+    if (s.chain_id !== 'r4d-finding/' + fid || s.seq !== 0 || s.prev !== null ||
+        s.payload_digest !== byId.get(fid).finding_digest) {
+      refuse('the receipt for finding ' + fid + ' signs a different finding');
+    }
+    good.add(fid);
+  }
+  const counts = { verified: 0, supported: 0, claimed: 0 };
+  for (const fid of [...byId.keys()].sort(compareCodePoints)) {
+    const f = byId.get(fid);
+    const has = good.has(fid);
+    if (f.receipt !== has) {
+      refuse('finding ' + fid + (f.receipt ? ' says it has a signed receipt, but none in this pack verifies for it'
+        : ' has a verified receipt the finding does not mention'));
+    }
+    const want = packProof(f.evidence, has);
+    if (f.proof !== want) {
+      refuse('finding ' + fid + ' is marked ' + f.proof + ' but its receipt and evidence make it ' + want +
+        '; proof is never rounded up');
+    }
+    counts[f.proof] += 1;
+  }
+  for (const c of cells) {
+    if (c.outcome === 'verified' && (c.unverified_reason === null || c.unverified_reason === undefined) &&
+        ![...byId.values()].some(f => f.proof === 'verified' && f.chain_id === c.chain_id)) {
+      refuse('coverage.json says chain ' + c.chain_id + ' is verified, but no verified finding in this pack proves it');
+    }
+  }
+  return { counts, key };
+}
+
+function packCheckApprovals(doc, trust) {
+  if (!isObject(doc) || doc.schema !== PACK_SCHEMAS['approvals.json'] || !Array.isArray(doc.approvals)) {
+    refuse('approvals.json is not a predator.mission-pack.approvals/v1');
+  }
+  const seen = new Set();
+  for (const a of doc.approvals) {
+    if (!isObject(a) || !isObject(a.envelope)) refuse('approvals.json has an approval with no signed record');
+    let r;
+    try {
+      r = verifyBlu4Bytes(Buffer.from(canonicalJson(a.envelope), 'ascii'), trust);
+    } catch (error) {
+      if (error instanceof Refusal) refuse('an approval in approvals.json does not verify: ' + error.message);
+      throw error;
+    }
+    const s = r.statement;
+    if (s.schema !== APPR) refuse('approvals.json holds a record that is not an operator approval');
+    if (seen.has(r.digest)) refuse('approvals.json lists the same approval twice');
+    seen.add(r.digest);
+    if (a.record_digest !== r.digest || a.card_id !== s.card_id || a.answer !== s.answer || a.signer !== s.signer ||
+        a.at_ms !== s.at_ms || a.kind !== s.kind || a.card_digest !== s.card_digest) {
+      refuse('approvals.json says something about approval ' + s.card_id + ' that its signed record does not');
+    }
+  }
+  const rules = Array.isArray(doc.standing_rules) ? doc.standing_rules : [];
+  return [doc.approvals.length, rules.length];
+}
+
+function cmdMissionPack(opts, cwd) {
+  const base = resolve(cwd, opts.positional[0]);
+  let names;
+  try {
+    names = readdirSync(base).sort(compareCodePoints);
+  } catch {
+    return refuse('not a folder: ' + opts.positional[0]);
+  }
+  if (!names.includes('manifest.json')) refuse('no manifest.json: this folder is not a mission pack');
+  let trust;
+  let basis;
+  if (opts.trust !== undefined) {
+    trust = loadBlu4Trust(opts.trust, cwd);
+    basis = 'operator keys in your ' + opts.trust;
+  } else {
+    trust = loadBlu4Trust(join(base, 'trust.json'), cwd);
+    basis = "operator keys in the pack's own trust.json (pass --trust to rest the check on a key you hold)";
+  }
+  const manifest = packBytes(base, 'manifest.json');
+  if (manifest.length > BLU4_LIMIT) refuse('manifest.json exceeds 32768 bytes');
+  const { s: m, key } = packOperatorEnvelope(manifest, trust, PACK, 'manifest.json');
+  if (!sameMembers(m, PACK_FIELDS) || !isId(m.mission_id) || !isDigest(m.mission_digest) ||
+      !(m.task_id === null || isId(m.task_id)) || !Array.isArray(m.files)) {
+    refuse('manifest.json has unexpected or missing members');
+  }
+  const listed = new Map();
+  for (const f of m.files) {
+    if (!sameMembers(f, ['path', 'digest', 'items']) || typeof f.path !== 'string' || !isDigest(f.digest) ||
+        !(f.items === null || isTime(f.items))) {
+      refuse('manifest.json lists a file it does not describe');
+    }
+    listed.set(f.path, f);
+  }
+  const order = m.files.map(f => f.path);
+  if ([...listed.keys()].sort(compareCodePoints).join('\n') !== PACK_FILES.join('\n') || order.join('\n') !== PACK_FILES.join('\n')) {
+    refuse('manifest.json does not list exactly the files of a mission pack v1');
+  }
+  for (const name of names) {
+    if (name !== 'manifest.json' && !listed.has(name)) refuse(name + ' is in the folder but not in the signed manifest');
+  }
+  const data = {};
+  for (const name of PACK_FILES) {
+    data[name] = packBytes(base, name);
+    if ('sha256:' + sha256hex(data[name]) !== listed.get(name).digest) refuse(packChanged(name, data[name], listed.get(name).items));
+  }
+  if ('sha256:' + sha256hex(data['mission.json']) !== m.mission_digest) refuse('the manifest names a different mission record');
+  const { s: mission } = packOperatorEnvelope(data['mission.json'], trust, PACK_MISSION, 'mission.json');
+  if (mission.mission_id !== m.mission_id) {
+    refuse('mission.json is mission ' + quote(mission.mission_id ?? null) + ', the manifest says ' + quote(m.mission_id));
+  }
+  const docs = {};
+  for (const [name, schema] of Object.entries(PACK_SCHEMAS)) {
+    docs[name] = packJson(data[name], name);
+    if (!isObject(docs[name]) || docs[name].schema !== schema) refuse(name + ' is not a ' + schema);
+  }
+  const cells = packCheckCoverage(docs['coverage.json'], mission, m.mission_id);
+  const { counts, key: rangeKey } = packCheckFindings(docs['findings.json'], docs['receipts.json'], cells);
+  const [nApprovals, nRules] = packCheckApprovals(docs['approvals.json'], trust);
+  const where = isObject(mission.where) ? mission.where : {};
+  const against = where.kind === 'repo' ? String(where.repo) + ' at ' + String(where.commit) : 'owned guest ' + String(where.target);
+  const by = o => cells.filter(c => c.outcome === o).length;
+  const out = [
+    'Mission ' + m.mission_id + ' | ' + against,
+    'Signed by operator ' + m.signer + ' key ' + key.fingerprint,
+    'Files ' + PACK_FILES.length + ' of ' + PACK_FILES.length + ' match the signed manifest',
+    'Coverage ' + cells.length + ' chains | ' + PACK_OUTCOMES.map(o => o + ' ' + by(o)).join(', '),
+    'Findings ' + (counts.verified + counts.supported + counts.claimed) + ' | verified ' + counts.verified +
+      ', supported ' + counts.supported + ', claimed ' + counts.claimed,
+    'Approvals ' + nApprovals + ' signed answers verify | standing rules used ' + nRules,
+  ];
+  if (rangeKey !== null) out.push('Receipts checked under the range key in receipts.json ' + rangeKey.fingerprint);
+  out.push('Trust ' + basis);
+  out.push(PACK_PASS);
+  return { code: 0, out };
+}
+
 // ---------- argument parsing ----------
 
-const COMMANDS = ['receipt', 'chain', 'repo', 'fixtures', 'blu4', 'blu4-why', 'blu4-incident', 'catalog', 'delivery'];
+const COMMANDS = ['receipt', 'chain', 'repo', 'fixtures', 'blu4', 'blu4-why', 'blu4-incident', 'catalog', 'delivery',
+  'mission-pack'];
 
 function usageError(message) {
   return { code: 2, out: [], err: ['Usage error: ' + message, ...USAGE] };
@@ -2661,8 +2946,11 @@ export function run(argv, { cwd = process.cwd() } = {}) {
     }
   }
   if ((c === 'receipt' || c === 'chain') && !hasTrust) return usageError(c + ' needs --trusted-key or --trusted');
-  if (opts.trust !== undefined && !['blu4', 'blu4-why', 'blu4-incident', 'catalog', 'delivery'].includes(c)) {
-    return usageError('--trust applies to blu4, blu4-why, blu4-incident, catalog and delivery only');
+  if (opts.trust !== undefined && !['blu4', 'blu4-why', 'blu4-incident', 'catalog', 'delivery', 'mission-pack'].includes(c)) {
+    return usageError('--trust applies to blu4, blu4-why, blu4-incident, catalog, delivery and mission-pack only');
+  }
+  if (c === 'mission-pack' && (hasTrust || opts.legacy || opts.staged || opts.positional.length !== 1)) {
+    return usageError('mission-pack takes exactly one folder and at most --trust');
   }
   if (opts.at !== undefined && c !== 'catalog' && c !== 'delivery') return usageError('--at applies to catalog and delivery only');
   if (opts.minGeneration !== undefined && c !== 'catalog') return usageError('--min-generation applies to catalog only');
@@ -2693,6 +2981,7 @@ export function run(argv, { cwd = process.cwd() } = {}) {
     if (c === 'blu4-incident') return cmdBlu4Incident(opts, cwd);
     if (c === 'catalog') return cmdCatalog(opts, cwd, Date.now());
     if (c === 'delivery') return cmdDelivery(opts, cwd, Date.now());
+    if (c === 'mission-pack') return cmdMissionPack(opts, cwd);
     return cmdFixtures();
   } catch (error) {
     if (error instanceof Refusal) return { code: 1, out: ['Verdict FAIL (' + error.message + ')'] };
