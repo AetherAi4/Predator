@@ -48,3 +48,8 @@ test('browser page matches its published checksum and rebuilds byte for byte', (
   const out = execFileSync(process.execPath, [join(repo, 'packages', 'predator-verify-web', 'build.mjs'), '--check'], { encoding: 'utf8' });
   assert.match(out, /rebuild MATCH, SHA256SUMS MATCH/);
 });
+
+test('field check page matches its published checksum and rebuilds byte for byte', () => {
+  const out = execFileSync(process.execPath, [join(repo, 'packages', 'predator-field-check', 'build.mjs'), '--check'], { encoding: 'utf8' });
+  assert.match(out, /rebuild MATCH, SHA256SUMS MATCH/);
+});

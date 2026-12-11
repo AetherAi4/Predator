@@ -1,0 +1,12 @@
+{
+  "schema": "predator.evidence-sheet-labels/v1",
+  "owner": "Aether field operations",
+  "delivery": "Audit logging repair, site A",
+  "signer": "Atlas release key (fixture)",
+  "stages": [
+    { "stage": "sealed", "at_ms": 1796300000000 },
+    { "stage": "sent", "at_ms": 1796310000000 },
+    { "stage": "applied", "at_ms": 1796347800000 },
+    { "stage": "retested", "at_ms": 1796347860000 }
+  ]
+}

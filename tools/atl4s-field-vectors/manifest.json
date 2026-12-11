@@ -1,0 +1,25 @@
+{
+  "schema": "atl4s.field-vectors-manifest/v1",
+  "files": {
+    "refusals/arrival-wrong-package.json": "sha256:e24d59cae84ea0e11cb13ddb41fb1cca9e19ddd55d01d79fc81b6390edea1117",
+    "refusals/expired-package.json": "sha256:6b99e2ae98a018d5378e4e92a9f5930b03d543e4379f995bb1053d961b507cdd",
+    "refusals/noncanonical.json": "sha256:35cea5927b6e7a621b9bcda3ec002d4c8ec280a1f11e64e12ae0b547d0d93137",
+    "refusals/other-key.json": "sha256:b685fa9ae12d8d6b36e8c5058464ac2c39bbfb55575be94616fa0ca8069353f9",
+    "refusals/other-site.json": "sha256:d6f4179559b5c99bd868d8d2c024ec52b2b30844023488d91accf5bff6fafb9a",
+    "refusals/result-status-forged.json": "sha256:92bf133526d2bfe26e674336e2e63890c0422f55175d9321e3c6c4c46c657c59",
+    "refusals/tampered.json": "sha256:94ece7c1d35f1f5e33777a0fb92ac4182c55681a3f8cb1fd8d592f3eb2906588",
+    "refusals/unknown-member.json": "sha256:f5fc0acfff236083306fa01b66ab687df3fb44e3e692ba0d1f7b15a729812d98",
+    "trust/atlas.pub": "sha256:83f8ad0f93a735c453e22d0fc8806f85dcb9a13241a6b187187b62ff7638aa51",
+    "trust/other.pub": "sha256:3eeca3394de600aeb431d9f69914c66692dc63ebf9338ad947ba12d7979b4fed",
+    "trust/policy-expired.json": "sha256:3c7938e99ba39d27dfc1f8065d30323bf160adec3ca67bddb1654bcc3e6cb57d",
+    "trust/policy-historical.json": "sha256:9075fc1242a4417e729bc6aa7f7bf40ca45e69e016247011fbc2d9a759d62754",
+    "trust/policy-revoked.json": "sha256:1122de5cc4a5349757994190f28b068b123eb6e44f24f69274fa24d0b41578a1",
+    "trust/policy-site-b.json": "sha256:3d7a88684e841e543e3ddc66872bf755e7b01e89863f7b51f54627fc388b20a1",
+    "trust/policy.json": "sha256:f0b938e1aa5471075bee79153681f422095d020cf7556142940556fa9ada4a91",
+    "valid/arrival-accepted.json": "sha256:982a38a7f57d80ec4cddede28f04ea3c23c57844e1dd4a61415f39cc1fb3a051",
+    "valid/arrival-refused.json": "sha256:48c16a79544cddfc90fbbd52a91fb46a739eb20309945e0d51f0f742c494f604",
+    "valid/package.json": "sha256:55975d6e722988dbb463ca148cef5e1ab3adc52561b7307580369ebab2bdd936",
+    "valid/result-match.json": "sha256:500de2485577e134dc950684debcf27a967d9b23c622cbdf1616aad1eff044fb",
+    "valid/result-mismatch.json": "sha256:8845f996bf48c7b23c66628d572cc06346b556a10a163861c260ed06dc2f9d09"
+  }
+}

@@ -57,6 +57,7 @@ function classify(path, bytes) {
   // Lane 134: an unsigned approval card goes in the same run, so an approval can be bound to it.
   if (v.schema === APPROVAL_CARD && !('statement' in v)) return { kind: 'blu4', card: true };
   if (obj(v.statement) && v.statement.schema === CATALOG) return { kind: 'catalog' };
+  if (obj(v.manifest) && v.manifest.schema === 'atlas.delivery/v1') return { kind: 'delivery' };
   if (obj(v.statement) && obj(v.signatures)) return { kind: 'receipt' };
   if (looksLikeEnvelope(v)) {
     return { kind: obj(v.statement) && v.statement.schema === 'predator.chain-link/v1' ? 'link' : 'receipt',
@@ -183,6 +184,11 @@ async function plan(items, { legacy }) {
   for (const it of items.filter(i => i.kind === 'catalog')) {
     fail(it.path, 'an ATL4S catalog; this page does not check catalogs, and the key built into it is for receipts ' +
       'only. Run: predator-verify catalog ' + shellQuote(it.path) + ' --trust <catalog trust file>');
+  }
+  for (const it of items.filter(i => i.kind === 'delivery')) {
+    fail(it.path, 'an ATL4S delivery package; this page does not check those. Use the field check page ' +
+      '(packages/predator-field-check/field-check.html) or run: predator-verify delivery ' + shellQuote(it.path) +
+      ' --trust <policy.json> --trusted-key <atlas.pub>');
   }
   for (const it of items.filter(i => i.kind === 'catalogtrust')) {
     skip(it.path, 'an ATL4S catalog trust file; this page does not check catalogs');

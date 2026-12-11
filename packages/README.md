@@ -24,6 +24,16 @@ node predator-verify.mjs fixtures
 
 Download [`predator-verify-web/predator-verify.html`](predator-verify-web/predator-verify.html), check it with the same `SHA256SUMS.txt`, open it from disk, and drop a receipt or a chain on it. It runs the same rules, prints the same lines, and its Content-Security-Policy blocks every network request. [How it works and how it is tested](predator-verify-web/README.md).
 
+## In the field, from removable media
+
+[`predator-field-check/field-check.html`](predator-field-check/field-check.html) answers one question with no network: is this ATL4S delivery genuine, and is it for this site? Give it the package, the site's trust file and its key. Only a yes shows the apply command. Either way it saves an arrival receipt for the operator to carry back. [How it works](predator-field-check/README.md).
+
+```sh
+predator-verify delivery package.json arrival.json --trust policy.json --trusted-key atlas.pub
+```
+
+checks the same package and re-checks the receipt that came back. The format is [ATL4S field check and arrival receipt v1](../docs/research/atl4s-field-arrival-v1.md).
+
 ## Check a receipt
 
 ```sh

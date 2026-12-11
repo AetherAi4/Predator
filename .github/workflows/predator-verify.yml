@@ -13,6 +13,7 @@ on:
       - 'tools/blu4-effect-cost-vectors/**'
       - 'tools/atl4s-catalog-vectors/**'
       - 'tools/console-approvals-vectors/**'
+      - 'tools/atl4s-field-vectors/**'
       - 'tools/verify-release/**'
       - 'packages/**'
       - 'docs/research/**'
@@ -30,6 +31,7 @@ on:
       - 'tools/blu4-effect-cost-vectors/**'
       - 'tools/atl4s-catalog-vectors/**'
       - 'tools/console-approvals-vectors/**'
+      - 'tools/atl4s-field-vectors/**'
       - 'tools/verify-release/**'
       - 'packages/**'
       - 'docs/research/**'
@@ -135,6 +137,12 @@ jobs:
           python tools/atl4s-catalog-vectors/generate.py --check
           node tools/atl4s-catalog-vectors/crosscheck.mjs --python python
 
+      - name: ATL4S field-check vectors (Lane 160) reproduce, and Python, Node and the web core agree
+        # Ed25519 only, so every leg runs it.
+        run: |
+          node tools/atl4s-field-vectors/generate.mjs --check
+          node tools/atl4s-field-vectors/crosscheck.mjs --python python
+
   browser-page:
     # The one-file browser verifier: same verdicts as the shells, zero network, unknown types refused.
     name: browser page ${{ matrix.browser }}
@@ -162,6 +170,37 @@ jobs:
         run: |
           python -m pip install --quiet "cryptography>=50"
           node packages/predator-verify-web/test/browser.test.mjs --browsers ${{ matrix.browser }} --python python
+
+  field-check:
+    # Lane 160: the field check page and the evidence sheet. Refusals show no apply command, zero network,
+    # keyboard only, 200% zoom; the printed sheet's digests re-verify with the Python shell.
+    name: field check ${{ matrix.browser }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Page rebuilds byte for byte and matches SHA256SUMS.txt
+        run: node packages/predator-field-check/build.mjs --check
+      - name: Install the browser and poppler
+        working-directory: packages/predator-verify-web
+        run: |
+          npm install --no-save --no-audit --no-fund playwright@1.63.0
+          npx playwright install --with-deps chromium ${{ matrix.browser }}
+          sudo apt-get install -y --no-install-recommends poppler-utils
+      - name: Field check in the browser
+        run: node packages/predator-field-check/test/browser.test.mjs --browsers ${{ matrix.browser }} --python python
+      - name: Evidence sheet prints on one page and its digests re-verify in the Python shell
+        if: matrix.browser == 'chromium'
+        run: node packages/predator-field-check/test/evidence-sheet.test.mjs --python python
 
   time-to-pass-js:
     name: time to PASS js ${{ matrix.os }} node ${{ matrix.node }}

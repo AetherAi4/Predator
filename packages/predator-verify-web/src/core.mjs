@@ -1886,9 +1886,276 @@ async function cmdBlu4Incident(opts, cwd, fs) {
   return { code: r.ok ? 0 : 1, out: [...out, ...r.out] };
 }
 
+// ---------- ATL4S delivery package, field check (Lane 160) ----------
+// docs/research/atl4s-field-arrival-v1.md. Port of the Node shell's delivery command; same rules, same lines.
+
+const DELIVERY = 'atlas.delivery/v1';
+const DELIVERY_POLICY = 'atlas.delivery-local-policy/v1';
+const DELIVERY_OPERATION = 'verify-release-zip-sha256/v1';
+const DELIVERY_PLAN = 'atlas.delivery-plan/v1';
+const DELIVERY_RESULT = 'atlas.delivery-result/v1';
+export const DELIVERY_ARRIVAL = 'atlas.delivery-arrival/v1';
+const DELIVERY_LIMIT = 65536;
+const ARRIVAL_LIMIT = 4096;
+const DELIVERY_MAX_ARCHIVE = 2 * 16777216 + 65536;
+const DELIVERY_MAX_TIME = 253402300800;
+const DELIVERY_MANIFEST = ['schema', 'operation', 'audience', 'evidence_kind', 'capability_id', 'capability_revision',
+  'trust_receipt', 'source_verifier', 'expected_files', 'expires_at', 'max_archive_bytes'];
+const DELIVERY_POLICY_FIELDS = ['schema', 'audience', 'evidence_kind', 'expires_at', 'max_archive_bytes', 'revoked_revisions'];
+const DELIVERY_ORIGINS = ['historical', 'synthetic'];
+const ATLAS_ID = /^[A-Za-z0-9][A-Za-z0-9._:@/-]{0,159}$/;
+const RELEASE_NAME = /^[A-Za-z0-9][A-Za-z0-9._-]{0,95}$/;
+const DEVICE_NAME = /^(?:CON|PRN|AUX|NUL|COM[0-9]|LPT[0-9])$/i;
+export const ARRIVAL_FIELDS = ['schema', 'checked_at_ms', 'checker', 'verdict', 'reason', 'site', 'package_digest',
+  'trust_digest', 'key_fingerprint', 'capability_revision'];
+const ARRIVAL_CHECKER = /^predator-field-check [0-9a-f]{40}(?:\+dirty)?$/;
+
+export const shellQuote = arg => (/^[A-Za-z0-9_./@:=+-]+$/.test(arg) ? arg : "'" + arg.replace(/'/g, "'\\''") + "'");
+export const isoSeconds = s => new Date(s * 1000).toISOString().replace(/\.000Z$/, 'Z');
+const atlasId = v => typeof v === 'string' && ATLAS_ID.test(v);
+const atlasTime = v => Number.isSafeInteger(v) && v > 0 && v < DELIVERY_MAX_TIME;
+const archiveLimit = v => Number.isSafeInteger(v) && v >= 1 && v <= DELIVERY_MAX_ARCHIVE;
+const asciiBytes = text => utf8(text);
+const jsonDigest = async v => 'sha256:' + await sha256hex(asciiBytes(canonicalJson(v)));
+const without = (o, k) => Object.fromEntries(Object.entries(o).filter(([key]) => key !== k));
+
+function canonicalRecord(bytes, what) {
+  if (!sameBytes(asciiBytes(canonicalJson(parseStrict(decodeUtf8(bytes)))), bytes)) refuse(what + ' is not canonical JSON');
+}
+
+function checkReleaseFiles(files) {
+  if (!isObject(files) || Object.keys(files).length !== 2) refuse('invalid expected_files');
+  for (const [name, pin] of Object.entries(files)) {
+    if (!RELEASE_NAME.test(name) || name.endsWith('.') || DEVICE_NAME.test(name.split('.')[0]) || !isDigest(pin)) {
+      refuse('invalid expected_files');
+    }
+  }
+  if (new Set(Object.keys(files).map(n => n.toLowerCase())).size !== 2) refuse('invalid expected_files');
+}
+
+export function loadDeliveryPackage(bytes) {
+  if (bytes.length > DELIVERY_LIMIT) refuse('package is larger than 65536 bytes');
+  const record = parseStrict(decodeUtf8(bytes));
+  if (!sameMembers(record, ['manifest', 'signature']) || !isObject(record.manifest)) {
+    refuse('not an ' + DELIVERY + ' package (expected exactly manifest and signature)');
+  }
+  const m = record.manifest;
+  if (!sameMembers(m, DELIVERY_MANIFEST)) refuse('package manifest has missing or unexpected members');
+  if (m.schema !== DELIVERY || m.operation !== DELIVERY_OPERATION) refuse('unsupported package schema or operation');
+  for (const member of ['capability_id', 'audience']) if (!atlasId(m[member])) refuse('invalid ' + member);
+  if (!DELIVERY_ORIGINS.includes(m.evidence_kind)) refuse('invalid evidence_kind');
+  for (const member of ['capability_revision', 'trust_receipt', 'source_verifier']) if (!isDigest(m[member])) refuse('invalid ' + member);
+  checkReleaseFiles(m.expected_files);
+  if (!atlasTime(m.expires_at)) refuse('invalid expires_at');
+  if (!archiveLimit(m.max_archive_bytes)) refuse('invalid max_archive_bytes');
+  if (typeof record.signature !== 'string' || !/^[0-9a-f]{128}$/.test(record.signature)) refuse('invalid signature encoding');
+  canonicalRecord(bytes, 'package');
+  return record;
+}
+
+export function loadDeliveryPolicy(bytes) {
+  if (bytes.length > DELIVERY_LIMIT) refuse('trust file is larger than 65536 bytes');
+  const p = parseStrict(decodeUtf8(bytes));
+  if (!sameMembers(p, DELIVERY_POLICY_FIELDS) || p.schema !== DELIVERY_POLICY) refuse('not an ' + DELIVERY_POLICY + ' trust file');
+  if (!atlasId(p.audience)) refuse('invalid site in the trust file');
+  if (!DELIVERY_ORIGINS.includes(p.evidence_kind)) refuse('invalid evidence_kind in the trust file');
+  if (!atlasTime(p.expires_at)) refuse('invalid expires_at in the trust file');
+  if (!archiveLimit(p.max_archive_bytes)) refuse('invalid max_archive_bytes in the trust file');
+  if (!Array.isArray(p.revoked_revisions) || !p.revoked_revisions.every(isDigest)) refuse('invalid revoked_revisions in the trust file');
+  canonicalRecord(bytes, 'trust file');
+  return p;
+}
+
+async function verifyDelivery(record, policy, key, atMs) {
+  const m = record.manifest;
+  const sig = hexToBytes(record.signature);
+  if (!scalarBelowOrder(sig.subarray(32)) || !await ed25519Verify(key.key, asciiBytes(canonicalJson(m)), sig)) {
+    refuse('the package signature does not verify under the trusted key');
+  }
+  const now = Math.floor(atMs / 1000);
+  if (!(now < policy.expires_at)) refuse('the trust file expired at ' + isoSeconds(policy.expires_at));
+  if (!(now < m.expires_at)) refuse('the package expired at ' + isoSeconds(m.expires_at));
+  if (m.audience !== policy.audience) {
+    refuse('the package is for site ' + quote(m.audience) + '; this trust file is for site ' + quote(policy.audience));
+  }
+  if (m.evidence_kind !== policy.evidence_kind) {
+    refuse('the package carries ' + m.evidence_kind + ' evidence; this trust file accepts ' + policy.evidence_kind);
+  }
+  if (policy.revoked_revisions.includes(m.capability_revision)) refuse("the trust file revokes this package's capability revision");
+}
+
+async function checkDeliveryResult(bytes, manifest, packageDigest, policyDigest) {
+  if (bytes.length > DELIVERY_LIMIT) refuse('retest record is larger than 65536 bytes');
+  const r = parseStrict(decodeUtf8(bytes));
+  const fields = ['schema', 'operation', 'capability_revision', 'plan', 'status', 'comparisons', 'result_digest'];
+  if (!sameMembers(r, fields) || r.schema !== DELIVERY_RESULT || r.operation !== DELIVERY_OPERATION) {
+    refuse('not an ' + DELIVERY_RESULT + ' record');
+  }
+  const plan = r.plan;
+  const planFields = ['schema', 'operation', 'package_digest', 'policy_digest', 'target_digest', 'file_sizes', 'plan_digest'];
+  if (!sameMembers(plan, planFields) || plan.schema !== DELIVERY_PLAN || plan.operation !== DELIVERY_OPERATION) {
+    refuse('the retest record holds no ' + DELIVERY_PLAN + ' plan');
+  }
+  const names = Object.keys(manifest.expected_files).sort(compareCodePoints);
+  const sizes = plan.file_sizes;
+  if (!['package_digest', 'policy_digest', 'target_digest', 'plan_digest'].every(k => isDigest(plan[k])) ||
+      !isObject(sizes) || Object.keys(sizes).sort(compareCodePoints).join('\0') !== names.join('\0') ||
+      !Object.values(sizes).every(v => Number.isSafeInteger(v) && v >= 0 && v <= 16777216)) {
+    refuse('the retest plan is malformed');
+  }
+  if (plan.plan_digest !== await jsonDigest(without(plan, 'plan_digest'))) refuse('the retest plan digest does not match its contents');
+  if (plan.package_digest !== packageDigest) refuse('the retest was run on a different package');
+  if (plan.policy_digest !== policyDigest) refuse('the retest was run under a different trust file');
+  if (r.capability_revision !== manifest.capability_revision) refuse('the retest names a different capability revision');
+  const comparisons = r.comparisons;
+  if (!Array.isArray(comparisons) || comparisons.length !== names.length ||
+      !comparisons.every((c, i) => isObject(c) && c.file === names[i])) {
+    refuse("the retest does not compare exactly the package's files");
+  }
+  for (const c of comparisons) {
+    if (!sameMembers(c, ['file', 'expected', 'observed', 'matches']) || !isDigest(c.observed) ||
+        c.expected !== manifest.expected_files[c.file] || c.matches !== (c.observed === c.expected)) {
+      refuse('the retest comparison for ' + quote(c.file) + ' is inconsistent');
+    }
+  }
+  if (r.status !== (comparisons.every(c => c.matches) ? 'MATCH' : 'MISMATCH')) refuse('the retest status does not follow from its comparisons');
+  if (r.result_digest !== await jsonDigest(without(r, 'result_digest'))) refuse('the retest result digest does not match its contents');
+  return r;
+}
+
+export function loadArrival(bytes) {
+  if (bytes.length > ARRIVAL_LIMIT) refuse('arrival receipt is larger than 4096 bytes');
+  const a = parseStrict(decodeUtf8(bytes));
+  if (!sameMembers(a, ARRIVAL_FIELDS) || a.schema !== DELIVERY_ARRIVAL) refuse('not an ' + DELIVERY_ARRIVAL + ' receipt');
+  let ok = isTime(a.checked_at_ms) && typeof a.checker === 'string' && ARRIVAL_CHECKER.test(a.checker) &&
+    (a.verdict === 'accepted' || a.verdict === 'refused') && (a.site === null || atlasId(a.site)) &&
+    ['package_digest', 'trust_digest', 'key_fingerprint', 'capability_revision'].every(k => isDigestOrNull(a[k]));
+  if (a.verdict === 'accepted') ok = ok && a.reason === null;
+  else ok = ok && typeof a.reason === 'string' && /^[\x20-\x7e]{1,512}$/.test(a.reason);
+  if (!ok) refuse('arrival receipt has an invalid member');
+  canonicalRecord(bytes, 'arrival receipt');
+  return a;
+}
+
+function deliveryKind(bytes) {
+  let doc;
+  try {
+    doc = parseLoose(decodeUtf8(bytes));
+  } catch (error) {
+    if (error instanceof Refusal) return null;
+    throw error;
+  }
+  if (isObject(doc) && doc.schema === DELIVERY_ARRIVAL) return 'arrival';
+  if (isObject(doc) && doc.schema === DELIVERY_RESULT) return 'result';
+  return null;
+}
+
+async function cmdDelivery(opts, cwd, fs, nowMs) {
+  const [packageName, policyName, keyName] = [opts.positional[0], opts.trust, opts.trustedKey];
+  const extras = {};
+  for (const name of opts.positional.slice(1)) {
+    const data = readBytes(fs, resolvePath(cwd, name), name);
+    const kind = deliveryKind(data);
+    if (kind === null) refuse(name + ' is neither an arrival receipt nor a retest record');
+    if (extras[kind]) refuse('give at most one arrival receipt and one retest record');
+    extras[kind] = { name, data };
+  }
+  let arrival = null;
+  if (extras.arrival) {
+    try {
+      arrival = loadArrival(extras.arrival.data);
+    } catch (error) {
+      if (!(error instanceof Refusal)) throw error;
+      return { code: 1, out: ['Arrival ' + extras.arrival.name + ' FAIL | ' + error.message, 'Verdict FAIL'] };
+    }
+  }
+  const at = opts.at ?? (arrival ? arrival.checked_at_ms : nowMs);
+  const seen = { site: null, package_digest: null, trust_digest: null, key_fingerprint: null, capability_revision: null };
+  const out = [];
+  let reason = null;
+  let record = null;
+  let policy = null;
+  const step = async (fail, body) => {
+    try {
+      return await body();
+    } catch (error) {
+      if (error instanceof Refusal) out.push(fail + ' FAIL | ' + error.message);
+      throw error;
+    }
+  };
+  try {
+    await step('Trust ' + policyName, async () => {
+      const data = readBytes(fs, resolvePath(cwd, policyName), 'trust file');
+      seen.trust_digest = 'sha256:' + await sha256hex(data);
+      policy = loadDeliveryPolicy(data);
+      seen.site = policy.audience;
+    });
+    out.push('Trust ' + policyName + ' | site ' + policy.audience + ' | ' + seen.trust_digest);
+    const key = await step('Key ' + keyName, () => keyFromPem(decodeUtf8(readBytes(fs, resolvePath(cwd, keyName), 'trusted key file'))));
+    seen.key_fingerprint = key.fingerprint;
+    out.push('Key ' + keyName + ' | ' + key.fingerprint);
+    await step(packageName, async () => {
+      const data = readBytes(fs, resolvePath(cwd, packageName), 'package');
+      seen.package_digest = 'sha256:' + await sha256hex(data);
+      record = loadDeliveryPackage(data);
+      seen.capability_revision = record.manifest.capability_revision;
+      await verifyDelivery(record, policy, key, at);
+    });
+  } catch (error) {
+    if (!(error instanceof Refusal)) throw error;
+    reason = error.message;
+  }
+  let ok = reason === null;
+  if (ok) {
+    const m = record.manifest;
+    out.push(packageName + ' PASS | ' + DELIVERY + ' | ed25519 | site ' + m.audience + ' | capability ' + m.capability_id +
+      ' | revision ' + m.capability_revision + ' | ' + seen.package_digest);
+    for (const name of Object.keys(m.expected_files).sort(compareCodePoints)) out.push('File ' + name + ' | ' + m.expected_files[name]);
+  }
+  if (arrival !== null) {
+    const mine = { ...seen, verdict: ok ? 'accepted' : 'refused', reason };
+    const differ = ARRIVAL_FIELDS.slice(3).filter(k => arrival[k] !== mine[k]);
+    if (differ.length) {
+      out.push('Arrival ' + extras.arrival.name + ' FAIL | its ' + differ[0] + ' differs from this check');
+      ok = false;
+    } else {
+      out.push('Arrival ' + extras.arrival.name + ' MATCH | ' + arrival.verdict + ' at ' + arrival.checked_at_ms + ' | sha256:' +
+        await sha256hex(extras.arrival.data));
+    }
+  }
+  if (extras.result) {
+    const name = extras.result.name;
+    if (record === null || policy === null || reason !== null) {
+      out.push('Retest ' + name + ' FAIL | not checked, because the package was refused');
+      ok = false;
+    } else {
+      try {
+        const r = await checkDeliveryResult(extras.result.data, record.manifest, seen.package_digest, seen.trust_digest);
+        out.push('Retest ' + name + ' | ' + r.status + ' | bound to this package and trust file | target ' + r.plan.target_digest +
+          ' | result ' + r.result_digest);
+      } catch (error) {
+        if (!(error instanceof Refusal)) throw error;
+        out.push('Retest ' + name + ' FAIL | ' + error.message);
+        ok = false;
+      }
+    }
+  }
+  if (ok) {
+    // Only a delivery that passed every check gets the commands that apply it.
+    const base = [packageName, '--policy', policyName, '--key', keyName].map(shellQuote).join(' ');
+    out.push('Apply 1 | atlas-delivery plan ' + base + ' --target RELEASE_ARCHIVE');
+    out.push('Apply 2 | atlas-delivery check ' + base + ' --target RELEASE_ARCHIVE --approve-plan PLAN_DIGEST');
+    out.push('Verdict PASS (delivery: genuine under the trusted key and for site ' + policy.audience + ' at ' +
+      isoSeconds(Math.floor(at / 1000)) + ')');
+  } else {
+    out.push('Verdict FAIL');
+  }
+  return { code: ok ? 0 : 1, out };
+}
+
 // ---------- argument parsing, as in the shells ----------
 
-const COMMANDS = ['receipt', 'chain', 'repo', 'blu4', 'blu4-incident'];
+const COMMANDS = ['receipt', 'chain', 'repo', 'blu4', 'blu4-incident', 'delivery'];
 export const USAGE = [
   'predator-verify ' + CORE_VERSION + ' (browser page)',
   'Usage:',
@@ -1897,6 +2164,7 @@ export const USAGE = [
   '  predator-verify repo [path] [--trusted-key PEM | --trusted JSON] [--legacy-ed25519]',
   '  predator-verify blu4 <files...> --trust JSON   (BLU4 contract v1 objects, oldest first)',
   '  predator-verify blu4-incident <bundle> --trust JSON   (check one incident bundle and print its timeline)',
+  '  predator-verify delivery <package> [arrival] [retest] --trust POLICY --trusted-key PEM [--at MS]   (ATL4S field check)',
 ];
 
 function usageError(message) {
@@ -1924,6 +2192,12 @@ export function parseArgv(argv) {
       const value = inline ?? rest[++i];
       if (!isNonempty(value)) return { error: flag + ' needs a value' };
       opts[{ '--trusted': 'trusted', '--trusted-key': 'trustedKey', '--trust': 'trust' }[flag]] = value;
+    } else if (flag === '--at') {
+      const value = inline ?? rest[++i];
+      if (typeof value !== 'string' || !/^(?:0|[1-9][0-9]{0,15})$/.test(value) || Number(value) > Number.MAX_SAFE_INTEGER) {
+        return { error: flag + ' needs a whole number from 0 to 9007199254740991' };
+      }
+      opts.at = Number(value);
     } else if (flag === '--legacy-ed25519' || flag === '--offline' || flag === '--staged') {
       if (inline !== undefined) return { error: flag + ' takes no value' };
       opts[{ '--legacy-ed25519': 'legacy', '--offline': 'offline', '--staged': 'staged' }[flag]] = true;
@@ -1951,9 +2225,18 @@ export async function run(argv, { fs, cwd = '' } = {}) {
   if (c === 'chain' && opts.positional.length < 1) return usageError('chain takes one or more files, oldest first');
   if (c === 'repo' && opts.positional.length > 1) return usageError('repo takes at most one path');
   if ((c === 'receipt' || c === 'chain') && !hasTrust) return usageError(c + ' needs --trusted-key or --trusted');
-  if (opts.trust !== undefined && c !== 'blu4' && c !== 'blu4-incident') {
-    return usageError('--trust applies to blu4 and blu4-incident only');
+  if (c === 'delivery') {
+    if (opts.trusted !== undefined || opts.legacy) {
+      return usageError('delivery takes --trust and --trusted-key, not --trusted, --legacy-ed25519, --staged or --min-generation');
+    }
+    if (opts.trust === undefined || opts.trustedKey === undefined || opts.positional.length < 1 || opts.positional.length > 3) {
+      return usageError('delivery needs one package, at most an arrival receipt and a retest record, --trust and --trusted-key');
+    }
   }
+  if (opts.trust !== undefined && c !== 'blu4' && c !== 'blu4-incident' && c !== 'delivery') {
+    return usageError('--trust applies to blu4, blu4-incident and delivery only');
+  }
+  if (opts.at !== undefined && c !== 'delivery') return usageError('--at applies to delivery only');
   if (c === 'blu4-incident' && (hasTrust || opts.legacy || opts.staged)) {
     return usageError(c + ' takes --trust, not --trusted-key, --trusted, --legacy-ed25519 or --staged');
   }
@@ -1972,6 +2255,7 @@ export async function run(argv, { fs, cwd = '' } = {}) {
     if (c === 'chain') return await cmdChain(opts, cwd, fs);
     if (c === 'repo') return await cmdRepo(opts, cwd, fs);
     if (c === 'blu4-incident') return await cmdBlu4Incident(opts, cwd, fs);
+    if (c === 'delivery') return await cmdDelivery(opts, cwd, fs, Date.now());
     return await cmdBlu4(opts, cwd, fs);
   } catch (error) {
     if (error instanceof Refusal) return { code: 1, out: ['Verdict FAIL (' + error.message + ')'] };

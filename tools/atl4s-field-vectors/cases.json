@@ -1,0 +1,391 @@
+{
+  "schema": "atl4s.field-vectors/v1",
+  "contract": "docs/research/atl4s-field-arrival-v1.md",
+  "cwd": "tools/atl4s-field-vectors",
+  "cases": [
+    {
+      "name": "genuine",
+      "argv": [
+        "delivery",
+        "valid/package.json",
+        "--trust",
+        "trust/policy.json",
+        "--trusted-key",
+        "trust/atlas.pub",
+        "--at",
+        "1796346000000"
+      ],
+      "exit": 0,
+      "out": [
+        "Trust trust/policy.json | site site-a | sha256:f0b938e1aa5471075bee79153681f422095d020cf7556142940556fa9ada4a91",
+        "Key trust/atlas.pub | sha256:503d8ee46d581c649966569ae095e27041de83322e8e0480e5539e00d2d5d874",
+        "valid/package.json PASS | atlas.delivery/v1 | ed25519 | site site-a | capability atlas.package-manifest-integrity:3333333333333333333333333333333333333333333333333333333333333333 | revision sha256:4bdeafd61e52242ca30ba1f34e0ebf177ce5e91ef12570502b880a435e4bf21b | sha256:55975d6e722988dbb463ca148cef5e1ab3adc52561b7307580369ebab2bdd936",
+        "File MANIFEST.json | sha256:9c508efecaf4ee8f7de6f2e783b77a3d3f933e38199109f614bd9b0dda36f57d",
+        "File release.tar | sha256:5ad5e5596bf01b8d6c3ddd19d1be566bde964c8dd1d96278497efa88afeacacd",
+        "Apply 1 | atlas-delivery plan valid/package.json --policy trust/policy.json --key trust/atlas.pub --target RELEASE_ARCHIVE",
+        "Apply 2 | atlas-delivery check valid/package.json --policy trust/policy.json --key trust/atlas.pub --target RELEASE_ARCHIVE --approve-plan PLAN_DIGEST",
+        "Verdict PASS (delivery: genuine under the trusted key and for site site-a at 2026-12-04T01:00:00Z)"
+      ]
+    },
+    {
+      "name": "genuine-with-arrival-and-retest",
+      "argv": [
+        "delivery",
+        "valid/package.json",
+        "valid/arrival-accepted.json",
+        "valid/result-match.json",
+        "--trust",
+        "trust/policy.json",
+        "--trusted-key",
+        "trust/atlas.pub"
+      ],
+      "exit": 0,
+      "out": [
+        "Trust trust/policy.json | site site-a | sha256:f0b938e1aa5471075bee79153681f422095d020cf7556142940556fa9ada4a91",
+        "Key trust/atlas.pub | sha256:503d8ee46d581c649966569ae095e27041de83322e8e0480e5539e00d2d5d874",
+        "valid/package.json PASS | atlas.delivery/v1 | ed25519 | site site-a | capability atlas.package-manifest-integrity:3333333333333333333333333333333333333333333333333333333333333333 | revision sha256:4bdeafd61e52242ca30ba1f34e0ebf177ce5e91ef12570502b880a435e4bf21b | sha256:55975d6e722988dbb463ca148cef5e1ab3adc52561b7307580369ebab2bdd936",
+        "File MANIFEST.json | sha256:9c508efecaf4ee8f7de6f2e783b77a3d3f933e38199109f614bd9b0dda36f57d",
+        "File release.tar | sha256:5ad5e5596bf01b8d6c3ddd19d1be566bde964c8dd1d96278497efa88afeacacd",
+        "Arrival valid/arrival-accepted.json MATCH | accepted at 1796346000000 | sha256:982a38a7f57d80ec4cddede28f04ea3c23c57844e1dd4a61415f39cc1fb3a051",
+        "Retest valid/result-match.json | MATCH | bound to this package and trust file | target sha256:cc9e3822e7bc764d153d96cace4620b5654e1cce568f31b72eec2531a5c675ad | result sha256:fa9ebad18cf0e688cfbbe580b18304909c847a7b9b2690324a730bd15dc8b9de",
+        "Apply 1 | atlas-delivery plan valid/package.json --policy trust/policy.json --key trust/atlas.pub --target RELEASE_ARCHIVE",
+        "Apply 2 | atlas-delivery check valid/package.json --policy trust/policy.json --key trust/atlas.pub --target RELEASE_ARCHIVE --approve-plan PLAN_DIGEST",
+        "Verdict PASS (delivery: genuine under the trusted key and for site site-a at 2026-12-04T01:00:00Z)"
+      ]
+    },
+    {
+      "name": "retest-mismatch-is-reported",
+      "argv": [
+        "delivery",
+        "valid/package.json",
+        "valid/result-mismatch.json",
+        "--trust",
+        "trust/policy.json",
+        "--trusted-key",
+        "trust/atlas.pub",
+        "--at",
+        "1796346000000"
+      ],
+      "exit": 0,
+      "out": [
+        "Trust trust/policy.json | site site-a | sha256:f0b938e1aa5471075bee79153681f422095d020cf7556142940556fa9ada4a91",
+        "Key trust/atlas.pub | sha256:503d8ee46d581c649966569ae095e27041de83322e8e0480e5539e00d2d5d874",
+        "valid/package.json PASS | atlas.delivery/v1 | ed25519 | site site-a | capability atlas.package-manifest-integrity:3333333333333333333333333333333333333333333333333333333333333333 | revision sha256:4bdeafd61e52242ca30ba1f34e0ebf177ce5e91ef12570502b880a435e4bf21b | sha256:55975d6e722988dbb463ca148cef5e1ab3adc52561b7307580369ebab2bdd936",
+        "File MANIFEST.json | sha256:9c508efecaf4ee8f7de6f2e783b77a3d3f933e38199109f614bd9b0dda36f57d",
+        "File release.tar | sha256:5ad5e5596bf01b8d6c3ddd19d1be566bde964c8dd1d96278497efa88afeacacd",
+        "Retest valid/result-mismatch.json | MISMATCH | bound to this package and trust file | target sha256:cc9e3822e7bc764d153d96cace4620b5654e1cce568f31b72eec2531a5c675ad | result sha256:cede259e1f5ec81cef1af4f00af1c184f78c5bd398042b587809fea7b0255b83",
+        "Apply 1 | atlas-delivery plan valid/package.json --policy trust/policy.json --key trust/atlas.pub --target RELEASE_ARCHIVE",
+        "Apply 2 | atlas-delivery check valid/package.json --policy trust/policy.json --key trust/atlas.pub --target RELEASE_ARCHIVE --approve-plan PLAN_DIGEST",
+        "Verdict PASS (delivery: genuine under the trusted key and for site site-a at 2026-12-04T01:00:00Z)"
+      ]
+    },
+    {
+      "name": "tampered",
+      "argv": [
+        "delivery",
+        "refusals/tampered.json",
+        "--trust",
+        "trust/policy.json",
+        "--trusted-key",
+        "trust/atlas.pub",
+        "--at",
+        "1796346000000"
+      ],
+      "exit": 1,
+      "out": [
+        "Trust trust/policy.json | site site-a | sha256:f0b938e1aa5471075bee79153681f422095d020cf7556142940556fa9ada4a91",
+        "Key trust/atlas.pub | sha256:503d8ee46d581c649966569ae095e27041de83322e8e0480e5539e00d2d5d874",
+        "refusals/tampered.json FAIL | the package signature does not verify under the trusted key",
+        "Verdict FAIL"
+      ]
+    },
+    {
+      "name": "other-site",
+      "argv": [
+        "delivery",
+        "refusals/other-site.json",
+        "--trust",
+        "trust/policy.json",
+        "--trusted-key",
+        "trust/atlas.pub",
+        "--at",
+        "1796346000000"
+      ],
+      "exit": 1,
+      "out": [
+        "Trust trust/policy.json | site site-a | sha256:f0b938e1aa5471075bee79153681f422095d020cf7556142940556fa9ada4a91",
+        "Key trust/atlas.pub | sha256:503d8ee46d581c649966569ae095e27041de83322e8e0480e5539e00d2d5d874",
+        "refusals/other-site.json FAIL | the package is for site \"site-b\"; this trust file is for site \"site-a\"",
+        "Verdict FAIL"
+      ]
+    },
+    {
+      "name": "trust-file-for-another-site",
+      "argv": [
+        "delivery",
+        "valid/package.json",
+        "--trust",
+        "trust/policy-site-b.json",
+        "--trusted-key",
+        "trust/atlas.pub",
+        "--at",
+        "1796346000000"
+      ],
+      "exit": 1,
+      "out": [
+        "Trust trust/policy-site-b.json | site site-b | sha256:3d7a88684e841e543e3ddc66872bf755e7b01e89863f7b51f54627fc388b20a1",
+        "Key trust/atlas.pub | sha256:503d8ee46d581c649966569ae095e27041de83322e8e0480e5539e00d2d5d874",
+        "valid/package.json FAIL | the package is for site \"site-a\"; this trust file is for site \"site-b\"",
+        "Verdict FAIL"
+      ]
+    },
+    {
+      "name": "expired-trust-file",
+      "argv": [
+        "delivery",
+        "valid/package.json",
+        "--trust",
+        "trust/policy-expired.json",
+        "--trusted-key",
+        "trust/atlas.pub",
+        "--at",
+        "1796346000000"
+      ],
+      "exit": 1,
+      "out": [
+        "Trust trust/policy-expired.json | site site-a | sha256:3c7938e99ba39d27dfc1f8065d30323bf160adec3ca67bddb1654bcc3e6cb57d",
+        "Key trust/atlas.pub | sha256:503d8ee46d581c649966569ae095e27041de83322e8e0480e5539e00d2d5d874",
+        "valid/package.json FAIL | the trust file expired at 2026-09-21T14:13:20Z",
+        "Verdict FAIL"
+      ]
+    },
+    {
+      "name": "expired-package",
+      "argv": [
+        "delivery",
+        "refusals/expired-package.json",
+        "--trust",
+        "trust/policy.json",
+        "--trusted-key",
+        "trust/atlas.pub",
+        "--at",
+        "1796346000000"
+      ],
+      "exit": 1,
+      "out": [
+        "Trust trust/policy.json | site site-a | sha256:f0b938e1aa5471075bee79153681f422095d020cf7556142940556fa9ada4a91",
+        "Key trust/atlas.pub | sha256:503d8ee46d581c649966569ae095e27041de83322e8e0480e5539e00d2d5d874",
+        "refusals/expired-package.json FAIL | the package expired at 2026-09-21T14:13:20Z",
+        "Verdict FAIL"
+      ]
+    },
+    {
+      "name": "signed-by-another-key",
+      "argv": [
+        "delivery",
+        "refusals/other-key.json",
+        "--trust",
+        "trust/policy.json",
+        "--trusted-key",
+        "trust/atlas.pub",
+        "--at",
+        "1796346000000"
+      ],
+      "exit": 1,
+      "out": [
+        "Trust trust/policy.json | site site-a | sha256:f0b938e1aa5471075bee79153681f422095d020cf7556142940556fa9ada4a91",
+        "Key trust/atlas.pub | sha256:503d8ee46d581c649966569ae095e27041de83322e8e0480e5539e00d2d5d874",
+        "refusals/other-key.json FAIL | the package signature does not verify under the trusted key",
+        "Verdict FAIL"
+      ]
+    },
+    {
+      "name": "wrong-trusted-key",
+      "argv": [
+        "delivery",
+        "valid/package.json",
+        "--trust",
+        "trust/policy.json",
+        "--trusted-key",
+        "trust/other.pub",
+        "--at",
+        "1796346000000"
+      ],
+      "exit": 1,
+      "out": [
+        "Trust trust/policy.json | site site-a | sha256:f0b938e1aa5471075bee79153681f422095d020cf7556142940556fa9ada4a91",
+        "Key trust/other.pub | sha256:744f36cca67eb1912cb282e08e86bd2fe0d09004a28cf6e7c6bd56cdd6bf65aa",
+        "valid/package.json FAIL | the package signature does not verify under the trusted key",
+        "Verdict FAIL"
+      ]
+    },
+    {
+      "name": "revoked",
+      "argv": [
+        "delivery",
+        "valid/package.json",
+        "--trust",
+        "trust/policy-revoked.json",
+        "--trusted-key",
+        "trust/atlas.pub",
+        "--at",
+        "1796346000000"
+      ],
+      "exit": 1,
+      "out": [
+        "Trust trust/policy-revoked.json | site site-a | sha256:1122de5cc4a5349757994190f28b068b123eb6e44f24f69274fa24d0b41578a1",
+        "Key trust/atlas.pub | sha256:503d8ee46d581c649966569ae095e27041de83322e8e0480e5539e00d2d5d874",
+        "valid/package.json FAIL | the trust file revokes this package's capability revision",
+        "Verdict FAIL"
+      ]
+    },
+    {
+      "name": "evidence-kind",
+      "argv": [
+        "delivery",
+        "valid/package.json",
+        "--trust",
+        "trust/policy-historical.json",
+        "--trusted-key",
+        "trust/atlas.pub",
+        "--at",
+        "1796346000000"
+      ],
+      "exit": 1,
+      "out": [
+        "Trust trust/policy-historical.json | site site-a | sha256:9075fc1242a4417e729bc6aa7f7bf40ca45e69e016247011fbc2d9a759d62754",
+        "Key trust/atlas.pub | sha256:503d8ee46d581c649966569ae095e27041de83322e8e0480e5539e00d2d5d874",
+        "valid/package.json FAIL | the package carries synthetic evidence; this trust file accepts historical",
+        "Verdict FAIL"
+      ]
+    },
+    {
+      "name": "noncanonical",
+      "argv": [
+        "delivery",
+        "refusals/noncanonical.json",
+        "--trust",
+        "trust/policy.json",
+        "--trusted-key",
+        "trust/atlas.pub",
+        "--at",
+        "1796346000000"
+      ],
+      "exit": 1,
+      "out": [
+        "Trust trust/policy.json | site site-a | sha256:f0b938e1aa5471075bee79153681f422095d020cf7556142940556fa9ada4a91",
+        "Key trust/atlas.pub | sha256:503d8ee46d581c649966569ae095e27041de83322e8e0480e5539e00d2d5d874",
+        "refusals/noncanonical.json FAIL | package is not canonical JSON",
+        "Verdict FAIL"
+      ]
+    },
+    {
+      "name": "unknown-member",
+      "argv": [
+        "delivery",
+        "refusals/unknown-member.json",
+        "--trust",
+        "trust/policy.json",
+        "--trusted-key",
+        "trust/atlas.pub",
+        "--at",
+        "1796346000000"
+      ],
+      "exit": 1,
+      "out": [
+        "Trust trust/policy.json | site site-a | sha256:f0b938e1aa5471075bee79153681f422095d020cf7556142940556fa9ada4a91",
+        "Key trust/atlas.pub | sha256:503d8ee46d581c649966569ae095e27041de83322e8e0480e5539e00d2d5d874",
+        "refusals/unknown-member.json FAIL | not an atlas.delivery/v1 package (expected exactly manifest and signature)",
+        "Verdict FAIL"
+      ]
+    },
+    {
+      "name": "refused-arrival-reproduces",
+      "argv": [
+        "delivery",
+        "refusals/tampered.json",
+        "valid/arrival-refused.json",
+        "--trust",
+        "trust/policy.json",
+        "--trusted-key",
+        "trust/atlas.pub"
+      ],
+      "exit": 1,
+      "out": [
+        "Trust trust/policy.json | site site-a | sha256:f0b938e1aa5471075bee79153681f422095d020cf7556142940556fa9ada4a91",
+        "Key trust/atlas.pub | sha256:503d8ee46d581c649966569ae095e27041de83322e8e0480e5539e00d2d5d874",
+        "refusals/tampered.json FAIL | the package signature does not verify under the trusted key",
+        "Arrival valid/arrival-refused.json MATCH | refused at 1796346000000 | sha256:48c16a79544cddfc90fbbd52a91fb46a739eb20309945e0d51f0f742c494f604",
+        "Verdict FAIL"
+      ]
+    },
+    {
+      "name": "arrival-for-another-package",
+      "argv": [
+        "delivery",
+        "valid/package.json",
+        "refusals/arrival-wrong-package.json",
+        "--trust",
+        "trust/policy.json",
+        "--trusted-key",
+        "trust/atlas.pub"
+      ],
+      "exit": 1,
+      "out": [
+        "Trust trust/policy.json | site site-a | sha256:f0b938e1aa5471075bee79153681f422095d020cf7556142940556fa9ada4a91",
+        "Key trust/atlas.pub | sha256:503d8ee46d581c649966569ae095e27041de83322e8e0480e5539e00d2d5d874",
+        "valid/package.json PASS | atlas.delivery/v1 | ed25519 | site site-a | capability atlas.package-manifest-integrity:3333333333333333333333333333333333333333333333333333333333333333 | revision sha256:4bdeafd61e52242ca30ba1f34e0ebf177ce5e91ef12570502b880a435e4bf21b | sha256:55975d6e722988dbb463ca148cef5e1ab3adc52561b7307580369ebab2bdd936",
+        "File MANIFEST.json | sha256:9c508efecaf4ee8f7de6f2e783b77a3d3f933e38199109f614bd9b0dda36f57d",
+        "File release.tar | sha256:5ad5e5596bf01b8d6c3ddd19d1be566bde964c8dd1d96278497efa88afeacacd",
+        "Arrival refusals/arrival-wrong-package.json FAIL | its package_digest differs from this check",
+        "Verdict FAIL"
+      ]
+    },
+    {
+      "name": "retest-status-forged",
+      "argv": [
+        "delivery",
+        "valid/package.json",
+        "refusals/result-status-forged.json",
+        "--trust",
+        "trust/policy.json",
+        "--trusted-key",
+        "trust/atlas.pub",
+        "--at",
+        "1796346000000"
+      ],
+      "exit": 1,
+      "out": [
+        "Trust trust/policy.json | site site-a | sha256:f0b938e1aa5471075bee79153681f422095d020cf7556142940556fa9ada4a91",
+        "Key trust/atlas.pub | sha256:503d8ee46d581c649966569ae095e27041de83322e8e0480e5539e00d2d5d874",
+        "valid/package.json PASS | atlas.delivery/v1 | ed25519 | site site-a | capability atlas.package-manifest-integrity:3333333333333333333333333333333333333333333333333333333333333333 | revision sha256:4bdeafd61e52242ca30ba1f34e0ebf177ce5e91ef12570502b880a435e4bf21b | sha256:55975d6e722988dbb463ca148cef5e1ab3adc52561b7307580369ebab2bdd936",
+        "File MANIFEST.json | sha256:9c508efecaf4ee8f7de6f2e783b77a3d3f933e38199109f614bd9b0dda36f57d",
+        "File release.tar | sha256:5ad5e5596bf01b8d6c3ddd19d1be566bde964c8dd1d96278497efa88afeacacd",
+        "Retest refusals/result-status-forged.json FAIL | the retest status does not follow from its comparisons",
+        "Verdict FAIL"
+      ]
+    },
+    {
+      "name": "retest-not-checked-after-refusal",
+      "argv": [
+        "delivery",
+        "refusals/tampered.json",
+        "valid/result-match.json",
+        "--trust",
+        "trust/policy.json",
+        "--trusted-key",
+        "trust/atlas.pub",
+        "--at",
+        "1796346000000"
+      ],
+      "exit": 1,
+      "out": [
+        "Trust trust/policy.json | site site-a | sha256:f0b938e1aa5471075bee79153681f422095d020cf7556142940556fa9ada4a91",
+        "Key trust/atlas.pub | sha256:503d8ee46d581c649966569ae095e27041de83322e8e0480e5539e00d2d5d874",
+        "refusals/tampered.json FAIL | the package signature does not verify under the trusted key",
+        "Retest valid/result-match.json FAIL | not checked, because the package was refused",
+        "Verdict FAIL"
+      ]
+    }
+  ]
+}
