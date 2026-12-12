@@ -619,6 +619,8 @@ The studies below identify the workload, comparison, and observation that suppor
 | :--- | :--- | :--- |
 | [CharLS Q3](docs/research/charls-q3.md) | Sixteen of 24 protected tests passed before the repair. All 24 passed afterward. | A dependent repair on real C++ source resolved a deliberately introduced fault and preserved every earlier pass. [Data](docs/research/charls-q3.json) |
 | [QPACK](docs/research/gen3-qpack-experiment1.md) | Feedback found five of eight introduced faults. The comparison without feedback found two. | The adaptive classical comparison was incomplete. The selector’s independent contribution remains unresolved. [Data](docs/research/gen3-qpack-experiment1.json) |
+| [Gen3 open-source fixes](docs/research/gen3-oss-upstream.md) | Of 27 pull requests to 19 projects, 13 merged and 2 more landed as our commit. Six are open and four were closed without landing. | Fixes to faults other people had reported. A person chose each issue and opened each pull request. Read on 12 December 2026. [Data](docs/research/gen3-oss-upstream.json) |
+| [Gen4 OSS repair study](docs/research/preregistrations/PREDATOR_GEN4_OSS_REPAIR_V1/PREREG.md) | Registered, not run. | Whether a Gen4 mission can find, prove, repair and deliver a fix with a person acting only at the gates. Targets, checks and thresholds are fixed before the first run. |
 
 <a id="model-1-experiments"></a><a id="replay-at-0-inference-solve-once-run-again-without-the-model"></a><a id="replay-path"></a>
 
