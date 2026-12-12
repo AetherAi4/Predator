@@ -1,0 +1,89 @@
+{
+ "action": "Allow commands.run `git status --short` in mission m-fixture-185 without asking: at most 25 times, until 24 hours after you sign or the mission ends, whichever is first.",
+ "argument_digest": "sha256:50bba26a618c976b83ebadcb90470d14bf48fda17851aa9c8557f12cd9014267",
+ "asked_at_ms": 1796947800000,
+ "asked_by": "answer-once",
+ "card_id": "draft-2cd2f6d16c6d-138614a7",
+ "kind": "standing-draft",
+ "lapses_at_ms": 1797552600000,
+ "rule": "Lane 185: 5 approvals in a row within 14 days",
+ "schema": "predator.approval-card/v1",
+ "scope": null,
+ "subject": {
+  "expiry": {
+   "asked": "mission end or 7 days, whichever is sooner",
+   "signed_ms": 86400000,
+   "why": "a standing approval lasts at most 24 hours (Lane 170); this lane does not widen it, and the rule covers mission m-fixture-185 only, so nothing once it ends"
+  },
+  "group_key": "sha256:2cd2f6d16c6d4ecdfb4ad4e301d6e25cec416fa1cc280fa5680e5fecaef8a8d8",
+  "left_out": [],
+  "mission": {
+   "brief": "A fixture mission for Lane 185.",
+   "mission_digest": "sha256:83dbf512885e66315352a704f3eef0bb4174182be2e904969147f4b060b987b9",
+   "mission_id": "m-fixture-185"
+  },
+  "proposal": {
+   "applies_to": {
+    "mission_id": "m-fixture-185"
+   },
+   "argv_prefix": [
+    "git",
+    "status",
+    "--short"
+   ],
+   "decision": "allow",
+   "expires_after_signing_ms": 86400000,
+   "max_uses": 25,
+   "mission_digest": "sha256:83dbf512885e66315352a704f3eef0bb4174182be2e904969147f4b060b987b9",
+   "scope_receipt_digest": "sha256:5f161c9149882e0e10124bc5dd5c11f0fbe8ec452edd52bcec76b01e9252cb33",
+   "tool": "commands.run"
+  },
+  "records": [
+   {
+    "answer_digest": "sha256:ee3db1fe5df6dac28b14774b73b6cb0e5d47fcaba85d49ce5de105ebb3ae7eb7",
+    "at_ms": 1796947389000,
+    "card_digest": "sha256:bbbe00c39c496030f1073b9718066a4ddec5964fecbd617e4111aef4da69ea6b",
+    "card_id": "gate-fx3_Hold",
+    "signer": "fixture-console-operator-01",
+    "verified": true
+   },
+   {
+    "answer_digest": "sha256:7559c77ed9e70ed3558919fe1f6f4f56ea4f935070164c7d51df39aa9ab616ae",
+    "at_ms": 1796947449000,
+    "card_digest": "sha256:026fd93f9026dcd3ecefa26ce7e8b633c854221edfa49b7cf9777ba175d5cfbe",
+    "card_id": "gate-fx4_Hold",
+    "signer": "fixture-console-operator-01",
+    "verified": true
+   },
+   {
+    "answer_digest": "sha256:390a8f795be897d07bebfc92cfcd35b31d3f781d3db2e595be86ad12a2f6fd10",
+    "at_ms": 1796947509000,
+    "card_digest": "sha256:ee9ff89814c77a7b40cd901f6387d9c4f439306aa12c73b97d70b12d835081f8",
+    "card_id": "gate-fx5_Hold",
+    "signer": "fixture-console-operator-01",
+    "verified": true
+   },
+   {
+    "answer_digest": "sha256:4a4278b780633b9239fa87ef61835182bd0c4673ad225e0421106978d924c215",
+    "at_ms": 1796947569000,
+    "card_digest": "sha256:904276ef1d41eae3c1dd1584b2226ef105d92c32d1b3f398c4593aec70693b82",
+    "card_id": "gate-fx6_Hold",
+    "signer": "fixture-console-operator-01",
+    "verified": true
+   },
+   {
+    "answer_digest": "sha256:e41d5fc95a7a8ab3a0d460cbab376bb4a432753a20fbaf5da0d8e96607441050",
+    "at_ms": 1796947629000,
+    "card_digest": "sha256:7dae00ca74c490cca055c3df91b4e613ce9cdfd0136a915d95047ba048e7cff7",
+    "card_id": "gate-fx7_Hold",
+    "signer": "fixture-console-operator-01",
+    "verified": true
+   }
+  ],
+  "run_length": 5,
+  "undo": {
+   "command": "python -m predator.gen4_defense console-revoke --key OPERATOR.seed --operator ID --trust TRUST.json --inbox INBOX --rule RULE_DIGEST",
+   "console": "Approvals, Rules in force, Revoke"
+  }
+ }
+}

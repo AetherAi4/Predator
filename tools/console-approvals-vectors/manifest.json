@@ -2,7 +2,7 @@
   "schema": "predator.console-approval-vectors-manifest/v1",
   "producer": "AETHER-PREDATOR-M scripts/console_approvals_vectors.py",
   "digests": {
-    "docs/research/console-approvals-v1.md": "sha256:98a0768563be5c6d89609e1e1b23bf6432ebdb5c22fe1a757b2b9acee37cb99a",
+    "docs/research/console-approvals-v1.md": "sha256:8e85c1f807f12e988f737050851f3e8a4d723bc7571e2b1343d9705b652c22fd",
     "tools/console-approvals-vectors/approvals/approve-1-after-lapse.json": "sha256:1303e8e4396f34f7b6c9e358615cf0d7a8c0171128af0b72b4922a03a13369e1",
     "tools/console-approvals-vectors/approvals/approve-1-again.json": "sha256:256a7d666eff641a93637497efaa0afd1867fa0c8e6c5fdf307b23240e734671",
     "tools/console-approvals-vectors/approvals/approve-1-altered.json": "sha256:50eb56e29e6ff1f8e675113efaca7e58c962897ee0c1777066249df478c596a1",
@@ -11,13 +11,17 @@
     "tools/console-approvals-vectors/approvals/approve-1-noncanonical.json": "sha256:dde48a447ce9215deb5ed7b1da9e9967cc1ebf657284235230e260ed808330bd",
     "tools/console-approvals-vectors/approvals/approve-1-stranger.json": "sha256:e4098e16aec8ad690d09a487378750de73d617043d2785bd8f13efcbd20eacbd",
     "tools/console-approvals-vectors/approvals/approve-1.json": "sha256:44fd34c1c57a43c8fc48ce91c655a3f645e6edacad005b792153295ee18b3f14",
+    "tools/console-approvals-vectors/approvals/approve-draft-1-as-gate-hold.json": "sha256:d4e5cf5b92eafb413847e4e93a7836baeab0d237b15460f0260d1629e908e7ec",
+    "tools/console-approvals-vectors/approvals/approve-draft-1.json": "sha256:672c1b1c9e2ce914ec96403ac2a7f4fa42119ca1d8fd6df105be8b0d5e35b5b8",
     "tools/console-approvals-vectors/approvals/deny-2-reused-nonce.json": "sha256:0c782d7105c3ab9a2054225c90bb7858fb721e118341a0b441050e17acb406aa",
     "tools/console-approvals-vectors/approvals/deny-2.json": "sha256:12a7b00d9e35a93336894fb2b1836397494a2ef223277d15a5b3487782eae415",
+    "tools/console-approvals-vectors/cards/draft-1-edited.json": "sha256:e55ed95a2d52e6b5c7bcff67c5e2ba482594662474b1e4dde16d44888fd6a4a8",
+    "tools/console-approvals-vectors/cards/draft-1.json": "sha256:54ef768a1cf5f650ce3f0b41f1bf144b11d77872d127ed2ec2024d81d5fb35ef",
     "tools/console-approvals-vectors/cards/gate-1-edited.json": "sha256:ad6610f663fdf439edb58e55a7d32c55495da9c9e570445dbb7012d1e71b3a96",
     "tools/console-approvals-vectors/cards/gate-1-no-rule.json": "sha256:ba82ba43c933f824c70a34d43b57a1bd8be76de4c27a734ecd0f6bf11efdc27a",
     "tools/console-approvals-vectors/cards/gate-1.json": "sha256:a0795fe1eb3aadc50708ca419f19e322f8906b2a10a5ad31820560e250519546",
     "tools/console-approvals-vectors/cards/gate-2.json": "sha256:0d178d9ff35d6be876356bd286d9ecb4821531da76a6063812fe7e6620d78b4c",
-    "tools/console-approvals-vectors/cases.json": "sha256:14c4d76216327c0fcc6c569143348915166ddc5f23103750f8a6264ff8520b74",
+    "tools/console-approvals-vectors/cases.json": "sha256:2c891e2415297adf99de17bbb9864d46738b8717da5dfd117b36e4716c693086",
     "tools/console-approvals-vectors/starts/start-A04-altered.json": "sha256:d94703594514a477362945ec36f64426cbf21fc55515351b347253309a47daf8",
     "tools/console-approvals-vectors/starts/start-A04-reused-nonce.json": "sha256:49f0e5d763cb42dcded0694674735a6d3dec61622758dc40af3abe76f337c594",
     "tools/console-approvals-vectors/starts/start-A04.json": "sha256:847838ee75fb355a0d7480e54e6982d0426ad9e28397c4a9e9b2db0d8517a5c8",
@@ -185,6 +189,42 @@
       "web": 1,
       "equal": true,
       "last": "tools/console-approvals-vectors/starts/start-A04-reused-nonce.json FAIL | nonce already used in this run (replay)"
+    },
+    {
+      "name": "standing-draft-signed",
+      "expected": 0,
+      "python": 0,
+      "node": 0,
+      "web": 0,
+      "equal": true,
+      "last": "Heads sha256:672c1b1c9e2ce914ec96403ac2a7f4fa42119ca1d8fd6df105be8b0d5e35b5b8"
+    },
+    {
+      "name": "standing-draft-card-not-given",
+      "expected": 0,
+      "python": 0,
+      "node": 0,
+      "web": 0,
+      "equal": true,
+      "last": "Heads sha256:672c1b1c9e2ce914ec96403ac2a7f4fa42119ca1d8fd6df105be8b0d5e35b5b8"
+    },
+    {
+      "name": "standing-draft-edited-after-signing",
+      "expected": 1,
+      "python": 1,
+      "node": 1,
+      "web": 1,
+      "equal": true,
+      "last": "tools/console-approvals-vectors/approvals/approve-draft-1.json FAIL | card_digest is not the digest of the card in this run"
+    },
+    {
+      "name": "standing-draft-answer-relabelled",
+      "expected": 1,
+      "python": 1,
+      "node": 1,
+      "web": 1,
+      "equal": true,
+      "last": "tools/console-approvals-vectors/approvals/approve-draft-1-as-gate-hold.json FAIL | Ed25519 signature does not verify"
     }
   ]
 }

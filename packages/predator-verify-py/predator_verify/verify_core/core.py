@@ -376,8 +376,8 @@ SECRET_LIKE = re.compile(r"(sk-|sk_|ghp_|gho_|ghs_|ghu_|github_pat_|xox[abpr]-|A
                          r"|[A-Za-z0-9+_-]{40,}")
 CARD_FIELDS = ["schema", "card_id", "kind", "asked_by", "action", "argument_digest", "rule", "scope", "asked_at_ms",
                "lapses_at_ms", "subject"]
-CARD_KINDS = ["gate-hold", "blu4-answer", "waiver", "promotion"]
-ANSWERED_KINDS = ["gate-hold", "blu4-answer", "waiver"]
+CARD_KINDS = ["gate-hold", "blu4-answer", "waiver", "promotion", "standing-draft"]
+ANSWERED_KINDS = ["gate-hold", "blu4-answer", "waiver", "standing-draft"]
 CONSOLE_ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9._:/@_-]{0,127}")
 NONCE = re.compile(r"[0-9a-f]{32}")
 MAX_PRODUCED = 256

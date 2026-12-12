@@ -395,8 +395,8 @@ const SECRET_LIKE = /(sk-|sk_|ghp_|gho_|ghs_|ghu_|github_pat_|xox[abpr]-|AKIA|AI
 const CONSOLE = [APPR, TSTART, MISSION, STEER];
 const CARD_FIELDS = ['schema', 'card_id', 'kind', 'asked_by', 'action', 'argument_digest', 'rule', 'scope', 'asked_at_ms',
   'lapses_at_ms', 'subject'];
-const CARD_KINDS = ['gate-hold', 'blu4-answer', 'waiver', 'promotion'];
-const ANSWERED_KINDS = ['gate-hold', 'blu4-answer', 'waiver'];
+const CARD_KINDS = ['gate-hold', 'blu4-answer', 'waiver', 'promotion', 'standing-draft'];
+const ANSWERED_KINDS = ['gate-hold', 'blu4-answer', 'waiver', 'standing-draft'];
 const CONSOLE_ID = /^[A-Za-z0-9][A-Za-z0-9._:/@_-]{0,127}$/;
 const NONCE = /^[0-9a-f]{32}$/;
 const MAX_PRODUCED = 256;

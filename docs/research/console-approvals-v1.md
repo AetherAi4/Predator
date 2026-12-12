@@ -25,7 +25,7 @@ R4D waiver step (`waiver`) or the promotion ladder (`promotion`).
 | --- | --- |
 | `schema` | `predator.approval-card/v1` |
 | `card_id` | 1 to 128 characters: a letter or digit, then letters, digits and `. _ : / @ -` |
-| `kind` | `gate-hold`, `blu4-answer`, `waiver` or `promotion` |
+| `kind` | `gate-hold`, `blu4-answer`, `waiver`, `promotion` or, from Lane 185, `standing-draft` |
 | `asked_by`, `action`, `rule` | who asks (at most 128), the action in words (512), the rule that stopped it (256). Each is not only spaces and has no C0 or C1 control character |
 | `argument_digest` | `sha256:` digest of exactly what would run (for a gate hold, the tool and its arguments) |
 | `scope` | `null`, or `{engagement_id, receipt_digest}` naming the scope receipt the action falls under |
@@ -47,7 +47,7 @@ the ASCII schema, a NUL byte, and the canonical JSON of the statement. No parent
 | Member | Value |
 | --- | --- |
 | `schema`, `signer`, `signer_key_fingerprint` | the operator's id and key fingerprint in the trust file |
-| `card_id`, `card_digest`, `kind` | the card answered and its digest. `kind` is `gate-hold`, `blu4-answer` or `waiver`: a promotion needs the owner's hybrid key and is never answered with this record |
+| `card_id`, `card_digest`, `kind` | the card answered and its digest. `kind` is `gate-hold`, `blu4-answer`, `waiver` or (Lane 185) `standing-draft`: a promotion needs the owner's hybrid key and is never answered with this record |
 | `argument_digest` | the card's |
 | `answer` | `approve` or `deny` |
 | `produced` | digests of the records the asking system already reads, signed in the same act (a `blu4.answer/v1` or `blu4.group-answer/v1`, an R4D waiver), sorted, no duplicates, at most 256 |
@@ -70,6 +70,26 @@ Same envelope and byte rules.
 A start never widens a scope. Whatever runs the chain verifies the record, refuses a replay, refuses a chain outside
 the preregistered set or held out from manual starts, refuses another scope receipt, and asks the scope gate again
 at that moment. Those are the runner's rules, not the verifiers'.
+
+## `standing-draft` (Lane 185, additive)
+
+One new value of `kind`, on the card and on the approval of it. Nothing else changes: every card and every approval
+written before reads byte for byte as before, and a reader that does not know the value refuses the card as an
+invalid kind, as it would any other unknown kind.
+
+A `standing-draft` card is a [standing approval](standing-approvals-v1.md) nobody has signed, written by AETHER-PREDATOR-M
+when the operator approved the same gate hold five times in a row in one mission. Unsigned, it does nothing.
+`subject.proposal` is the exact rule it would become (`tool`, `argv_prefix`, `applies_to`, `decision: allow`,
+`max_uses`, `expires_after_signing_ms`, and the mission and scope receipt digests it was built from);
+`subject.records` lists the five answers behind it by card id, card digest and answer digest; `subject.left_out`
+names any answer that did not verify; `argument_digest` is the digest of `subject.proposal`. The local signer
+answers one only with `approve`, and only after rebuilding the five from the records itself, and in the same act
+signs the `predator.standing-approval/v1` with `from_card` naming the draft. A draft is never denied; dismissing one
+is kept in the operator's browser and writes nothing.
+
+`predator-verify blu4` checks a `standing-draft` card and its approval exactly as it checks a gate hold and its
+approval: shape, digest, signature, enrolment, lapse, single use. It does not rebuild the five answers from the
+inbox; that is the signer's check, and the card lists them so a reader can.
 
 ## What `predator-verify blu4` checks
 
@@ -98,14 +118,16 @@ seeds, fixed times and nonces, so a rerun writes the same bytes. Five valid runs
 approval changed after signing, an approval for a card edited after it was answered, the same answer twice, a card
 answered twice, a reused nonce, an answer at the lapse time, an unenrolled key, an enrolled name with another key, a
 receiver key, a pretty-printed envelope, a card missing a member, a start changed after signing, and a start
-reusing a nonce. `node tools/console-approvals-vectors/crosscheck.mjs --check` runs every case through the three
+reusing a nonce. Lane 185 appends four, built with `propose.draft_card`: a signed draft with and without its card
+(valid), a draft whose proposal changed after it was signed, and a draft's approval relabelled as a gate hold
+(refused). The earlier eighteen are unchanged. `node tools/console-approvals-vectors/crosscheck.mjs --check` runs every case through the three
 verifiers and fails on any difference in output or exit code, or a stale `manifest.json`.
 
 ## Status
 
 | Piece | Label |
 | --- | --- |
-| The three verifiers on the 18 pinned cases | **measured**: identical output and exit codes, Python 3.13 and Node 22.23, in a Claude cloud workspace |
+| The three verifiers on the 22 pinned cases | **measured**: identical output and exit codes, Python 3.13 and Node 22.23, in a Claude cloud workspace (Lane 185 run) |
 | The records, the local signer and the gate channel | **measured** in AETHER-PREDATOR-M tests, in the same workspace |
 | The gate channel inside a running agent: approved and denied from the console, one left to lapse, one typed "yes" in chat and `/approve` in the terminal (both approve nothing), and one asked with the signer stopped (lapses closed) | **measured**, AETHER-PREDATOR-M Lane 134b trial, on loopback with a scripted model and a script as the operator |
 | Chat over the live Aether model and the Aether Agent bridge | **built-not-run** |
