@@ -2857,6 +2857,39 @@ def cmd_receipt(opts, cwd):
     return (0 if r["ok"] else 1), out
 
 
+# A mission's chain (Lane 181, docs/research/r4d-mission-records-v1.md) keeps each record beside its link:
+# NNNN.json next to NNNN.link.json. For those chains the record files are opened and checked against the digest
+# each link signed, so a record edited after signing fails here, not only when coverage is rebuilt.
+MISSION_CHAIN_PREFIX = "predator-mission/"
+LINK_SUFFIX = ".link.json"
+
+
+def mission_chain_records(names, results, cwd, problems):
+    checked = 0
+    for i, (name, r) in enumerate(zip(names, results)):
+        if not name.endswith(LINK_SUFFIX):
+            problems.append("link %d: a mission chain link is named NNNN.link.json, beside its record NNNN.json" % i)
+            continue
+        record = name[:-len(LINK_SUFFIX)] + ".json"
+        try:
+            with open(os.path.join(cwd, record), "rb") as fh:
+                data = fh.read()
+        except OSError:
+            problems.append("link %d: record %s is missing" % (i, record))
+            continue
+        try:
+            value = parse_strict(decode_utf8(data))
+        except Refusal as error:
+            problems.append("link %d: record %s cannot be read (%s)" % (i, record, error))
+            continue
+        if "sha256:" + sha256hex(canonical_json(value).encode("utf-8")) != r["statement"]["payload_digest"]:
+            problems.append("link %d: record %s does not match the digest its link signed (changed after signing)"
+                            % (i, record))
+            continue
+        checked += 1
+    return checked
+
+
 def cmd_chain(opts, cwd):
     trust = load_trust(opts, cwd)
     out = [trust_line(trust["source"], trust)]
@@ -2888,11 +2921,17 @@ def cmd_chain(opts, cwd):
             problems.append("link 0: prev must be null")
         if i > 0 and s["prev"] != results[i - 1]["digest"]:
             problems.append("link %d: prev does not match the digest of link %d" % (i, i - 1))
+    records = None
+    if first["chain_id"].startswith(MISSION_CHAIN_PREFIX):
+        records = mission_chain_records(opts["positional"], results, cwd, problems)
     out += ["Chain FAIL | " + p for p in problems]
     if problems:
         out.append("Verdict FAIL")
         return 1, out
     n = len(results)
+    if records is not None:
+        out.append("Records PASS | %d record%s beside %s links match the digests the links signed"
+                   % (records, "" if records == 1 else "s", "its" if records == 1 else "their"))
     out.append("Chain PASS | " + quote(first["chain_id"]) + " | " + str(n) + (" link" if n == 1 else " links")
                + " | head " + results[-1]["digest"])
     out.append(PASS_NOTE)
@@ -3169,7 +3208,57 @@ def _pack_check_coverage(cov, mission, signed_mission):
     return cov["chains"]
 
 
-def _pack_check_findings(fin, rec_doc, cells):
+PACK_NATIVE = "predator.native-check/v1"
+PACK_ENDED = ["finished", "wrapped_up", "cut_short"]
+
+
+def _pack_check_native(cov, rec_doc, cells, mission_id, mission_digest):
+    """Lane 181: coverage.json may carry, for a code mission, the predator.native-check/v1 records that make chains
+    verified, each with its link in the mission's chain; receipts.json carries the runner key they verify under.
+    Returns the chains a passing native check proves, and the key (or None)."""
+    items = cov.get("native_checks", [])
+    if not isinstance(items, list):
+        refuse("coverage.json: native_checks must be a list")
+    if "ended" in cov and cov["ended"] not in PACK_ENDED:
+        refuse("coverage.json: ended is finished, wrapped_up or cut_short")
+    by_cell = {c["chain_id"]: c for c in cells}
+    proved, key = set(), None
+    if items:
+        if not isinstance(rec_doc.get("runner_key_pem"), str):
+            refuse("coverage.json carries native checks but receipts.json carries no runner key")
+        key = key_from_pem(rec_doc["runner_key_pem"])
+        key["name"] = "runner key in receipts.json"
+    for item in items:
+        if not _same_members(item, ["chain_id", "record", "link"]) or item["chain_id"] not in by_cell \
+                or not is_object(item["record"]) or not is_object(item["link"]):
+            refuse("coverage.json has a native check for a chain this pack does not list")
+        cid, r = item["chain_id"], item["record"]
+        v = verify_receipt_bytes(canonical_json(item["link"]).encode("ascii"), {"keys": [key]})
+        if not v["ok"] or v["schema"] != LINK_SCHEMA:
+            refuse("the native check for chain " + cid + " does not verify under the runner key: "
+                   + (v["reason"] if not v["ok"] else "not a chain link"))
+        d = "sha256:" + sha256hex(canonical_json(r).encode("utf-8"))
+        st = v["statement"]
+        if st["chain_id"] != MISSION_CHAIN_PREFIX + mission_id or st["payload_digest"] != d:
+            refuse("the native check for chain " + cid + " is not the record its link in the mission's chain signed")
+        if (r.get("schema") != PACK_NATIVE or r.get("mission_id") != mission_id
+                or r.get("mission_digest") != mission_digest or r.get("chain_id") != cid):
+            refuse("the native check for chain " + cid + " is for another mission or chain")
+        if r.get("exit_code") != 0 or type(r.get("exit_code")) is not int:
+            refuse("the native check for chain " + cid + " did not pass, so it proves nothing")
+        if d not in (by_cell[cid].get("records") or []):
+            refuse("chain " + cid + " does not cite the native check this pack carries for it")
+        proved.add(cid)
+    for c in cells:
+        if "proof" in c:
+            want = "verified" if c["chain_id"] in proved else "claimed"
+            if c["proof"] != want:
+                refuse("coverage.json marks chain " + c["chain_id"] + " " + quote(c["proof"])
+                       + " but its native checks make it " + want + "; proof is never rounded up")
+    return proved, key
+
+
+def _pack_check_findings(fin, rec_doc, cells, proved=frozenset()):
     if not is_object(fin) or fin.get("schema") != PACK_SCHEMAS["findings.json"] or not isinstance(fin.get("findings"), list):
         refuse("findings.json is not a predator.mission-pack.findings/v1")
     if not is_object(rec_doc) or rec_doc.get("schema") != PACK_SCHEMAS["receipts.json"] or not isinstance(rec_doc.get("receipts"), list):
@@ -3212,9 +3301,10 @@ def _pack_check_findings(fin, rec_doc, cells):
                    + "; proof is never rounded up")
         counts[f["proof"]] += 1
     for c in cells:
-        if c["outcome"] == "verified" and c.get("unverified_reason") is None and not any(
+        if c["outcome"] == "verified" and c.get("unverified_reason") is None and c["chain_id"] not in proved and not any(
                 f["proof"] == "verified" and f.get("chain_id") == c["chain_id"] for f in by_id.values()):
-            refuse("coverage.json says chain " + c["chain_id"] + " is verified, but no verified finding in this pack proves it")
+            refuse("coverage.json says chain " + c["chain_id"] + " is verified, but no verified finding or passing "
+                   "native check in this pack proves it")
     return counts, key
 
 
@@ -3290,7 +3380,9 @@ def cmd_mission_pack(opts, cwd):
         if not is_object(docs[name]) or docs[name].get("schema") != schema:
             refuse(name + " is not a " + schema)
     cells = _pack_check_coverage(docs["coverage.json"], mission, m["mission_id"])
-    counts, range_key = _pack_check_findings(docs["findings.json"], docs["receipts.json"], cells)
+    proved, runner_key = _pack_check_native(docs["coverage.json"], docs["receipts.json"], cells, m["mission_id"],
+                                            m["mission_digest"])
+    counts, range_key = _pack_check_findings(docs["findings.json"], docs["receipts.json"], cells, proved)
     n_approvals, n_rules = _pack_check_approvals(docs["approvals.json"], trust)
     where = mission.get("where") if is_object(mission.get("where")) else {}
     against = (str(where.get("repo")) + " at " + str(where.get("commit"))) if where.get("kind") == "repo" \
@@ -3305,6 +3397,12 @@ def cmd_mission_pack(opts, cwd):
                                                                  counts["supported"], counts["claimed"]),
         "Approvals %d signed answers verify | standing rules used %d" % (n_approvals, n_rules),
     ]
+    if "ended" in docs["coverage.json"]:
+        out.append("Mission " + {"finished": "finished", "wrapped_up": "wrapped up at the reserve (may resume)",
+                                 "cut_short": "CUT SHORT: its chain has no mission end record"}[docs["coverage.json"]["ended"]])
+    if runner_key is not None:
+        out.append("Native checks %d pass on the pinned clone, under the runner key in receipts.json %s"
+                   % (len(docs["coverage.json"]["native_checks"]), runner_key["fingerprint"]))
     if range_key is not None:
         out.append("Receipts checked under the range key in receipts.json " + range_key["fingerprint"])
     out.append("Trust " + basis)
