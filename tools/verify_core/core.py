@@ -3250,10 +3250,94 @@ def repair_problem(st, v, results, seen):
     return None
 
 
+# Cross-chain (docs/research/r4d-cross-chain-v1.md): a chain closed negative is re-offered once after a hit on a
+# chain that shares a MITRE technique with it. The re-offer rests on the hit and on the closure, both earlier in this
+# chain, and a native check on the re-offered chain after it cites it.
+REOFFER = "predator.chain-reoffer/v1"
+REOFFER_FIELDS = sorted(["at_ms", "chain_id", "closed_digest", "hit_chain_id", "hit_digest", "hit_techniques",
+                         "mission_digest", "mission_id", "schema", "technique", "techniques"])
+REOFFER_CHAIN = re.compile(r"[A-Za-z0-9][A-Za-z0-9._:/@-]{0,127}\Z")
+REOFFER_TECHNIQUE = re.compile(r"(?:AML\.)?T[0-9]{4}(?:\.[0-9]{3})?\Z")
+REOFFER_NEGATIVE = ["tried_nothing", "not_applicable"]
+
+
+def seen_at(seen, digest):
+    for k, x in enumerate(seen):
+        if x[2] == digest:
+            return k
+    return -1
+
+
+def reoffer_problem(st, v, results, seen):
+    mission_id = st["chain_id"][len(MISSION_CHAIN_PREFIX):]
+    if type(v) is not dict or v.get("schema") != REOFFER or sorted(v) != REOFFER_FIELDS:
+        return "not a " + REOFFER + " with " + ", ".join(REOFFER_FIELDS)
+    if v["mission_id"] != mission_id or v["mission_digest"] != results[0]["statement"]["payload_digest"]:
+        return "names another mission than link 0"
+    if not all(type(v[k]) is str and REOFFER_CHAIN.fullmatch(v[k]) for k in ("chain_id", "hit_chain_id")):
+        return "chain_id and hit_chain_id are chain ids"
+    if v["chain_id"] != st["subject"][len("reoffer/"):]:
+        return "chain_id differs from its link's subject"
+    if v["chain_id"] == v["hit_chain_id"]:
+        return "a hit re-offers other chains, never its own"
+    for k in ("techniques", "hit_techniques"):
+        t = v[k]
+        if (type(t) is not list or not 0 < len(t) <= 64
+                or not all(type(x) is str and REOFFER_TECHNIQUE.fullmatch(x) for x in t) or t != sorted(set(t))):
+            return k + " is a sorted list of distinct technique ids"
+    both = sorted(set(v["techniques"]) & set(v["hit_techniques"]))
+    if not both or v["technique"] != both[0]:
+        return "technique is the first technique both chains name"
+    if not study_digest(v["hit_digest"]) or not study_digest(v["closed_digest"]):
+        return "hit_digest and closed_digest are digests"
+    if not study_int(v["at_ms"], 2 ** 53 - 1):
+        return "at_ms is a whole number"
+    hit = seen_at(seen, v["hit_digest"])
+    if (hit < 0 or seen[hit][0] != "native-check/" + v["hit_chain_id"] or type(seen[hit][1]) is not dict
+            or type(seen[hit][1].get("exit_code")) is not int or seen[hit][1]["exit_code"] != 0):
+        return "does not rest on a passing native check of its hit chain earlier in this chain"
+    closed = seen_at(seen, v["closed_digest"])
+    if (closed < 0 or closed > hit or seen[closed][0] != "chain-result/" + v["chain_id"]
+            or type(seen[closed][1]) is not dict or seen[closed][1].get("outcome") not in REOFFER_NEGATIVE):
+        return "does not rest on a negative chain result of its chain linked before the hit"
+    if any(x[0] == st["subject"] for x in seen):
+        return "its chain was re-offered before; a chain is re-offered once"
+    return None
+
+
+def reoffer_citation(i, st, value, problems, notes, seen):
+    """A native check on a chain after that chain's re-offer cites it, and one that cites a re-offer has one."""
+    cid = st["subject"][len("native-check/"):]
+    offers = [x for x in seen if x[0] == "reoffer/" + cid]
+    cites = type(value) is dict and "reoffer_digest" in value
+    if cites:
+        if not offers or value["reoffer_digest"] != offers[-1][2]:
+            problems.append("link %d: native check cites no re-offer of its chain earlier in this chain" % i)
+            return
+        code = value.get("exit_code")
+        notes.append("Reoffer cited PASS | %s | native check exit %s"
+                     % (quote(cid), str(code) if type(code) is int else "unknown"))
+    elif offers:
+        problems.append("link %d: native check after its chain's re-offer does not cite it" % i)
+
+
 def study_record(i, st, value, results, problems, notes, seen):
     subject = st.get("subject")
     if type(subject) is not str:
         return
+    if subject.startswith("reoffer/"):
+        why = reoffer_problem(st, value, results, seen)
+        if why:
+            problems.append("link %d: re-offer breaks its format (%s)" % (i, why))
+            return
+        notes.append("Reoffer PASS | %s | after a hit on %s | shared %s"
+                     % (quote(value["chain_id"]), quote(value["hit_chain_id"]), value["technique"]))
+        return
+    if type(value) is dict and value.get("schema") == REOFFER:
+        problems.append("link %d: a re-offer is linked as reoffer/<chain_id>" % i)
+        return
+    if subject.startswith("native-check/"):
+        reoffer_citation(i, st, value, problems, notes, seen)
     if subject.startswith("repair/"):
         why = repair_problem(st, value, results, seen)
         if why:

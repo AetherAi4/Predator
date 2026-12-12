@@ -1,0 +1,1 @@
+{"at_ms":1765480044000,"chain_id":"RC02","drivers":["scripted-1"],"mission_digest":"sha256:86a6c8b0ca552b5c3b0f5cdf6ffd2e4422bec0b041fe79c20bbf486c2768a298","mission_id":"m-crosschain-1","native_checks":[],"outcome":"tried_nothing","reason":null,"schema":"predator.chain-result/v1","steps":["sha256:67692cf97f05b64f28f437ab197c7d8185132175d07378faa3a997a1ad0ec5f7"]}
