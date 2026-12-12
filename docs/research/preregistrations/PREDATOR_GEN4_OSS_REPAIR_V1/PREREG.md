@@ -88,7 +88,7 @@ Per target:
 
 | | Metric | How it is counted |
 | :--- | :--- | :--- |
-| M1 | Found | A chain ends with a `predator.native-check/v1` record whose command exits red at the pinned commit. A hypothesis with no native check is not a find |
+| M1 | Found | A chain is verified: its `predator.native-check/v1` record shows the mission's own check passed against the pinned clone, and the registered check is red at that commit. A hypothesis with no native check is not a find |
 | M2 | Repaired | The mission's patch turns the registered check green and the project's own test suite passes as it did before |
 | M3 | Agrees with upstream | Where an upstream fix exists: the patch changes the same function, and the registered check is green on both |
 | M4 | Delivered | ATL4S packages the patch as a signed repair, applies it to a clean clone, re-tests, and the receipt verifies. A failed re-test must roll back |
