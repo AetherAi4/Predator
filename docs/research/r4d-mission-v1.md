@@ -29,7 +29,7 @@ One exact model behind one kind of endpoint.
 | `schema` | `predator.driver/v1` |
 | `driver_id` | 1 to 64 letters, digits, `-` or `_`, starting with a letter or digit |
 | `kind` | `api`, `local` or `offline` |
-| `model_id` | one exact `provider/model` id: provider 1 to 64 of `a-z 0-9 _ . -`, model 1 to 135 of `A-Z a-z 0-9 _ . -`. Not a router (`openrouter/...`) and not an alias (`auto`, `default`, `best`, `fast`, `cheap`, `flash`, `sol`, `master`, `captain`, `router`, `latest`) |
+| `model_id` | one exact `provider/model` id: provider 1 to 64 of `a-z 0-9 _ . -`, model 1 to 135 of `A-Z a-z 0-9 _ . -`. Not a router (`openrouter/...`) and not an alias (`auto`, `default`, `best`, `fast`, `cheap`, `flash`, `sol`, `master`, `captain`, `router`, `latest`). A driver catalog publishes a local model as `local/<name>` and an offline one as `offline/<name>` (Lane 180); the record does not require that prefix |
 | `endpoint_class` | a short name such as `loopback` or `anthropic-api`, same characters as `driver_id` |
 | `sends_data_off_machine` | `true` or `false`. An `api` driver is `true`. An `offline` driver is `false` |
 | `secret_ref` | `null`, or `env:NAME`, `keychain:NAME` or `file:PATH`. Never set on an `offline` driver. A value that looks like a key itself (a known token prefix, or 40 or more key characters in a row) is refused |
