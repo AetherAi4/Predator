@@ -173,6 +173,30 @@
    ],
    "expect": 1,
    "why": "a router, not one exact model"
+  },
+  {
+   "name": "local-driver-with-its-kind-prefix",
+   "files": [
+    "drivers/local-prefixed.json"
+   ],
+   "expect": 0,
+   "why": "Lane 180: a local model id as the catalog publishes it, local/<name>"
+  },
+  {
+   "name": "local-driver-with-a-tag",
+   "files": [
+    "drivers/local-colon-tag.json"
+   ],
+   "expect": 1,
+   "why": "Lane 180: ':' is a route or tag variant the engine's model ids cannot carry"
+  },
+  {
+   "name": "local-driver-with-a-bare-name",
+   "files": [
+    "drivers/local-bare-name.json"
+   ],
+   "expect": 1,
+   "why": "Lane 180: a bare local name is not a provider/model id"
   }
  ]
 }

@@ -1,0 +1,9 @@
+{
+ "driver_id": "local-3",
+ "endpoint_class": "loopback",
+ "kind": "local",
+ "model_id": "local/qwen2.5-coder:32b",
+ "schema": "predator.driver/v1",
+ "secret_ref": null,
+ "sends_data_off_machine": false
+}
