@@ -1,3 +1,3 @@
-8f6a302250194dcc8fd1513778e15c3a383acf7214a27176116e64b6cfd8765a  predator-verify.mjs
+3c239d7b507870139de3b88cf67e2299d08c690f17d54053ca5cd3268c4a3366  predator-verify.mjs
 ac794c5f4327e257896473212b53dfcda989345846a0bccc2e5973c9862dfa9b  predator-verify-web/predator-verify.html
 f878aadb5db2e83be7004ab56c7f2310b687b48a9d27f6646d77439bed2f99ca  predator-field-check/field-check.html
