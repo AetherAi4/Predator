@@ -1,0 +1,9 @@
+{
+ "keys": [
+  {
+   "name": "mission-runner",
+   "public_key_pem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAiyN9eI6Oqu9VDG0SWCP6RfH9X8KbLIi9+HERlHH8ExI=\n-----END PUBLIC KEY-----\n"
+  }
+ ],
+ "schema": "predator.trusted-keys/v1"
+}
