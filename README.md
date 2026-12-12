@@ -337,7 +337,7 @@ The CVE library connects chain references to vulnerability records by CVE ID. Th
 
 One console sits over R4D, BLU4 and ATL4S. A strip on every page says who the operator is, which scope receipt is in force and what may act. Reading needs nothing more. Every write is one record signed by a signer on the operator's own machine, and with that signer stopped the console draws no control that writes.
 
-![With the local signer stopped the console is read-only and a waiting hold says it will lapse. After pairing, chat drafts an answer, one click signs the approval, and the Start tab lists preregistered chains inside the scope receipt.](docs/media/predator-console/r4d-approvals.gif)
+![One working day in the console on sample records: the morning review puts what needs a person first and shows a sensor gone quiet as Blind; an authorized test is planned and its one-sentence plan signed; a run is rebuilt from its records; a finding shows its history and a rolled-back repair is not called fixed; a release gate names what to fix first; and the day ends with a record search and an offline-verifiable export.](docs/media/predator-console/console-working-day.gif)
 
 The clip runs the console against its own sample records and a local signer started for the recording. A typed "yes" in chat approves nothing, and a hold nobody answers lapses closed. In a trial with a scripted model, an approved hold let one file write through and the denied, lapsed and signer-down holds wrote nothing. The times in that trial are machine times; nobody read a card. Live chat over a model has not been run. [Approval and task-start records](docs/research/console-approvals-v1.md)
 
