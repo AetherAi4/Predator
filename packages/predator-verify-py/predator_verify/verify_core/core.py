@@ -2889,7 +2889,7 @@ MISSION_CHAIN_PREFIX = "predator-mission/"
 LINK_SUFFIX = ".link.json"
 
 
-def mission_chain_records(names, results, cwd, problems):
+def mission_chain_records(names, results, cwd, problems, notes):
     checked = 0
     for i, (name, r) in enumerate(zip(names, results)):
         if not name.endswith(LINK_SUFFIX):
@@ -2912,7 +2912,95 @@ def mission_chain_records(names, results, cwd, problems):
                             % (i, record))
             continue
         checked += 1
+        study_record(i, r["statement"], value, results, problems, notes)
     return checked
+
+
+# The OSS repair study's records (docs/research/r4d-registered-check-v1.md). A link whose subject names one of them
+# has its record's shape checked here, and the records it rests on, so a record re-signed with a claim its own
+# members do not support fails, as well as one changed after signing.
+STUDY_DIGEST = re.compile(r"sha256:[0-9a-f]{64}\Z")
+STUDY_SHA = re.compile(r"[0-9a-f]{40}\Z")
+STUDY_ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]{0,63}\Z")
+STUDY_REPO = re.compile(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+\Z")
+REGISTERED_CHECK = "predator.registered-check/v1"
+REGISTERED_FIELDS = sorted(["at_ms", "commit", "mission_digest", "mission_id", "repo", "result", "schema",
+                            "target_digest", "target_id", "tree"])
+CHECK_RESULT_FIELDS = ["build_digest", "build_exits", "build_output_digest", "program_digest", "runs",
+                       "source_digest", "verdict"]
+CHECK_VERDICTS = ["red", "green", "broken", "unbuilt"]
+
+
+def study_int(v, hi):
+    return type(v) is int and 0 <= v <= hi
+
+
+def study_digest(v):
+    return type(v) is str and STUDY_DIGEST.fullmatch(v) is not None
+
+
+def check_result_problem(r):
+    """None when a registered check's result keeps its rules; otherwise the first rule it breaks."""
+    if type(r) is not dict or sorted(r) != CHECK_RESULT_FIELDS:
+        return "a check result has " + ", ".join(CHECK_RESULT_FIELDS)
+    for k in ("source_digest", "build_digest", "build_output_digest"):
+        if not study_digest(r[k]):
+            return k + " is a digest"
+    be = r["build_exits"]
+    if (type(be) is not list or not be or len(be) > 16 or not all(study_int(x, 255) for x in be)
+            or any(x != 0 for x in be[:-1])):
+        return "build_exits are the steps that ran; only the last may be non-zero"
+    if r["program_digest"] is not None and not study_digest(r["program_digest"]):
+        return "program_digest is null or a digest"
+    runs = r["runs"]
+    if (type(runs) is not list or len(runs) > 32
+            or not all(type(x) is dict and sorted(x) == ["exit_code", "output_digest"] and study_int(x["exit_code"], 255)
+                       and study_digest(x["output_digest"]) for x in runs)):
+        return "runs is a list of {exit_code, output_digest}"
+    if r["verdict"] not in CHECK_VERDICTS:
+        return "verdict is red, green, broken or unbuilt"
+    built = be[-1] == 0 and r["program_digest"] is not None
+    if (r["verdict"] == "unbuilt") != (not built):
+        return "unbuilt exactly when a build step failed or no program was built"
+    if (r["verdict"] == "unbuilt") != (not runs):
+        return "a built check runs at least once, and an unbuilt one never"
+    return None
+
+
+def registered_check_problem(st, value, results):
+    mission_id = st["chain_id"][len(MISSION_CHAIN_PREFIX):]
+    if type(value) is not dict or value.get("schema") != REGISTERED_CHECK or sorted(value) != REGISTERED_FIELDS:
+        return "not a " + REGISTERED_CHECK + " with " + ", ".join(REGISTERED_FIELDS)
+    if value["mission_id"] != mission_id or value["mission_digest"] != results[0]["statement"]["payload_digest"]:
+        return "names another mission than link 0"
+    if value["target_id"] != st["subject"][len("registered-check/"):] or not STUDY_ID.fullmatch(str(value["target_id"])):
+        return "target_id differs from its link's subject"
+    if not study_digest(value["target_digest"]):
+        return "target_digest is a digest"
+    if (type(value["repo"]) is not str or not STUDY_REPO.fullmatch(value["repo"])
+            or type(value["commit"]) is not str or not STUDY_SHA.fullmatch(value["commit"])
+            or type(value["tree"]) is not str or not STUDY_SHA.fullmatch(value["tree"])):
+        return "names the repo, the full commit and that commit's tree"
+    if not study_int(value["at_ms"], 2 ** 53 - 1):
+        return "at_ms is a whole number"
+    return check_result_problem(value["result"])
+
+
+def study_record(i, st, value, results, problems, notes):
+    subject = st.get("subject")
+    if type(subject) is not str:
+        return
+    if subject.startswith("registered-check/"):
+        why = registered_check_problem(st, value, results)
+        if why:
+            problems.append("link %d: registered check breaks its format (%s)" % (i, why))
+            return
+        n = len(value["result"]["runs"])
+        notes.append("Registered check PASS | %s | %s at %s | %d run%s"
+                     % (quote(value["target_id"]), value["result"]["verdict"], value["commit"][:12], n,
+                        "" if n == 1 else "s"))
+    elif type(value) is dict and value.get("schema") == REGISTERED_CHECK:
+        problems.append("link %d: a registered check is linked as registered-check/<target_id>" % i)
 
 
 def cmd_chain(opts, cwd):
@@ -2947,8 +3035,9 @@ def cmd_chain(opts, cwd):
         if i > 0 and s["prev"] != results[i - 1]["digest"]:
             problems.append("link %d: prev does not match the digest of link %d" % (i, i - 1))
     records = None
+    notes = []
     if first["chain_id"].startswith(MISSION_CHAIN_PREFIX):
-        records = mission_chain_records(opts["positional"], results, cwd, problems)
+        records = mission_chain_records(opts["positional"], results, cwd, problems, notes)
     out += ["Chain FAIL | " + p for p in problems]
     if problems:
         out.append("Verdict FAIL")
@@ -2957,6 +3046,7 @@ def cmd_chain(opts, cwd):
     if records is not None:
         out.append("Records PASS | %d record%s beside %s links match the digests the links signed"
                    % (records, "" if records == 1 else "s", "its" if records == 1 else "their"))
+        out += notes
     out.append("Chain PASS | " + quote(first["chain_id"]) + " | " + str(n) + (" link" if n == 1 else " links")
                + " | head " + results[-1]["digest"])
     out.append(PASS_NOTE)
