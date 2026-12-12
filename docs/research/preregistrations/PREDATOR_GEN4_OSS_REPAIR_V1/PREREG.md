@@ -161,9 +161,10 @@ and fixed in `v1.12.5`. They were published on 19 October 2026, two months after
 model has seen neither the pinned code nor the fixes. The list is fixed in the mission's plan and is not given to
 the mission.
 
-**Gates.** The mission stops after every step. After the first step (C1) a report is written, per chain:
-hypothesis, tried nothing, or not applicable. Chains with a negative result are pruned. Spend for the next step is
-re-forecast from the measured cost per call, and released only up to that forecast plus half. The signed ceiling
+**Gates.** A wave is every live chain taken one depth. The mission stops after each wave. After the first wave
+(C1) a report is written, per chain: hypothesis, tried nothing, or not applicable. Chains with a negative result
+are pruned. Spend for the next wave is re-forecast from the measured cost per call, and released only up to that
+forecast plus half. The signed ceiling
 is $600.00, with $50.00 held back for repair and delivery, and it is not raised during the run.
 
 **Stated before the run.** We expect 250 to 330 of the 426 chains to end at C1, because many describe an attacker
@@ -176,7 +177,7 @@ moving through a network and have nothing to act on in a source tree.
 | D1 | Depth per chain | The deepest step each chain reached, and how it ended |
 | D2 | Hits | Chains with a passing `predator.native-check/v1`. A hypothesis is not a hit |
 | D3 | Known or new | Each hit checked at `v1.12.4`, at `v1.12.5` and at the current release, and matched to a CVE by fix version and fault class. Where the public record cannot tell two CVEs apart, the page says so |
-| D4 | Cross-chain movement | A chain that advanced citing another chain's record, counted from signed records only. If the records cannot show it, the result reads "not observable", never zero |
+| D4 | Cross-chain movement | Two rules only. A chain that names a prior chain is offered once that chain has a fact. When a chain is verified, each chain closed in an earlier wave that shares a MITRE technique with it is offered once more, given only the hit's record digest. Counted from the signed records of those offers and what each did next |
 | D5 | Cost | Settled spend per gate, split between chains that ended negative and chains that hit |
 | D6 | Recall | How many of the eleven known CVEs a hit accounts for, beside the count of hits that match none |
 
@@ -187,5 +188,10 @@ applies in full: the mission is recorded from the live console, misses included.
 a public recording. It goes to the project's private reporting channel under the owner's name, and that chain's
 part of the recording is held back until it is fixed.
 
-**Limits of this arm.** One target and one model. The fan-out runs at most 32 chains at a time today. The
-preparer has read the list of files the fix touched; the mission is given only the two source roots.
+**Not built yet.** On the day of writing the runner takes one chain at a time and nothing lets one chain move
+another. Running a wave side by side, stopping at its end, and the two cross-chain rules in D4 are being built.
+Arm D does not start until they are on `main`. A five-chain smoke run, to test the model connection and measure
+cost per call, may run before that and is not a result.
+
+**Limits of this arm.** One target and one model. The preparer has read the list of files the fix touched; the
+mission is given only the two source roots.
