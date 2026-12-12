@@ -6,7 +6,9 @@ An R4D mission is one signed record. It says what will run, against which commit
 under which caps, and where it stops. The operator signs it with their own key through the local signer on their
 machine. The engine admits the mission or refuses it with one plain reason. Nothing else starts R4D work.
 
-This note adds two signed formats and two unsigned ones. None of them changes a byte of the
+This note adds two signed formats and two unsigned ones. Lane 182 adds one optional member to each signed format
+(below); both are additive, so every record written before them is unchanged and verifies as before. None of them
+changes a byte of the
 [BLU4 contract v1](blu4-contract-v1.md). The signed records use the contract's byte rules. The signer is an operator
 enrolled in the same `blu4.trust/v1` file that already enrols operators for
 [console approvals and task starts](console-approvals-v1.md). This note covers formats and behaviour only. Thresholds
@@ -48,7 +50,7 @@ the ASCII schema, a NUL byte, and the canonical JSON of the statement. A mission
 | `where` | `{kind: "repo", repo, commit, paths}`: `repo` is `owner/name`, `commit` is a full 40-character lowercase sha (not a branch, tag or short sha), and `paths` is a sorted list of distinct relative paths, at most 64, with no `..` segment. An empty list means the whole tree. Or `{kind: "target", target}`, where `target` is an owned guest id |
 | `what` | `{mode, chain_ids, goal}`. `mode` is `full`, `category`, `picked` or `suggested`. `chain_ids` is sorted and distinct, at most 512. It is empty only for `full`. In `category` mode it holds category names. `goal` is `null` or one line of at most 200 characters |
 | `who` | `{roles}`, with a driver list for each of the seven roles `SCOUT`, `TRACE`, `FIXER`, `SKEPTIC`, `CLASSICAL_AUDITOR`, `QUANTUM_PLANNER` and `AQRC`. Each list is the first driver, then up to four distinct fallbacks, in order |
-| `limits` | `usd_per_role`, `usd_total` and `wrap_up_reserve_usd` as exact USD text such as `0.50`. The first two are more than zero. `usd_total` is at least seven times `usd_per_role` (one step, every role once) plus the reserve. `fanout_width` and `max_depth` are 1 to 32. `speed` is `step`, `to_finding` or `to_budget` |
+| `limits` | `usd_per_role`, `usd_total` and `wrap_up_reserve_usd` as exact USD text such as `0.50`. The first two are more than zero. `usd_total` is at least seven times `usd_per_role` (one step, every role once) plus the reserve. `fanout_width` and `max_depth` are 1 to 32. `speed` is `step`, `to_finding` or `to_budget`. Optional (Lane 182): `hold_lapse_seconds`, how long each of the mission's gate holds waits for an answer, a whole number from 10 to 604800 (7 days). Left out when unused, never `null`; then every asker keeps its own default |
 | `data_leaves_machine` | `true` or `false` |
 | `scope_receipt_digest` | the `engagement.scope/v1` receipt that covers the mission |
 | `brief` | the one sentence the operator read before signing. It must equal the sentence built from the mission's own members (below) |
@@ -78,7 +80,8 @@ $<usd_total> in all with $<reserve> kept to wrap up, fan-out <n>, depth <n>; <st
 - leaves: `no code leaves this machine` or `code may leave this machine for its off-machine drivers`. For a target
   mission it says `run data` instead of `code`.
 
-The brief names chain ids only, never step text.
+The brief names chain ids only, never step text. It does not mention `hold_lapse_seconds`, so a mission's sentence is
+the same with or without it; the approval card shows the hold length beside the brief.
 
 ## `predator.mission-steer/v1` (signed by an operator)
 
@@ -92,6 +95,7 @@ Same envelope and byte rules. One step of control over a running mission's explo
 | `action` | `advance`, `branch`, `hold`, `prune` or `stop` |
 | `with` | `{chain_id, driver_id}`, each `null` when unused. A `branch` names the chain it opens, and no other action does. Only `advance` or `branch` may name a driver |
 | `speed` | `null`, or a new `step`, `to_finding` or `to_budget` |
+| `limits` | optional (Lane 182), left out when unused, never `null`: one to three of `usd_total` and `usd_per_role` (exact USD text, more than zero) and `fanout_width` (1 to 32), for the rest of the run. The run refuses any above what the mission signed |
 | `nonce`, `at_ms` | as above |
 
 ## `predator.mission-coverage/v1` (unsigned)
@@ -140,8 +144,9 @@ Then:
   `data_leaves_machine: false`, the mission is refused. A mission whose drivers are not all in the run still
   verifies, and its line names the ones not given;
 - a steer whose mission is in the run must carry that mission's id. A `branch` in a `picked` or `suggested` mission
-  may open only one of its chains. A named driver must be one the mission names. A steer whose mission is not in the
-  run still verifies, and its line says `mission not given`;
+  may open only one of its chains. A named driver must be one the mission names. A steer's `limits` may not raise
+  any of the three above what the mission signed. A steer whose mission is not in the run still verifies, and its
+  line says `mission not given`;
 - coverage whose mission is in the run must carry its id, and in `picked` or `suggested` mode it must have exactly
   the mission's chains;
 - in one run, no record appears twice and no nonce is used twice. Missions, steers, approvals and starts share the
@@ -155,8 +160,9 @@ a chain exists in the library. Those are admission's rules.
 ## Vectors
 
 `tools/mission-vectors` is written by AETHER-PREDATOR-M `scripts/mission_vectors.py` using the Lane 164 code. It uses
-fixture keys from fixed seeds and fixed times, commits and nonces, so a rerun writes the same bytes. There are six
-valid runs and fourteen refused ones:
+fixture keys from fixed seeds and fixed times, commits and nonces, so a rerun writes the same bytes. There are nine
+valid runs and eighteen refused ones. Valid: the six from Lane 164, plus a mission with a 300-second hold, a steer
+whose limits stay within its mission, and a steer with limits whose mission is not in the run. Refused:
 
 - a mission changed after signing;
 - a short commit;
@@ -167,7 +173,9 @@ valid runs and fourteen refused ones:
 - the same mission twice, and a reused nonce;
 - a steer onto a chain outside its mission, and a steer naming a driver outside its mission;
 - coverage that says `verified` with no record;
-- a driver with a key in its `secret_ref`, and a driver that names a router.
+- a driver with a key in its `secret_ref`, and a driver that names a router;
+- (Lane 182) a hold of 5 seconds, a `null` hold, a steer raising `usd_total` above its mission, and a steer with
+  empty `limits`.
 
 `node tools/mission-vectors/crosscheck.mjs --check` runs every case through the three verifiers. It fails on any
 difference in output or exit code, or on a stale `manifest.json`.
@@ -176,7 +184,8 @@ difference in output or exit code, or on a stale `manifest.json`.
 
 | Piece | Label |
 | --- | --- |
-| The three verifiers on the 20 pinned cases | **measured**: identical output and exit codes, Python 3.13 and Node 22, in a Claude cloud workspace |
+| The three verifiers on the 27 pinned cases | **measured**: identical output and exit codes, Python 3.13 and Node 22, in a Claude cloud workspace (Lane 182: rerun on all 27 with Python 3.13.18, Node 24.24.0) |
+| Lane 182's two members in the engine: a mission signed with a 300-second hold admitted and its holds waiting 300 seconds; steer limits refused above the mission | **measured** in AETHER-PREDATOR-M `tests/test_mission_join.py`, same kind of workspace |
 | Records, brief, admission, translation to the engine's team profile, the local signer's mission route, the scope draft | **measured** in AETHER-PREDATOR-M tests in the same workspace, including a mission signed from a page in Chromium |
 | One mission end to end with a scripted model on a small local repo | **measured**, in the same workspace, on loopback |
 | A real model driving a mission, a real operator machine, a target mission on a guest | **built-not-run** |

@@ -12,9 +12,19 @@ byte of the [BLU4 contract v1](blu4-contract-v1.md). The signed record uses the 
 by an operator enrolled in the same `blu4.trust/v1` file.
 
 The mission record itself (`predator.mission/v1`) and the driver record (`predator.driver/v1`) belong to Lane 164
-and get their own note when it lands. A steer names a mission by id and by the digest of its signed record.
+([R4D missions v1](r4d-mission-v1.md)). A steer names a mission by id and by the digest of its signed record.
 
-## `predator.mission-steer/v1` (signed by an operator)
+**Lane 182.** This lane first built its own steer and coverage shapes, before Lane 164 landed. They are gone: the
+run reads the mission with Lane 164's verifier and acts on Lane 164's `predator.mission-steer/v1` exactly as
+[R4D missions v1](r4d-mission-v1.md) defines it, with its optional `limits` member, and writes Lane 164's
+`predator.mission-coverage/v1`. What changed from the shape below: `with` always has both `chain_id` and
+`driver_id` (each `null` when unused), a `branch` always names the chain it opens (the same chain with another
+driver is that chain named again), `advance` may not change the driver (the run refuses it, on record), `speed` is
+present as `null` when unused, money is exact USD text (two places), `fanout_width` is at most 32, and there is no
+`shown_at_ms`: it was only checked as `shown_at_ms <= at_ms`, which the signer already made true. The table below is
+kept as the record of what Lane 167 first shipped.
+
+## `predator.mission-steer/v1` as Lane 167 first built it (superseded by Lane 182, see above)
 
 Envelope `{"signatures": {"Ed25519": ...}, "statement": ...}`, canonical, at most 32768 bytes. The signed message is
 the ASCII schema, a NUL byte, and the canonical JSON of the statement.
@@ -77,11 +87,11 @@ fold the same journal to the same canonical JSON, and both refuse a broken chain
 
 ## `predator.mission-coverage/v1` (unsigned, written at stop)
 
-Lane 164 owns this shape. What Lane 167 writes: `{schema, mission_id, mission_digest, chains, at_ms}`, where each
-entry of `chains` is `{chain_id, state, record_digests}` and `state` is `not_tried`, `tried_nothing`, `hypothesis`,
-`verified` or `not_applicable` (with a `reason`; this lane never writes it). `record_digests` are the journal lines
-and fact digests behind the state. The `stopped` line carries the coverage digest, so a coverage file that changed
-after the run stopped no longer matches its journal.
+Lane 164's shape, checked by its `check_coverage` before it is written (Lane 182): `{schema, mission_id,
+mission_digest, chains}`, each row `{chain_id, state, reason, records}`, sorted by chain id. `records` are the journal
+lines and fact digests behind the state, plus a native check's receipt digest for a `verified` row. This lane never
+writes `not_applicable`, so `reason` is `null`. The `stopped` line carries the coverage digest, so a coverage file
+that changed after the run stopped no longer matches its journal.
 
 ## What does not move
 
@@ -92,8 +102,9 @@ after the run stopped no longer matches its journal.
 
 ## What `predator-verify` checks
 
-Nothing yet: the verifiers do not read these records in this lane. A steer is a BLU4-style signed object and can be
-added to `predator-verify blu4` with vectors in a later lane. **design**
+A steer is Lane 164's record, so `predator-verify blu4` checks it as [R4D missions v1](r4d-mission-v1.md) says,
+including its `limits` against the mission when the mission is in the same run. The run journal is not read by the
+verifiers. **measured** on the mission vectors.
 
 ## Status
 

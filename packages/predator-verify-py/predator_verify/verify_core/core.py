@@ -430,6 +430,11 @@ BLU4_FIELDS = {
     STEER: ["schema", "signer", "signer_key_fingerprint", "mission_id", "mission_digest", "node_id", "action", "with",
             "speed", "nonce", "at_ms"],
 }
+# Members a statement may carry or leave out (Lane 182, additive): absent means unused, never null.
+BLU4_OPTIONAL = {STEER: ["limits"]}
+MISSION_LIMITS = ["usd_per_role", "usd_total", "wrap_up_reserve_usd", "fanout_width", "max_depth", "speed"]
+HOLD_LAPSE_MIN, HOLD_LAPSE_MAX = 10, 604800
+STEER_LIMITS = ["usd_total", "usd_per_role", "fanout_width"]
 BLU4_ROLE = {OBS: "sensor", HOLD: "receiver", WOULD: "receiver", CAP: "owner", ACT: "receiver", REC: "receiver",
              ANS: "operator", GANS: "operator", POLICY: "owner", PROMO: "owner", DEMO: "receiver",
              LSTOP: "receiver", LRES: "receiver", APPR: "operator", TSTART: "operator",
@@ -976,6 +981,14 @@ def _check_mission_statement(s, bad):
             bad("with")
         if s["speed"] is not None and (not isinstance(s["speed"], str) or s["speed"] not in MISSION_SPEEDS):
             bad("speed")
+        if "limits" in s:
+            lim = s["limits"]
+            if (not is_object(lim) or len(lim) == 0 or not all(m in STEER_LIMITS for m in lim)
+                    or any(m in lim and (_cents(lim[m]) is None or _cents(lim[m]) == 0)
+                           for m in ("usd_total", "usd_per_role"))
+                    or ("fanout_width" in lim and (type(lim["fanout_width"]) is not int
+                                                   or not 1 <= lim["fanout_width"] <= 32))):
+                bad("limits")
         if not _is_nonce(s["nonce"]):
             bad("nonce")
         if not _is_time(s["at_ms"]):
@@ -1010,8 +1023,11 @@ def _check_mission_statement(s, bad):
                 or len(set(ds)) != len(ds)):
             bad("who")
     limits = s["limits"]
-    if not _same_members(limits, ["usd_per_role", "usd_total", "wrap_up_reserve_usd", "fanout_width", "max_depth",
-                                  "speed"]):
+    if not _same_members(limits, MISSION_LIMITS + (["hold_lapse_seconds"] if is_object(limits)
+                                                   and "hold_lapse_seconds" in limits else [])):
+        bad("limits")
+    if "hold_lapse_seconds" in limits and (type(limits["hold_lapse_seconds"]) is not int
+                                           or not HOLD_LAPSE_MIN <= limits["hold_lapse_seconds"] <= HOLD_LAPSE_MAX):
         bad("limits")
     per_role, total, reserve = (_cents(limits[m]) for m in ("usd_per_role", "usd_total", "wrap_up_reserve_usd"))
     if (per_role is None or total is None or reserve is None or per_role == 0 or total == 0
@@ -1131,6 +1147,10 @@ def check_mission_links(r, used):
         refuse("steer opens a chain outside its mission")
     if w["driver_id"] is not None and not any(w["driver_id"] in ds for ds in m["who"]["roles"].values()):
         refuse("steer names a driver its mission does not")
+    for name, value in sorted(s.get("limits", {}).items()):
+        signed = m["limits"][name]
+        if (_cents(value) > _cents(signed)) if name != "fanout_width" else value > signed:
+            refuse("steer raises " + name + " above what its mission signed")
 
 
 def mission_note(r, used):
@@ -1140,9 +1160,13 @@ def mission_note(r, used):
         place = w["repo"] + "@" + w["commit"][:12] if w["kind"] == "repo" else "guest " + w["target"]
         named = sorted({d for ds in s["who"]["roles"].values() for d in ds})
         missing = [d for d in named if d not in used["drivers"]]
+        hold = s["limits"].get("hold_lapse_seconds")
         return (" | mission " + s["mission_id"] + " " + place + " " + s["what"]["mode"]
+                + (" | holds wait " + str(hold) + "s" if hold is not None else "")
                 + (" | drivers not given: " + ", ".join(missing) if missing else " | drivers given"))
+    lim = s.get("limits", {})
     return (" | steer " + s["action"] + " " + s["node_id"] + " of " + s["mission_id"]
+            + (" | limits " + ", ".join(m + " " + str(lim[m]) for m in STEER_LIMITS if m in lim) if lim else "")
             + ("" if s["mission_digest"] in used["missions"] else " | mission not given"))
 
 
@@ -1190,7 +1214,8 @@ def verify_blu4_bytes(data, trust):
     s = envelope["statement"]
     if not isinstance(s.get("schema"), str) or s["schema"] not in BLU4_FIELDS:
         refuse("unsupported BLU4 schema")
-    if not _same_members(s, BLU4_FIELDS[s["schema"]]):
+    fields = BLU4_FIELDS[s["schema"]] + [m for m in BLU4_OPTIONAL.get(s["schema"], []) if m in s]
+    if not _same_members(s, fields):
         refuse("unexpected or missing statement members")
     _check_blu4_statement(s)
     if data != canonical_json(envelope).encode("ascii"):
