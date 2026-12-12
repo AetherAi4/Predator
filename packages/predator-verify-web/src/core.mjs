@@ -543,6 +543,12 @@ const BLU4_FIELDS = {
     'speed', 'nonce', 'at_ms'],
 };
 export const BLU4_SCHEMAS = Object.keys(BLU4_FIELDS);
+// Members a statement may carry or leave out (Lane 182, additive): absent means unused, never null.
+const BLU4_OPTIONAL = { [STEER]: ['limits'] };
+const MISSION_LIMITS = ['usd_per_role', 'usd_total', 'wrap_up_reserve_usd', 'fanout_width', 'max_depth', 'speed'];
+const HOLD_LAPSE_MIN = 10;
+const HOLD_LAPSE_MAX = 604800;
+const STEER_LIMITS = ['usd_total', 'usd_per_role', 'fanout_width'];
 const BLU4_ROLE = { [OBS]: 'sensor', [HOLD]: 'receiver', [WOULD]: 'receiver', [CAP]: 'owner',
   [ACT]: 'receiver', [REC]: 'receiver', [ANS]: 'operator', [GANS]: 'operator', [LSTOP]: 'receiver',
   [LRES]: 'receiver', [APPR]: 'operator', [TSTART]: 'operator',
@@ -745,7 +751,8 @@ export async function verifyBlu4Bytes(bytes, trust) {
   }
   const s = envelope.statement;
   if (typeof s.schema !== 'string' || !hasOwn(BLU4_FIELDS, s.schema)) refuse('unsupported BLU4 schema');
-  if (!sameMembers(s, BLU4_FIELDS[s.schema])) refuse('unexpected or missing statement members');
+  const fields = [...BLU4_FIELDS[s.schema], ...(BLU4_OPTIONAL[s.schema] ?? []).filter(m => Object.hasOwn(s, m))];
+  if (!sameMembers(s, fields)) refuse('unexpected or missing statement members');
   checkBlu4Statement(s);
   if (!sameBytes(bytes, utf8(canonicalJson(envelope)))) refuse('noncanonical JSON');
   const hybrid = s.schema === CAP;
@@ -958,6 +965,13 @@ function checkMissionStatement(s, bad) {
         (s.action === 'branch') !== (w.chain_id !== null) ||
         (w.driver_id !== null && !['advance', 'branch'].includes(s.action))) bad('with');
     if (s.speed !== null && !MISSION_SPEEDS.includes(s.speed)) bad('speed');
+    if (Object.hasOwn(s, 'limits')) {
+      const lim = s.limits;
+      if (!isObject(lim) || Object.keys(lim).length === 0 || !Object.keys(lim).every(m => STEER_LIMITS.includes(m)) ||
+          ['usd_total', 'usd_per_role'].some(m => Object.hasOwn(lim, m) && (cents(lim[m]) === null || cents(lim[m]) === 0)) ||
+          (Object.hasOwn(lim, 'fanout_width') &&
+           (!Number.isSafeInteger(lim.fanout_width) || lim.fanout_width < 1 || lim.fanout_width > 32))) bad('limits');
+    }
     if (!isNonce(s.nonce)) bad('nonce');
     if (!isTime(s.at_ms)) bad('at_ms');
     return;
@@ -985,9 +999,12 @@ function checkMissionStatement(s, bad) {
         new Set(ds).size !== ds.length) bad('who');
   }
   const limits = s.limits;
-  if (!sameMembers(limits, ['usd_per_role', 'usd_total', 'wrap_up_reserve_usd', 'fanout_width', 'max_depth', 'speed'])) {
+  if (!sameMembers(limits, [...MISSION_LIMITS,
+    ...(isObject(limits) && Object.hasOwn(limits, 'hold_lapse_seconds') ? ['hold_lapse_seconds'] : [])])) {
     bad('limits');
   }
+  if (Object.hasOwn(limits, 'hold_lapse_seconds') && (!Number.isSafeInteger(limits.hold_lapse_seconds) ||
+      limits.hold_lapse_seconds < HOLD_LAPSE_MIN || limits.hold_lapse_seconds > HOLD_LAPSE_MAX)) bad('limits');
   const [perRole, total, reserve] = ['usd_per_role', 'usd_total', 'wrap_up_reserve_usd'].map(m => cents(limits[m]));
   if (perRole === null || total === null || reserve === null || perRole === 0 || total === 0 ||
       total < 7 * perRole + reserve ||
@@ -1096,6 +1113,13 @@ function checkMissionLinks(r, used) {
   if (w.driver_id !== null && !Object.values(m.who.roles).some(ds => ds.includes(w.driver_id))) {
     refuse('steer names a driver its mission does not');
   }
+  for (const name of Object.keys(s.limits ?? {}).sort()) {
+    const value = s.limits[name];
+    const signed = m.limits[name];
+    if (name === 'fanout_width' ? value > signed : cents(value) > cents(signed)) {
+      refuse('steer raises ' + name + ' above what its mission signed');
+    }
+  }
 }
 
 function missionNote(r, used) {
@@ -1104,10 +1128,14 @@ function missionNote(r, used) {
     const w = s.where;
     const place = w.kind === 'repo' ? w.repo + '@' + w.commit.slice(0, 12) : 'guest ' + w.target;
     const missing = [...new Set(Object.values(s.who.roles).flat())].sort().filter(d => !used.drivers.has(d));
+    const hold = s.limits.hold_lapse_seconds;
     return ' | mission ' + s.mission_id + ' ' + place + ' ' + s.what.mode +
+      (hold !== undefined ? ' | holds wait ' + hold + 's' : '') +
       (missing.length ? ' | drivers not given: ' + missing.join(', ') : ' | drivers given');
   }
+  const lim = s.limits ?? {};
   return ' | steer ' + s.action + ' ' + s.node_id + ' of ' + s.mission_id +
+    (Object.keys(lim).length ? ' | limits ' + STEER_LIMITS.filter(m => Object.hasOwn(lim, m)).map(m => m + ' ' + lim[m]).join(', ') : '') +
     (used.missions.has(s.mission_digest) ? '' : ' | mission not given');
 }
 

@@ -2,8 +2,8 @@
   "schema": "predator.mission-vectors-manifest/v1",
   "producer": "AETHER-PREDATOR-M scripts/mission_vectors.py",
   "digests": {
-    "docs/research/r4d-mission-v1.md": "sha256:fea4fbc395ece63531b35a04d962661f7684542a2fe46ebd61c96bd78c9a1d73",
-    "tools/mission-vectors/cases.json": "sha256:f169905763a88286b78590c152fe85bbd27beb3d970a7a0b73af6054e3764c17",
+    "docs/research/r4d-mission-v1.md": "sha256:a2bbb2789a1d58b77111a773abee7b7383bb6af7aa45f86211773f580ae1846d",
+    "tools/mission-vectors/cases.json": "sha256:20b8efd30371bac40f78861850a6f57510278f4028c79c08e5e30785bf8ba4cf",
     "tools/mission-vectors/coverage/repo-picked.json": "sha256:3cd83f9035e086258f95fbaeae43010e2d0befdd964e7b72e0e2993980731fc0",
     "tools/mission-vectors/coverage/verified-without-a-record.json": "sha256:da7eb54afe6683c7b3d78d5decc230504e88c9eb9e958ef9206179509b206045",
     "tools/mission-vectors/drivers/api-1-key-in-ref.json": "sha256:d0aae503381e5527f830324a6059e01f5eb51b99f348c55c22c8f8195511114d",
@@ -16,13 +16,19 @@
     "tools/mission-vectors/missions/repo-picked-api-says-none-leaves.json": "sha256:978bc8e629ae0b50616c71374b2bef744cf0baaa0fbd251d4b8ad1b30b2ad75b",
     "tools/mission-vectors/missions/repo-picked-api.json": "sha256:3336b1083454a853375b6b1344da99d8fdcfccf7a3b9a138c0cc9bfe2ff7aca7",
     "tools/mission-vectors/missions/repo-picked-by-receiver.json": "sha256:3286e9b04e4b3ba0e058563655d9243d54cfc878fbb9c7f733956d3fac9293bb",
+    "tools/mission-vectors/missions/repo-picked-hold-300.json": "sha256:6927937fcc21661e130738cf28708c81b63615c6f14f00b9b7fb98b6fe900198",
+    "tools/mission-vectors/missions/repo-picked-hold-5.json": "sha256:787cca1f9412db068db393268ac5f65d088d57f6c6961d66755203d11037eb59",
+    "tools/mission-vectors/missions/repo-picked-hold-null.json": "sha256:2748ffd8ba8bf88c0d9f4980f4c7a46ad94a78b9d1639b936b086650b1febe60",
     "tools/mission-vectors/missions/repo-picked-short-commit.json": "sha256:4f5b6cf3369bd5174e4440ba513d2692fec46c63378168b7b8e588d8c268212c",
     "tools/mission-vectors/missions/repo-picked-stranger.json": "sha256:98e57cca42cfa433fb3858b7759cce7cb76890c43710297fa907584c1b60e263",
     "tools/mission-vectors/missions/repo-picked-wrong-brief.json": "sha256:f54e9f32ff9eef65cce73076a0ac6bc883d60daca67e616bd6692a13d2531503",
     "tools/mission-vectors/missions/repo-picked.json": "sha256:6e15334a5c39a5fac9b44ea6fde91b07180bafe9c91bbf9f28ff4c72d32cb687",
     "tools/mission-vectors/missions/repo-total-short.json": "sha256:a8ee7938cdb58beec22871770453a6774795d3aedd035c2549db5ba63ec25fd5",
     "tools/mission-vectors/missions/target-full.json": "sha256:cede0019b91b97829f70bf3fb24ba5a497993f831e43da7d1f8b82a1b89b86f5",
+    "tools/mission-vectors/steers/advance-empty-limits.json": "sha256:e33ad62b5ebe4dd27f2e13374e683099ca7e2543d3c68afde5eb324608176a6e",
     "tools/mission-vectors/steers/advance-local.json": "sha256:d81d07f2bcebd2c94fe87b9d287e79920fc12deccfae0eb3f0fe19812cf6615a",
+    "tools/mission-vectors/steers/advance-lower-limits.json": "sha256:d11c686fccad5028252ef9875102c26e4b6b37a6fe5fae6b6facfb669ba39ed3",
+    "tools/mission-vectors/steers/advance-raise-total.json": "sha256:79e37a62bd84fffef5abcc482b7e66c74e4456d318f8d7aded535512de943117",
     "tools/mission-vectors/steers/advance-unknown-driver.json": "sha256:bf165f4be6c345ec5cc5c1059a21a99d8ba4c79478a85e19c6093f49cf1df254",
     "tools/mission-vectors/steers/branch-A04.json": "sha256:f8cf1225a201847f390cdbe9bf8edb2c18767d121b4140e647a3f75749dad031",
     "tools/mission-vectors/steers/branch-outside.json": "sha256:31277f8865a715fdcaf3a3626030fe356660594019c50106edb5fc59b88a68dd",
@@ -208,6 +214,69 @@
       "web": 1,
       "equal": true,
       "last": "tools/mission-vectors/drivers/router.json FAIL | invalid driver model_id (one exact provider/model id, not a router or alias)"
+    },
+    {
+      "name": "mission-with-a-300-second-hold",
+      "expected": 0,
+      "python": 0,
+      "node": 0,
+      "web": 0,
+      "equal": true,
+      "last": "Heads sha256:6927937fcc21661e130738cf28708c81b63615c6f14f00b9b7fb98b6fe900198"
+    },
+    {
+      "name": "mission-hold-too-short",
+      "expected": 1,
+      "python": 1,
+      "node": 1,
+      "web": 1,
+      "equal": true,
+      "last": "tools/mission-vectors/missions/repo-picked-hold-5.json FAIL | invalid limits"
+    },
+    {
+      "name": "mission-hold-null",
+      "expected": 1,
+      "python": 1,
+      "node": 1,
+      "web": 1,
+      "equal": true,
+      "last": "tools/mission-vectors/missions/repo-picked-hold-null.json FAIL | invalid limits"
+    },
+    {
+      "name": "steer-limits-within-its-mission",
+      "expected": 0,
+      "python": 0,
+      "node": 0,
+      "web": 0,
+      "equal": true,
+      "last": "Heads sha256:6e15334a5c39a5fac9b44ea6fde91b07180bafe9c91bbf9f28ff4c72d32cb687 sha256:d11c686fccad5028252ef9875102c26e4b6b37a6fe5fae6b6facfb669ba39ed3"
+    },
+    {
+      "name": "steer-limits-mission-not-given",
+      "expected": 0,
+      "python": 0,
+      "node": 0,
+      "web": 0,
+      "equal": true,
+      "last": "Heads sha256:79e37a62bd84fffef5abcc482b7e66c74e4456d318f8d7aded535512de943117"
+    },
+    {
+      "name": "steer-limits-above-its-mission",
+      "expected": 1,
+      "python": 1,
+      "node": 1,
+      "web": 1,
+      "equal": true,
+      "last": "tools/mission-vectors/steers/advance-raise-total.json FAIL | steer raises usd_total above what its mission signed"
+    },
+    {
+      "name": "steer-empty-limits",
+      "expected": 1,
+      "python": 1,
+      "node": 1,
+      "web": 1,
+      "equal": true,
+      "last": "tools/mission-vectors/steers/advance-empty-limits.json FAIL | invalid limits"
     }
   ]
 }

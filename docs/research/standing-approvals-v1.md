@@ -7,7 +7,8 @@ each one by hand is slow, and it teaches the operator to click without reading. 
 exact class of hold once, with the operator's signature, a required expiry of at most 24 hours, and a use limit.
 Past either limit, or once revoked, the hold goes back to a card.
 
-This note adds two signed formats and one unsigned journal entry. None changes a byte of the
+This note adds three signed formats. (Lane 170 shipped the third, the use entry, as an unsigned journal line; Lane
+182 makes it a record signed by the mission runner, `/v2`.) None changes a byte of the
 [BLU4 contract v1](blu4-contract-v1.md) or of [console approvals v1](console-approvals-v1.md). Both signed records
 use the same byte rules and the same `blu4.trust/v1` operator enrolment as `predator.operator-approval/v1`. The
 mission and scope shapes they name (`predator.mission/v1`, its `mission_id` and `scope_receipt_digest`) come from the
@@ -40,7 +41,11 @@ digest of the rule), `at_ms`, `nonce`. Any enrolled operator may revoke any rule
 
 ## How a hold is decided
 
-The gate channel runs for one mission. Before it raises a card it reads the signed rules. A rule decides a hold
+The gate channel runs for one mission: the `predator.mission/v1` that admission accepted, with the local clone
+admission checked holds the mission's commit (Lane 182). The mission id, the record digest, the scope receipt digest
+and the clone all come from that admitted record. None of them is read from the launcher's environment or from a
+file the agent can write. A mission admitted without a clone (a target mission, say) has no clone to keep commands
+inside, so no rule may cover its holds: each raises a card. Before it raises a card it reads the signed rules. A rule decides a hold
 only when all of these hold at that moment:
 
 - it verifies under an operator key enrolled in the trust file now;
@@ -65,15 +70,27 @@ either, so no rule can stand between the operator and the stop switch:
 - anything that is not a single simple command: a shell or wrapper, inline code (`-c`, `-e`), shell control
   characters, an executable given by path, or arguments other than the working directory, argv and timeout.
 
-## `predator.standing-approval-use/v1` (unsigned journal entry)
+## `predator.standing-approval-use/v2` (signed by the mission runner)
 
-Each use claims one numbered slot by exclusive file creation, so two agents cannot both take the last use. The
-entry names `rule_digest`, `decision`, `use` (1-based), `max_uses`, `request_id`, `tool`, `argument_digest` (the
-same digest a card would carry), `mission_id` and `at_ms`. It holds no argument text.
+Each use claims one numbered slot by exclusive file creation, so two agents cannot both take the last use. The file
+is the signed record: same envelope and byte rules as above, signed by the mission runner, the process the approval
+channel runs in. The runner's key is a machine key enrolled in the same `blu4.trust/v1` file with the role
+`receiver`, so the trust file needs no new role and every verifier keeps reading it. An operator key is never a
+runner key.
 
-The gate channel holds no key, so this is a journal line, not a signed record. A reader treats an entry as valid only
-when it names a verified rule, its number is within that rule's `max_uses`, its decision and tool are the rule's, and
-its time falls inside the rule's window. Any other entry is shown as unverified, never dropped and never counted.
+| Member | Value |
+| --- | --- |
+| `schema`, `signer`, `signer_key_fingerprint` | `predator.standing-approval-use/v2`, the runner's id and key fingerprint |
+| `rule_digest`, `decision` | the rule that decided, and its `allow` or `deny` |
+| `use`, `max_uses` | 1-based use number, and the rule's limit |
+| `request_id`, `tool`, `argument_digest` | the call: its request id, tool, and the same argument digest a card would carry. No argument text |
+| `mission_id`, `mission_digest` | the admitted mission it ran under, by id and record digest |
+| `at_ms` | when it was decided |
+
+A reader counts a use only when it verifies under an enrolled runner key, names a verified rule, its number is within
+that rule's `max_uses`, its decision and tool are the rule's, and its time falls inside the rule's window. Any other
+file in the uses folder, a Lane 170 unsigned `/v1` line included, is shown as unverified, never dropped and never
+counted.
 
 The console's card history shows each one as "decided by: rule" with the rule's digest.
 
@@ -83,6 +100,7 @@ The console's card history shows each one as "decided by: rule" with the rule's 
 | --- | --- |
 | Twenty identical holds raise one card; the other nineteen are decided by the rule and cite its digest; a slightly different command raises a new card | **measured**, AETHER-PREDATOR-M Lane 170 tests (gate channel, local signer and console in Chromium), Python 3.13, in a Claude cloud workspace |
 | Past expiry, past `max_uses`, after revocation: back to a card. Each never-coverable class tried with a matching rule in force | **measured**, same tests |
+| Lane 182: a rule signed for mission A never decides a hold in mission B with both running over one inbox; the mission taken from the admitted record; a use not signed by an enrolled runner shown unverified | **measured**, AETHER-PREDATOR-M `tests/test_mission_join.py`, Python 3.13 in a Claude cloud workspace |
 | `predator-verify` reading these records | **design**: the verifiers do not read them yet |
 | Inside a real mission run with a person answering | **built-not-run** |
 | Hosted CI | Did not run |
