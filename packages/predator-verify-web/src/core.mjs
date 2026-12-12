@@ -543,6 +543,12 @@ const BLU4_FIELDS = {
     'speed', 'nonce', 'at_ms'],
 };
 export const BLU4_SCHEMAS = Object.keys(BLU4_FIELDS);
+// Members a statement may carry or leave out (Lane 182, additive): absent means unused, never null.
+const BLU4_OPTIONAL = { [STEER]: ['limits'] };
+const MISSION_LIMITS = ['usd_per_role', 'usd_total', 'wrap_up_reserve_usd', 'fanout_width', 'max_depth', 'speed'];
+const HOLD_LAPSE_MIN = 10;
+const HOLD_LAPSE_MAX = 604800;
+const STEER_LIMITS = ['usd_total', 'usd_per_role', 'fanout_width'];
 const BLU4_ROLE = { [OBS]: 'sensor', [HOLD]: 'receiver', [WOULD]: 'receiver', [CAP]: 'owner',
   [ACT]: 'receiver', [REC]: 'receiver', [ANS]: 'operator', [GANS]: 'operator', [LSTOP]: 'receiver',
   [LRES]: 'receiver', [APPR]: 'operator', [TSTART]: 'operator',
@@ -745,7 +751,8 @@ export async function verifyBlu4Bytes(bytes, trust) {
   }
   const s = envelope.statement;
   if (typeof s.schema !== 'string' || !hasOwn(BLU4_FIELDS, s.schema)) refuse('unsupported BLU4 schema');
-  if (!sameMembers(s, BLU4_FIELDS[s.schema])) refuse('unexpected or missing statement members');
+  const fields = [...BLU4_FIELDS[s.schema], ...(BLU4_OPTIONAL[s.schema] ?? []).filter(m => Object.hasOwn(s, m))];
+  if (!sameMembers(s, fields)) refuse('unexpected or missing statement members');
   checkBlu4Statement(s);
   if (!sameBytes(bytes, utf8(canonicalJson(envelope)))) refuse('noncanonical JSON');
   const hybrid = s.schema === CAP;
@@ -958,6 +965,13 @@ function checkMissionStatement(s, bad) {
         (s.action === 'branch') !== (w.chain_id !== null) ||
         (w.driver_id !== null && !['advance', 'branch'].includes(s.action))) bad('with');
     if (s.speed !== null && !MISSION_SPEEDS.includes(s.speed)) bad('speed');
+    if (Object.hasOwn(s, 'limits')) {
+      const lim = s.limits;
+      if (!isObject(lim) || Object.keys(lim).length === 0 || !Object.keys(lim).every(m => STEER_LIMITS.includes(m)) ||
+          ['usd_total', 'usd_per_role'].some(m => Object.hasOwn(lim, m) && (cents(lim[m]) === null || cents(lim[m]) === 0)) ||
+          (Object.hasOwn(lim, 'fanout_width') &&
+           (!Number.isSafeInteger(lim.fanout_width) || lim.fanout_width < 1 || lim.fanout_width > 32))) bad('limits');
+    }
     if (!isNonce(s.nonce)) bad('nonce');
     if (!isTime(s.at_ms)) bad('at_ms');
     return;
@@ -985,9 +999,12 @@ function checkMissionStatement(s, bad) {
         new Set(ds).size !== ds.length) bad('who');
   }
   const limits = s.limits;
-  if (!sameMembers(limits, ['usd_per_role', 'usd_total', 'wrap_up_reserve_usd', 'fanout_width', 'max_depth', 'speed'])) {
+  if (!sameMembers(limits, [...MISSION_LIMITS,
+    ...(isObject(limits) && Object.hasOwn(limits, 'hold_lapse_seconds') ? ['hold_lapse_seconds'] : [])])) {
     bad('limits');
   }
+  if (Object.hasOwn(limits, 'hold_lapse_seconds') && (!Number.isSafeInteger(limits.hold_lapse_seconds) ||
+      limits.hold_lapse_seconds < HOLD_LAPSE_MIN || limits.hold_lapse_seconds > HOLD_LAPSE_MAX)) bad('limits');
   const [perRole, total, reserve] = ['usd_per_role', 'usd_total', 'wrap_up_reserve_usd'].map(m => cents(limits[m]));
   if (perRole === null || total === null || reserve === null || perRole === 0 || total === 0 ||
       total < 7 * perRole + reserve ||
@@ -1096,6 +1113,13 @@ function checkMissionLinks(r, used) {
   if (w.driver_id !== null && !Object.values(m.who.roles).some(ds => ds.includes(w.driver_id))) {
     refuse('steer names a driver its mission does not');
   }
+  for (const name of Object.keys(s.limits ?? {}).sort()) {
+    const value = s.limits[name];
+    const signed = m.limits[name];
+    if (name === 'fanout_width' ? value > signed : cents(value) > cents(signed)) {
+      refuse('steer raises ' + name + ' above what its mission signed');
+    }
+  }
 }
 
 function missionNote(r, used) {
@@ -1104,10 +1128,14 @@ function missionNote(r, used) {
     const w = s.where;
     const place = w.kind === 'repo' ? w.repo + '@' + w.commit.slice(0, 12) : 'guest ' + w.target;
     const missing = [...new Set(Object.values(s.who.roles).flat())].sort().filter(d => !used.drivers.has(d));
+    const hold = s.limits.hold_lapse_seconds;
     return ' | mission ' + s.mission_id + ' ' + place + ' ' + s.what.mode +
+      (hold !== undefined ? ' | holds wait ' + hold + 's' : '') +
       (missing.length ? ' | drivers not given: ' + missing.join(', ') : ' | drivers given');
   }
+  const lim = s.limits ?? {};
   return ' | steer ' + s.action + ' ' + s.node_id + ' of ' + s.mission_id +
+    (Object.keys(lim).length ? ' | limits ' + STEER_LIMITS.filter(m => Object.hasOwn(lim, m)).map(m => m + ' ' + lim[m]).join(', ') : '') +
     (used.missions.has(s.mission_digest) ? '' : ' | mission not given');
 }
 
@@ -1320,6 +1348,43 @@ async function cmdReceipt(opts, cwd, fs) {
   return { code: r.ok ? 0 : 1, out };
 }
 
+// A mission's chain (Lane 181, docs/research/r4d-mission-records-v1.md) keeps each record beside its link:
+// NNNN.json next to NNNN.link.json. For those chains the record files are opened and checked against the digest
+// each link signed, so a record edited after signing fails here, not only when coverage is rebuilt.
+const MISSION_CHAIN_PREFIX = 'predator-mission/';
+const LINK_SUFFIX = '.link.json';
+
+async function missionChainRecords(names, results, cwd, fs, problems) {
+  let checked = 0;
+  for (let i = 0; i < names.length; i += 1) {
+    const name = names[i];
+    if (!name.endsWith(LINK_SUFFIX)) {
+      problems.push('link ' + i + ': a mission chain link is named NNNN.link.json, beside its record NNNN.json');
+      continue;
+    }
+    const record = name.slice(0, -LINK_SUFFIX.length) + '.json';
+    const data = fs.read(resolvePath(cwd, record));
+    if (data === null) {
+      problems.push('link ' + i + ': record ' + record + ' is missing');
+      continue;
+    }
+    let value;
+    try {
+      value = parseStrict(decodeUtf8(data));
+    } catch (error) {
+      if (!(error instanceof Refusal)) throw error;
+      problems.push('link ' + i + ': record ' + record + ' cannot be read (' + error.message + ')');
+      continue;
+    }
+    if ('sha256:' + await sha256hex(new TextEncoder().encode(canonicalJson(value))) !== results[i].statement.payload_digest) {
+      problems.push('link ' + i + ': record ' + record + ' does not match the digest its link signed (changed after signing)');
+      continue;
+    }
+    checked += 1;
+  }
+  return checked;
+}
+
 async function cmdChain(opts, cwd, fs) {
   const trust = await loadTrust(opts, cwd, fs);
   const out = [trustLine(trust)];
@@ -1349,10 +1414,16 @@ async function cmdChain(opts, cwd, fs) {
       problems.push('link ' + i + ': prev does not match the digest of link ' + (i - 1));
     }
   });
+  let records = null;
+  if (first.chain_id.startsWith(MISSION_CHAIN_PREFIX)) records = await missionChainRecords(opts.positional, results, cwd, fs, problems);
   for (const p of problems) out.push('Chain FAIL | ' + p);
   if (problems.length) {
     out.push('Verdict FAIL');
     return { code: 1, out };
+  }
+  if (records !== null) {
+    out.push('Records PASS | ' + records + (records === 1 ? ' record beside its links' : ' records beside their links') +
+      ' match the digests the links signed');
   }
   out.push('Chain PASS | ' + quote(first.chain_id) + ' | ' + results.length +
     (results.length === 1 ? ' link' : ' links') + ' | head ' + results[results.length - 1].digest);
@@ -2555,7 +2626,61 @@ function packCheckCoverage(cov, mission, signedMission) {
   return cov.chains;
 }
 
-async function packCheckFindings(fin, recDoc, cells) {
+const PACK_NATIVE = 'predator.native-check/v1';
+const PACK_ENDED = ['finished', 'wrapped_up', 'cut_short'];
+
+// Lane 181: coverage.json may carry, for a code mission, the predator.native-check/v1 records that make chains
+// verified, each with its link in the mission's chain; receipts.json carries the runner key they verify under.
+async function packCheckNative(cov, recDoc, cells, missionId, missionDigest) {
+  const items = Object.prototype.hasOwnProperty.call(cov, 'native_checks') ? cov.native_checks : [];
+  if (!Array.isArray(items)) refuse('coverage.json: native_checks must be a list');
+  if (Object.prototype.hasOwnProperty.call(cov, 'ended') && !PACK_ENDED.includes(cov.ended)) {
+    refuse('coverage.json: ended is finished, wrapped_up or cut_short');
+  }
+  const byCell = new Map(cells.map(c => [c.chain_id, c]));
+  let key = null;
+  if (items.length && typeof recDoc.runner_key_pem !== 'string') refuse('coverage.json carries native checks but receipts.json carries no runner key');
+  if (items.length) key = await keyFromPem(recDoc.runner_key_pem);
+  if (key !== null) key.name = 'runner key in receipts.json';
+  const proved = new Set();
+  for (const item of items) {
+    if (!sameMembers(item, ['chain_id', 'record', 'link']) || !byCell.has(item.chain_id) ||
+        !isObject(item.record) || !isObject(item.link)) {
+      refuse('coverage.json has a native check for a chain this pack does not list');
+    }
+    const cid = item.chain_id;
+    const r = item.record;
+    const v = await verifyReceiptBytes(new TextEncoder().encode(canonicalJson(item.link)), { keys: [key] });
+    if (!v.ok || v.schema !== LINK_SCHEMA) {
+      refuse('the native check for chain ' + cid + ' does not verify under the runner key: ' + (!v.ok ? v.reason : 'not a chain link'));
+    }
+    const d = 'sha256:' + await sha256hex(new TextEncoder().encode(canonicalJson(r)));
+    const st = v.statement;
+    if (st.chain_id !== MISSION_CHAIN_PREFIX + missionId || st.payload_digest !== d) {
+      refuse('the native check for chain ' + cid + " is not the record its link in the mission's chain signed");
+    }
+    if (r.schema !== PACK_NATIVE || r.mission_id !== missionId || r.mission_digest !== missionDigest || r.chain_id !== cid) {
+      refuse('the native check for chain ' + cid + ' is for another mission or chain');
+    }
+    if (r.exit_code !== 0) refuse('the native check for chain ' + cid + ' did not pass, so it proves nothing');
+    if (!(byCell.get(cid).records || []).includes(d)) {
+      refuse('chain ' + cid + ' does not cite the native check this pack carries for it');
+    }
+    proved.add(cid);
+  }
+  for (const c of cells) {
+    if (Object.prototype.hasOwnProperty.call(c, 'proof')) {
+      const want = proved.has(c.chain_id) ? 'verified' : 'claimed';
+      if (c.proof !== want) {
+        refuse('coverage.json marks chain ' + c.chain_id + ' ' + quote(c.proof ?? null) + ' but its native checks make it ' + want +
+          '; proof is never rounded up');
+      }
+    }
+  }
+  return { proved, key };
+}
+
+async function packCheckFindings(fin, recDoc, cells, proved = new Set()) {
   if (!isObject(fin) || fin.schema !== PACK_SCHEMAS['findings.json'] || !Array.isArray(fin.findings)) {
     refuse('findings.json is not a predator.mission-pack.findings/v1');
   }
@@ -2610,8 +2735,8 @@ async function packCheckFindings(fin, recDoc, cells) {
   }
   for (const c of cells) {
     if (c.outcome === 'verified' && (c.unverified_reason === null || c.unverified_reason === undefined) &&
-        ![...byId.values()].some(f => f.proof === 'verified' && f.chain_id === c.chain_id)) {
-      refuse('coverage.json says chain ' + c.chain_id + ' is verified, but no verified finding in this pack proves it');
+        !proved.has(c.chain_id) && ![...byId.values()].some(f => f.proof === 'verified' && f.chain_id === c.chain_id)) {
+      refuse('coverage.json says chain ' + c.chain_id + ' is verified, but no verified finding or passing native check in this pack proves it');
     }
   }
   return { counts, key };
@@ -2697,7 +2822,9 @@ async function cmdMissionPack(opts, cwd, fs) {
     if (!isObject(docs[name]) || docs[name].schema !== schema) refuse(name + ' is not a ' + schema);
   }
   const cells = packCheckCoverage(docs['coverage.json'], mission, m.mission_id);
-  const { counts, key: rangeKey } = await packCheckFindings(docs['findings.json'], docs['receipts.json'], cells);
+  const { proved, key: runnerKey } = await packCheckNative(docs['coverage.json'], docs['receipts.json'], cells, m.mission_id,
+    m.mission_digest);
+  const { counts, key: rangeKey } = await packCheckFindings(docs['findings.json'], docs['receipts.json'], cells, proved);
   const [nApprovals, nRules] = await packCheckApprovals(docs['approvals.json'], trust);
   const where = isObject(mission.where) ? mission.where : {};
   const against = where.kind === 'repo' ? String(where.repo) + ' at ' + String(where.commit) : 'owned guest ' + String(where.target);
@@ -2711,6 +2838,14 @@ async function cmdMissionPack(opts, cwd, fs) {
       ', supported ' + counts.supported + ', claimed ' + counts.claimed,
     'Approvals ' + nApprovals + ' signed answers verify | standing rules used ' + nRules,
   ];
+  if (Object.prototype.hasOwnProperty.call(docs['coverage.json'], 'ended')) {
+    out.push('Mission ' + { finished: 'finished', wrapped_up: 'wrapped up at the reserve (may resume)',
+      cut_short: 'CUT SHORT: its chain has no mission end record' }[docs['coverage.json'].ended]);
+  }
+  if (runnerKey !== null) {
+    out.push('Native checks ' + docs['coverage.json'].native_checks.length +
+      ' pass on the pinned clone, under the runner key in receipts.json ' + runnerKey.fingerprint);
+  }
   if (rangeKey !== null) out.push('Receipts checked under the range key in receipts.json ' + rangeKey.fingerprint);
   out.push('Trust ' + basis);
   out.push(PACK_PASS);

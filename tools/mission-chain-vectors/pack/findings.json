@@ -1,0 +1,1 @@
+{"findings":[],"rule":"verified = signed receipt + matching evidence; supported = matching evidence only; claimed = less. Never rounded up.","schema":"predator.mission-pack.findings/v1"}

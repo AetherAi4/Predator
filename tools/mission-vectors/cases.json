@@ -173,6 +173,87 @@
    ],
    "expect": 1,
    "why": "a router, not one exact model"
+  },
+  {
+   "name": "local-driver-with-its-kind-prefix",
+   "files": [
+    "drivers/local-prefixed.json"
+   ],
+   "expect": 0,
+   "why": "Lane 180: a local model id as the catalog publishes it, local/<name>"
+  },
+  {
+   "name": "local-driver-with-a-tag",
+   "files": [
+    "drivers/local-colon-tag.json"
+   ],
+   "expect": 1,
+   "why": "Lane 180: ':' is a route or tag variant the engine's model ids cannot carry"
+  },
+  {
+   "name": "local-driver-with-a-bare-name",
+   "files": [
+    "drivers/local-bare-name.json"
+   ],
+   "expect": 1,
+   "why": "Lane 180: a bare local name is not a provider/model id"
+  },
+  {
+   "name": "mission-with-a-300-second-hold",
+   "files": [
+    "drivers/scripted-1.json",
+    "drivers/local-1.json",
+    "missions/repo-picked-hold-300.json"
+   ],
+   "expect": 0
+  },
+  {
+   "name": "mission-hold-too-short",
+   "files": [
+    "missions/repo-picked-hold-5.json"
+   ],
+   "expect": 1,
+   "why": "hold_lapse_seconds below 10"
+  },
+  {
+   "name": "mission-hold-null",
+   "files": [
+    "missions/repo-picked-hold-null.json"
+   ],
+   "expect": 1,
+   "why": "an unused hold_lapse_seconds is left out, never null"
+  },
+  {
+   "name": "steer-limits-within-its-mission",
+   "files": [
+    "missions/repo-picked.json",
+    "steers/advance-lower-limits.json"
+   ],
+   "expect": 0
+  },
+  {
+   "name": "steer-limits-mission-not-given",
+   "files": [
+    "steers/advance-raise-total.json"
+   ],
+   "expect": 0
+  },
+  {
+   "name": "steer-limits-above-its-mission",
+   "files": [
+    "missions/repo-picked.json",
+    "steers/advance-raise-total.json"
+   ],
+   "expect": 1,
+   "why": "a steer raises usd_total above what its mission signed"
+  },
+  {
+   "name": "steer-empty-limits",
+   "files": [
+    "steers/advance-empty-limits.json"
+   ],
+   "expect": 1,
+   "why": "a steer's limits name at least one limit"
   }
  ]
 }
