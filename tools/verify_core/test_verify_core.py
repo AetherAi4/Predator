@@ -160,6 +160,45 @@ class VerifyCoreTests(unittest.TestCase):
             self.assertEqual(code, 2, argv)
             self.assertEqual(out, [])
 
+    # ---------- ATL4S software-patch repair v1 ----------
+
+    def test_repair_every_vector_case(self):
+        try:
+            from cryptography.hazmat.primitives.asymmetric import mldsa  # noqa: F401
+        except ImportError:
+            self.skipTest("needs cryptography 50+ for ML-DSA-65")
+        vectors = os.path.join(TOOLS, "atl4s-repair-vectors")
+        trust = os.path.join(vectors, "trust.json")
+        with open(os.path.join(vectors, "cases.json"), "rb") as fh:
+            cases = json.loads(fh.read())["cases"]
+        self.assertEqual(len(cases), 17)
+        for case in cases:
+            path = os.path.join(vectors, case["package"])
+            code, out, _ = run(["repair", "--trust", trust, "--at", str(case["at_ms"]), path])
+            self.assertEqual(code, case["verifier"]["exit"], (case["name"], out))
+            if code == 0:
+                self.assertTrue(out[-1].startswith("Verdict PASS (repair package: "), out)
+                self.assertIn("Target madler/zlib @ e3dc0a85b7032e98380dec011bc8f2c2ee0d8fca", out[2])
+            else:
+                self.assertTrue(out[-2].startswith(path + " FAIL | "), (case["name"], out))
+                self.assertIn(case["verifier"]["reason"], out[-2], case["name"])
+
+    def test_repair_vectors_match_manifest(self):
+        vectors = os.path.join(TOOLS, "atl4s-repair-vectors")
+        with open(os.path.join(vectors, "manifest.json"), "rb") as fh:
+            pinned = json.loads(fh.read())["files"]
+        for name, digest in pinned.items():
+            with open(os.path.join(vectors, name), "rb") as fh:
+                self.assertEqual("sha256:" + hashlib.sha256(fh.read()).hexdigest(), digest, name)
+
+    def test_repair_usage_errors_exit_2(self):
+        trust = os.path.join(TOOLS, "atl4s-repair-vectors", "trust.json")
+        for argv in (["repair"], ["repair", "x"], ["repair", "--trust", trust], ["repair", "--trust", trust, "a", "b"],
+                     ["repair", "--trusted", trust, "a"], ["repair", "--trust", trust, "--min-generation", "1", "a"]):
+            code, out, _ = run(argv)
+            self.assertEqual(code, 2, argv)
+            self.assertEqual(out, [])
+
     def test_incident_usage_errors_exit_2(self):
         trust = os.path.join(TOOLS, "blu4-incident-vectors", "trust.json")
         for argv in (["blu4-incident"], ["blu4-incident", "x"], ["blu4-incident", "--trust", trust],

@@ -46,6 +46,7 @@ USAGE = [
     "  predator-verify catalog <file> --trust JSON [--at MS] [--min-generation N]   (ATL4S catalog v1)",
     "  predator-verify delivery <package> [arrival] [retest] --trust POLICY --trusted-key PEM [--at MS]   (ATL4S field check)",
     "  predator-verify mission-pack <folder> [--trust JSON]   (one R4D mission report pack)",
+    "  predator-verify repair <package> --trust JSON [--at MS]   (ATL4S software-patch repair package)",
     "Every command also accepts --offline, which asserts what is always true: no network access.",
     "Exit 0 only when every check passes. 1 means a check failed. 2 means the command was malformed.",
     "PASS means signature and chain integrity under the keys you trust.",
@@ -2559,6 +2560,163 @@ def cmd_catalog(opts, cwd, now_ms):
     return 0, out
 
 
+# ---------- ATL4S software-patch repair v1 ----------
+# docs/research/atl4s-software-patch-v1.md. Same byte rules as the catalog, under this schema's own
+# message domain and ML-DSA-65 context. Checks the signed package only: the receiving operator's
+# check, the clone and the apply are the receiver's, and the outcome is a client receipt v2.
+
+# Named apart from Lane 187's REPAIR ("predator.repair/v1", a mission chain record) further down this module.
+ATL4S_REPAIR = "atlas.repair-package/v1"
+ATL4S_REPAIR_TRUST = "atlas.repair-package-trust/v1"
+ATL4S_REPAIR_PAIR_DOMAIN = (ATL4S_REPAIR + "/key-pair\x00").encode("ascii")
+ATL4S_REPAIR_FIELDS = ["schema", "kind", "issuer", "issuer_key_fingerprint", "audience", "generation", "issued_at_ms",
+                 "expires_at_ms", "finding_digest", "target", "patch", "check_digest"]
+ATL4S_REPAIR_KINDS = ["software-patch"]
+ATL4S_REPAIR_MAX_PATCH = 1048576
+ATL4S_REPAIR_LIMIT = 2 * ATL4S_REPAIR_MAX_PATCH
+ATL4S_REPAIR_MAX_LIFETIME_MS = 30 * 86400000
+ATL4S_REPAIR_COMMIT = re.compile(r"[0-9a-f]{40}|[0-9a-f]{64}")
+ATL4S_REPAIR_SEGMENT = re.compile(r"[A-Za-z0-9._+@=,~-]{1,128}")
+
+
+def _repair_path(v):
+    if not isinstance(v, str) or not 1 <= len(v) <= 1024:
+        return False
+    parts = v.split("/")
+    return (all(ATL4S_REPAIR_SEGMENT.fullmatch(p) is not None and p not in (".", "..") for p in parts)
+            and parts[0].lower() != ".git" and parts[0] != ".atlas-check")
+
+
+def repair_pair_fingerprint(ders):
+    h = hashlib.sha256(ATL4S_REPAIR_PAIR_DOMAIN)
+    for der in ders:
+        h.update(len(der).to_bytes(4, "big"))
+        h.update(der)
+    return "sha256:" + h.hexdigest()
+
+
+def load_repair_trust(path, cwd):
+    data = read_bytes(os.path.join(cwd, path), "trust file")
+    doc = parse_strict(decode_utf8(data))
+    if (not _same_members(doc, ["schema", "issuer", "audience", "sequence", "public_keys", "key_pair_fingerprint"])
+            or doc["schema"] != ATL4S_REPAIR_TRUST or not _is_id(doc["issuer"]) or not _is_id(doc["audience"])
+            or type(doc["sequence"]) is not int or not 0 <= doc["sequence"] <= MAX_SAFE
+            or not _same_members(doc["public_keys"], [ED, ML])):
+        refuse("trust file must be exactly an " + ATL4S_REPAIR_TRUST + " record")
+    if data != canonical_json(doc).encode("ascii"):
+        refuse("trust file is not canonical JSON")
+    ders = []
+    for alg in (ED, ML):
+        der = _decode_b64url(doc["public_keys"][alg], BLU4_ALG[alg]["der"], alg + " public key")
+        if der[:len(BLU4_ALG[alg]["prefix"])] != BLU4_ALG[alg]["prefix"]:
+            refuse("invalid " + alg + " public key")
+        ders.append(der)
+    if not ed25519.is_canonical_point(ders[0][12:]) or ed25519.is_small_order(ders[0][12:]):
+        refuse("invalid Ed25519 public key")
+    fingerprint = repair_pair_fingerprint(ders)
+    if doc["key_pair_fingerprint"] != fingerprint:
+        refuse("trust key-pair fingerprint mismatch")
+    return {"issuer": doc["issuer"], "audience": doc["audience"], "ders": ders, "fingerprint": fingerprint}
+
+
+def _check_repair_statement(s):
+    if s["kind"] not in ATL4S_REPAIR_KINDS:
+        refuse("unsupported repair kind")
+    for member in ("issuer", "audience"):
+        if not _is_id(s[member]):
+            refuse("invalid " + member)
+    for member in ("issuer_key_fingerprint", "finding_digest", "check_digest"):
+        if not is_digest(s[member]):
+            refuse("invalid " + member)
+    if not _is_generation(s["generation"]):
+        refuse("invalid generation")
+    if (not _is_time(s["issued_at_ms"]) or not _is_time(s["expires_at_ms"])
+            or not 0 < s["expires_at_ms"] - s["issued_at_ms"] <= ATL4S_REPAIR_MAX_LIFETIME_MS):
+        refuse("invalid validity window")
+    t = s["target"]
+    if (not _same_members(t, ["repository", "commit"]) or not _is_id(t["repository"])
+            or not isinstance(t["commit"], str) or ATL4S_REPAIR_COMMIT.fullmatch(t["commit"]) is None):
+        refuse("invalid target")
+    p = s["patch"]
+    if not _same_members(p, ["digest", "size", "files"]) or not is_digest(p["digest"]):
+        refuse("invalid patch")
+    if type(p["size"]) is not int or not 1 <= p["size"] <= ATL4S_REPAIR_MAX_PATCH:
+        refuse("invalid patch size")
+    files = p["files"]
+    if (not isinstance(files, list) or not 1 <= len(files) <= 64 or not all(_repair_path(f) for f in files)
+            or files != sorted(set(files))):
+        refuse("invalid patch files")
+
+
+def verify_repair_bytes(data, trust, at):
+    """Bytes, shape, canonical form, issuer pin, both signatures, patch digest, audience, time."""
+    if len(data) > ATL4S_REPAIR_LIMIT:
+        refuse("repair package exceeds " + str(ATL4S_REPAIR_LIMIT) + " bytes")
+    envelope = parse_strict(decode_utf8(data))
+    if (not _same_members(envelope, ["patch", "signatures", "statement"]) or not is_object(envelope["signatures"])
+            or not is_object(envelope["statement"]) or not isinstance(envelope["patch"], str)):
+        refuse("not a repair package (expected exactly patch, signatures and statement)")
+    s = envelope["statement"]
+    if s.get("schema") != ATL4S_REPAIR:
+        refuse("unsupported repair package schema")
+    if not _same_members(s, ATL4S_REPAIR_FIELDS):
+        refuse("unexpected or missing statement members")
+    _check_repair_statement(s)
+    if data != canonical_json(envelope).encode("ascii"):
+        refuse("noncanonical JSON")
+    if not _same_members(envelope["signatures"], [ED, ML]):
+        refuse("signatures must be exactly Ed25519 and ML-DSA-65")
+    if s["issuer"] != trust["issuer"]:
+        refuse("repair issuer does not match the trust record")
+    if s["issuer_key_fingerprint"] != trust["fingerprint"]:
+        refuse("issuer key fingerprint does not match the trusted pair")
+    message = (ATL4S_REPAIR + "\x00").encode("ascii") + canonical_json(s).encode("ascii")
+    ed_sig = _decode_b64url(envelope["signatures"][ED], 64, "Ed25519 signature")
+    if not ed25519.verify(trust["ders"][0][12:], message, ed_sig):
+        refuse("Ed25519 signature does not verify")
+    ml_sig = _decode_b64url(envelope["signatures"][ML], 3309, "ML-DSA-65 signature")
+    if not _verify_ml_dsa(trust["ders"][1], message, ATL4S_REPAIR.encode("ascii"), ml_sig):
+        refuse("ML-DSA-65 signature does not verify")
+    try:
+        patch = _decode_b64url(envelope["patch"], s["patch"]["size"], "patch")
+    except Refusal:
+        refuse("patch bytes do not match the signed digest")
+    if "sha256:" + sha256hex(patch) != s["patch"]["digest"]:
+        refuse("patch bytes do not match the signed digest")
+    if s["audience"] != trust["audience"]:
+        refuse("repair audience does not match the trust record")
+    if at < s["issued_at_ms"]:
+        refuse("repair package is not yet valid at the given time")
+    if at >= s["expires_at_ms"]:
+        refuse("repair package expired before the given time")
+    return s, "sha256:" + sha256hex(data)
+
+
+def cmd_repair(opts, cwd, now_ms):
+    trust = load_repair_trust(opts["trust"], cwd)
+    out = ["Trusted repair publisher " + trust["issuer"] + " " + trust["fingerprint"] + " from " + opts["trust"]]
+    name = opts["positional"][0]
+    at = opts["at"] if opts["at"] is not None else now_ms
+    try:
+        try:
+            with open(os.path.join(cwd, name), "rb") as fh:
+                data = fh.read()
+        except OSError:
+            refuse("cannot read file")
+        s, digest = verify_repair_bytes(data, trust, at)
+    except Refusal as error:
+        return 1, out + [name + " FAIL | " + str(error), "Verdict FAIL"]
+    out.append(name + " PASS | " + ATL4S_REPAIR + " | " + s["kind"] + " | ed25519+ml-dsa-65 | issuer " + s["issuer"]
+               + " | generation " + str(s["generation"]) + " | " + digest)
+    out.append("Target " + s["target"]["repository"] + " @ " + s["target"]["commit"] + " | patch "
+               + str(s["patch"]["size"]) + " bytes " + s["patch"]["digest"] + " | files " + ", ".join(s["patch"]["files"]))
+    out.append("Finding " + s["finding_digest"] + " | check " + s["check_digest"])
+    when = "at " + str(opts["at"]) if opts["at"] is not None else "now"
+    out.append("Verdict PASS (repair package: both signatures verify under the trusted pair, the patch matches"
+               " its signed digest and it is valid " + when + ")")
+    return 0, out
+
+
 # ---------- ATL4S delivery package, field check (Lane 160) ----------
 # docs/research/atl4s-field-arrival-v1.md. The package and trust file are the merged AETHER-ATLAS
 # formats (aether_atlas/delivery/package.py); the rules below follow verify_package() in its order.
@@ -3646,7 +3804,7 @@ def cmd_mission_pack(opts, cwd):
 # ---------- argument parsing ----------
 
 COMMANDS = ["receipt", "chain", "repo", "fixtures", "blu4", "blu4-why", "blu4-incident", "catalog", "delivery",
-            "mission-pack"]
+            "mission-pack", "repair"]
 
 
 def usage_error(message):
@@ -3738,18 +3896,23 @@ def run(argv, cwd=None):
             return usage_error("delivery needs one package, at most an arrival receipt and a retest record, --trust and --trusted-key")
     if c in ("receipt", "chain") and not has_trust:
         return usage_error(c + " needs --trusted-key or --trusted")
-    if opts["trust"] is not None and c not in ("blu4", "blu4-why", "blu4-incident", "catalog", "delivery", "mission-pack"):
-        return usage_error("--trust applies to blu4, blu4-why, blu4-incident, catalog, delivery and mission-pack only")
+    if opts["trust"] is not None and c not in ("blu4", "blu4-why", "blu4-incident", "catalog", "delivery", "mission-pack",
+                                               "repair"):
+        return usage_error("--trust applies to blu4, blu4-why, blu4-incident, catalog, delivery, mission-pack and repair only")
     if c == "mission-pack" and (has_trust or opts["legacy"] or opts["staged"] or len(opts["positional"]) != 1):
         return usage_error("mission-pack takes exactly one folder and at most --trust")
-    if opts["at"] is not None and c not in ("catalog", "delivery"):
-        return usage_error("--at applies to catalog and delivery only")
+    if opts["at"] is not None and c not in ("catalog", "delivery", "repair"):
+        return usage_error("--at applies to catalog, delivery and repair only")
     if opts["min_generation"] is not None and c != "catalog":
         return usage_error("--min-generation applies to catalog only")
     if c == "catalog" and (has_trust or opts["legacy"] or opts["staged"]):
         return usage_error("catalog takes --trust, not --trusted-key, --trusted, --legacy-ed25519 or --staged")
     if c == "catalog" and (opts["trust"] is None or len(opts["positional"]) != 1):
         return usage_error("catalog needs --trust and exactly one file")
+    if c == "repair" and (has_trust or opts["legacy"] or opts["staged"]):
+        return usage_error("repair takes --trust, not --trusted-key, --trusted, --legacy-ed25519 or --staged")
+    if c == "repair" and (opts["trust"] is None or len(opts["positional"]) != 1):
+        return usage_error("repair needs --trust and exactly one package file")
     if c in ("blu4", "blu4-why") and (has_trust or opts["legacy"] or opts["staged"]):
         return usage_error(c + " takes --trust, not --trusted-key, --trusted, --legacy-ed25519 or --staged")
     if c in ("blu4", "blu4-why") and (opts["trust"] is None or len(opts["positional"]) < 1):
@@ -3777,6 +3940,8 @@ def run(argv, cwd=None):
             code, out = cmd_delivery(opts, cwd, int(time.time() * 1000))
         elif c == "mission-pack":
             code, out = cmd_mission_pack(opts, cwd)
+        elif c == "repair":
+            code, out = cmd_repair(opts, cwd, int(time.time() * 1000))
         else:
             code, out = cmd_fixtures()
     except Refusal as error:
