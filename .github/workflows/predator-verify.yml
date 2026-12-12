@@ -137,6 +137,9 @@ jobs:
       - name: Mission pack vectors match their manifest, and every shell agrees
         # Lane 174. Every key is Ed25519, so both Node legs run it.
         run: node tools/mission-pack-vectors/crosscheck.mjs --check --python python
+      - name: Mission chain vectors match their manifest, and every shell agrees
+        # Lane 181. A real run's chain, opened record by record. Every key is Ed25519.
+        run: node tools/mission-chain-vectors/crosscheck.mjs --check --python python
       - name: ATL4S catalog vectors match their manifest and both shells agree
         # On Node 22 the script checks Python against cases.json and compares the shells with
         # ML-DSA-65 unavailable in both; on Node 24 it compares them with ML-DSA-65 available.

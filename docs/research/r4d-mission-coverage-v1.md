@@ -24,48 +24,35 @@ One chain per mission, `chain_id` = `predator-mission/<mission_id>`, stored as `
 
 | Subject | Record |
 | --- | --- |
-| `mission` (seq 0) | `predator.mission/v1`, signed by the operator |
+| `mission` (seq 0) | `predator.mission/v1`, the operator's signed envelope |
 | `driver/<driver_id>` | `predator.driver/v1` (a `secret_ref` is a reference, never a secret) |
 | `steer/<n>` | `predator.mission-steer/v1`, signed by the operator |
-| `result/<chain_id>` | `predator.mission-chain-result/v1` |
-| `native-check/<chain_id>` | `predator.mission-native-check/v1` |
+| `native-check/<chain_id>` | `predator.native-check/v1` ([run records](r4d-mission-records-v1.md), Lane 181) |
+| `chain-result/<chain_id>` | `predator.chain-result/v1` (run records) |
+| `mission-end` | `predator.mission-end/v1` (run records), the last link |
 
-### `predator.mission-chain-result/v1`
-
-| Member | Value |
-| --- | --- |
-| `mission_id`, `chain_id` | the mission and the catalog chain |
-| `driver_id` | a driver the mission's roles name |
-| `node_id` | the exploration graph node |
-| `outcome` | `tried_nothing`, `hypothesis`, `not_applicable`, or `verified` (a claim, see below) |
-| `reason` | for `not_applicable`, why, at most 300 characters; otherwise null |
-| `hypothesis_digest` | digest of the hypothesis the engine keeps; null if none |
-| `at` | UTC, `YYYY-MM-DDTHH:MM:SSZ` |
-
-### `predator.mission-native-check/v1`
-
-| Member | Value |
-| --- | --- |
-| `mission_id`, `chain_id` | as above |
-| `result_digest` | the digest of the result record it checks |
-| `command_digest` | digest of the exact native command |
-| `status` | `PASS`, `FAIL` or `NOT_RUN` |
-| `at` | UTC |
+The run records are defined in [R4D mission run records v1](r4d-mission-records-v1.md). Lane 181 withdrew the two
+shapes this note first proposed (`predator.mission-chain-result/v1`, `predator.mission-native-check/v1`); nothing
+had written them.
 
 ## `predator.mission-coverage/v1` (unsigned)
 
 Built, never trusted: anyone with the records rebuilds it and compares the digest. Per chain: `chain_id`,
 `outcome` (`not_tried`, `tried_nothing`, `hypothesis`, `verified`, `not_applicable`), `reason`, `record_check`
-(`verified` or `unverified`), `unverified` (which link and why), `driver_id` and `mission_id` of the deciding
-record, `records` (record digests), `notes`. Plus `counts` and `drivers`. For one mission it carries
-`mission_id`; for a repository at a commit, `repo`, `commit` and `missions`.
+(`verified` or `unverified`), `unverified` (which link and why), `driver_id` (the first of the deciding result's
+drivers) and `mission_id` of the deciding record, `records` (record digests), `notes`. Plus `counts` and
+`drivers`. For one mission it carries `mission_id` and `ended`; for a repository at a commit, `repo`, `commit` and
+`missions`, each with `ended`: `finished`, `wrapped_up` (at the reserve, may resume) or `cut_short`.
 
 Rules:
 
 - A selected chain with no result is `not_tried`.
-- `verified` needs a `PASS` native check naming the result's digest. A result that claims `verified` without one
-  is `hypothesis`.
-- `not_applicable` needs a reason in the record; without one it is `tried_nothing`.
+- A result claims `tried_nothing`, `hypothesis` or `not_applicable`. `verified` needs the hypothesis to cite a
+  native check in the same mission's chain, on the same chain, with `exit_code` 0. A passing check no result cites
+  proves nothing.
+- `not_applicable` carries a reason in the record, or the record breaks its shape and decides nothing.
+- A mission whose chain does not end in a `predator.mission-end/v1` that verifies was cut short, and is never shown
+  as finished.
 - A record whose link fails, or that breaks these rules, decides nothing. Every chain it names is `unverified` and
   is not counted as covered.
 - Across results for one chain, the strongest verified outcome stands:
@@ -78,9 +65,9 @@ Rules:
 2. In AETHER-PREDATOR-M: `python -m predator.gen4_defense.mission_coverage build --missions MISSIONS --trust
    trusted-keys.json --repo <owner/name> --commit <sha>` prints `coverage <digest>`, which must equal the summary's.
 
-Step 1 checks the links only and does not open the record files, so a record edited after signing passes it.
-Step 2 catches that. **measured** on fixture records (one result edited after signing: step 1 PASS, step 2 shows
-the chain unverified).
+Since Lane 181, step 1 also opens the record beside each link of a `predator-mission/` chain, so a record edited
+after signing fails step 1 at that link; step 2 shows the chain unverified as before. **measured** on fixture
+records and on a real run's records (one result edited after signing: step 1 FAIL at that link, step 2 unverified).
 
 ## Labels
 
@@ -88,4 +75,4 @@ the chain unverified).
 | --- | --- |
 | The rules above, on 426 chains of fixture-signed records, including a resumed mission and a tampered record | **measured** (AETHER-PREDATOR-M tests, Claude cloud workspace; hosted CI unavailable) |
 | predator-verify `chain` passes every fixture mission chain | **measured** (Node 22, same workspace) |
-| Coverage of a real mission | **built-not-run**: no mission producer has landed |
+| Coverage of a real mission | **measured** on one run with a scripted driver (Lane 181, `tests/test_mission_join.py`); no run with a model driver yet |
