@@ -42,7 +42,20 @@ The map follows operator tools, mission control, compute, defense, and verificat
 
 R4D is Predator’s red team for authorized security testing. Its private research case files identify the approved environment, the checks performed, and what Aether has disclosed publicly.
 
-[Private research cases](#gen3-private-security) · [UCL](#ucl) · [P-BOX](#p-box) · [Crucible](#crucible-adaptive-quantum-threat-modeling) · [Operator tools](#engineering-and-operator-tools)
+[Console](#r4d-console) · [Private research cases](#gen3-private-security) · [UCL](#ucl) · [P-BOX](#p-box) · [Crucible](#crucible-adaptive-quantum-threat-modeling) · [Operator tools](#engineering-and-operator-tools)
+
+<a id="r4d-console"></a>
+
+#### Console · One working day, on one screen
+
+<p align="center">
+  <img src="docs/media/predator-console/console-working-day.gif" width="960" alt="One working day in the Predator console on sample records: the morning review puts what needs a person first and shows a sensor gone quiet as Blind; an authorized test is planned and its one-sentence plan signed; a run is rebuilt from its records; a finding shows its history and a rolled-back repair is not called fixed; a release gate names what to fix first; and the day ends with a record search and an export auditors can verify offline."><br>
+  <sub>Recorded from the console on sample records. No live system is shown.</sub>
+</p>
+
+One console covers R4D, BLU4 and ATL4S. Defend the systems you run, test them under signed authority, repair what the tests find, and keep the proof. A strip on every page says who the operator is, which scope is in force and what may act. Reading needs nothing else. Every change is one record signed on the operator's own machine, and when that signer is stopped the console shows no control that writes.
+
+A typed "yes" in chat approves nothing, and a hold nobody answers lapses closed. In a trial with a scripted model, the approved hold let one file write through, and the denied, lapsed and signer-down holds wrote nothing. Live chat over a model has not been run yet. The Next tab suggests up to five preregistered runs and starts none of them; its ranking has only been measured on sample runs. [Approval and task-start records](docs/research/console-approvals-v1.md) · [Next tab on sample records](docs/media/predator-console/r4d-next.gif)
 
 <a id="gen3-private-security"></a><a id="vercel-ai-sdk-redacted-local-p-box-replay"></a>
 
@@ -331,17 +344,6 @@ The CVE library connects chain references to vulnerability records by CVE ID. Th
 **Drive** uses the approved mission's pinned evidence for investigation and validation. Coverage and freshness depend on completed imports and pinned snapshots.
 
 <a id="engineering-and-operator-tools"></a>
-
-<a id="r4d-console"></a>
-#### Console: approve, start, and read the results
-
-One console sits over R4D, BLU4 and ATL4S. A strip on every page says who the operator is, which scope receipt is in force and what may act. Reading needs nothing more. Every write is one record signed by a signer on the operator's own machine, and with that signer stopped the console draws no control that writes.
-
-![One working day in the console on sample records: the morning review puts what needs a person first and shows a sensor gone quiet as Blind; an authorized test is planned and its one-sentence plan signed; a run is rebuilt from its records; a finding shows its history and a rolled-back repair is not called fixed; a release gate names what to fix first; and the day ends with a record search and an offline-verifiable export.](docs/media/predator-console/console-working-day.gif)
-
-The clip runs the console against its own sample records and a local signer started for the recording. A typed "yes" in chat approves nothing, and a hold nobody answers lapses closed. In a trial with a scripted model, an approved hold let one file write through and the denied, lapsed and signer-down holds wrote nothing. The times in that trial are machine times; nobody read a card. Live chat over a model has not been run. [Approval and task-start records](docs/research/console-approvals-v1.md)
-
-The Next tab reads signed range results and proposes up to five preregistered runs, each with its reason and the receipt it would need. It starts nothing. Its ranking rule was written before the code, and has only been measured on hand-written sample runs. [Next, on sample records](docs/media/predator-console/r4d-next.gif)
 
 #### Operator tools and coordination
 
