@@ -2,13 +2,16 @@
   "schema": "predator.mission-vectors-manifest/v1",
   "producer": "AETHER-PREDATOR-M scripts/mission_vectors.py",
   "digests": {
-    "docs/research/r4d-mission-v1.md": "sha256:a2bbb2789a1d58b77111a773abee7b7383bb6af7aa45f86211773f580ae1846d",
-    "tools/mission-vectors/cases.json": "sha256:20b8efd30371bac40f78861850a6f57510278f4028c79c08e5e30785bf8ba4cf",
+    "docs/research/r4d-mission-v1.md": "sha256:4d464bdc97d3c159abe28a63ec76ace111ad75ece18a1338cccebdc30045d176",
+    "tools/mission-vectors/cases.json": "sha256:590a36639fffecb82b655203d29eed0cbbe35e54c9f800494ab37fd2f7174d52",
     "tools/mission-vectors/coverage/repo-picked.json": "sha256:3cd83f9035e086258f95fbaeae43010e2d0befdd964e7b72e0e2993980731fc0",
     "tools/mission-vectors/coverage/verified-without-a-record.json": "sha256:da7eb54afe6683c7b3d78d5decc230504e88c9eb9e958ef9206179509b206045",
     "tools/mission-vectors/drivers/api-1-key-in-ref.json": "sha256:d0aae503381e5527f830324a6059e01f5eb51b99f348c55c22c8f8195511114d",
     "tools/mission-vectors/drivers/api-1.json": "sha256:bef3f5c105d19adba2a2383e4844ad4755811d2361e0660ac91552641e9c9981",
     "tools/mission-vectors/drivers/local-1.json": "sha256:83ff596cce85a331a1ffca0a9c6f2e470022ea43ce37ee7dfc7043bd394a035f",
+    "tools/mission-vectors/drivers/local-bare-name.json": "sha256:f64900be61834323f77b6b50cfbdcfc3c2a2e3fded7ace67810bd6184b325f39",
+    "tools/mission-vectors/drivers/local-colon-tag.json": "sha256:a8a06184640ffdfad44a39bebb763634724f6c72a6f9c9427365336c2f617c6d",
+    "tools/mission-vectors/drivers/local-prefixed.json": "sha256:0f122e7158debc3a1a10ec5b37ee988a851d3f9a87bf890000a4da3b50fd97ff",
     "tools/mission-vectors/drivers/router.json": "sha256:b6d6a4f55fe62bc0bd03a991ebd2fd8d3931e89472f4964e0935984663a1af0c",
     "tools/mission-vectors/drivers/scripted-1.json": "sha256:e53cc08909bd9a9570b3f8252dd9b01c8b0c06a7b713e86abb791dbe795c26c1",
     "tools/mission-vectors/missions/repo-category-reused-nonce.json": "sha256:0bc5b879d35665dfd5fc5bf405ca4353429674a1edaf77a842955e37b9e26fa7",
@@ -214,6 +217,33 @@
       "web": 1,
       "equal": true,
       "last": "tools/mission-vectors/drivers/router.json FAIL | invalid driver model_id (one exact provider/model id, not a router or alias)"
+    },
+    {
+      "name": "local-driver-with-its-kind-prefix",
+      "expected": 0,
+      "python": 0,
+      "node": 0,
+      "web": 0,
+      "equal": true,
+      "last": "Heads "
+    },
+    {
+      "name": "local-driver-with-a-tag",
+      "expected": 1,
+      "python": 1,
+      "node": 1,
+      "web": 1,
+      "equal": true,
+      "last": "tools/mission-vectors/drivers/local-colon-tag.json FAIL | invalid driver model_id (one exact provider/model id, not a router or alias)"
+    },
+    {
+      "name": "local-driver-with-a-bare-name",
+      "expected": 1,
+      "python": 1,
+      "node": 1,
+      "web": 1,
+      "equal": true,
+      "last": "tools/mission-vectors/drivers/local-bare-name.json FAIL | invalid driver model_id (one exact provider/model id, not a router or alias)"
     },
     {
       "name": "mission-with-a-300-second-hold",
