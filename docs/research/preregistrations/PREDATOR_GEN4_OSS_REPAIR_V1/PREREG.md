@@ -20,10 +20,10 @@ as a hit, and both are published.
   request closed, 1 fixed by a maintainer's own equivalent change, 1 fixed by an earlier pull request, 6 open, 4
   closed and not landed.
 - **R4D missions:** the mission record, admission, drivers, the mission chain and native-check records are built
-  and tested on fixtures. No repo mission has run against a real upstream project.
+  and tested on fixtures. The records on `main` show no repo mission run against a real upstream project.
 - **Bounty board:** built, not run against GitHub ([format](../../r4d-bounty-board-v1.md)).
-- **ATL4S:** delivery and receipt verification are published with vectors. No software patch from a mission has
-  been packaged and validated.
+- **ATL4S:** delivery and receipt verification are published with vectors. The records on `main` show no patch
+  written by a mission packaged and validated.
 - **One native check, measured today:** the zlib reproducer in section 5, red at the pinned commit and green at
   the upstream fix, 5 of 5 runs each.
 
