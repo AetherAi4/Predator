@@ -435,6 +435,9 @@ BLU4_FIELDS = {
 BLU4_OPTIONAL = {STEER: ["limits"]}
 MISSION_LIMITS = ["usd_per_role", "usd_total", "wrap_up_reserve_usd", "fanout_width", "max_depth", "speed"]
 HOLD_LAPSE_MIN, HOLD_LAPSE_MAX = 10, 604800
+# Lane "waves" (docs/research/r4d-mission-waves-v1.md): a mission may sign how many chains run side by side.
+CHAINS_AT_ONCE_MAX = 32
+MISSION_LIMITS_OPTIONAL = ["hold_lapse_seconds", "chains_at_once"]
 STEER_LIMITS = ["usd_total", "usd_per_role", "fanout_width"]
 BLU4_ROLE = {OBS: "sensor", HOLD: "receiver", WOULD: "receiver", CAP: "owner", ACT: "receiver", REC: "receiver",
              ANS: "operator", GANS: "operator", POLICY: "owner", PROMO: "owner", DEMO: "receiver",
@@ -956,6 +959,9 @@ def mission_brief(s):
     stops = {"step": "it stops after every step for you to steer",
              "to_finding": "it runs until its first hypothesis, or until only the wrap-up reserve is left",
              "to_budget": "it runs until only the wrap-up reserve is left"}[limits["speed"]]
+    if "chains_at_once" in limits:
+        stops = ("it takes every live chain one depth per wave, up to " + str(limits["chains_at_once"])
+                 + " chains at once, and stops at the end of each wave for you to steer")
     caps = ("capped at $" + limits["usd_per_role"] + " per role and $" + limits["usd_total"] + " in all with $"
             + limits["wrap_up_reserve_usd"] + " kept to wrap up, fan-out " + str(limits["fanout_width"])
             + ", depth " + str(limits["max_depth"]))
@@ -1024,11 +1030,14 @@ def _check_mission_statement(s, bad):
                 or len(set(ds)) != len(ds)):
             bad("who")
     limits = s["limits"]
-    if not _same_members(limits, MISSION_LIMITS + (["hold_lapse_seconds"] if is_object(limits)
-                                                   and "hold_lapse_seconds" in limits else [])):
+    if not _same_members(limits, MISSION_LIMITS + ([m for m in MISSION_LIMITS_OPTIONAL if m in limits]
+                                                   if is_object(limits) else [])):
         bad("limits")
     if "hold_lapse_seconds" in limits and (type(limits["hold_lapse_seconds"]) is not int
                                            or not HOLD_LAPSE_MIN <= limits["hold_lapse_seconds"] <= HOLD_LAPSE_MAX):
+        bad("limits")
+    if "chains_at_once" in limits and (type(limits["chains_at_once"]) is not int
+                                       or not 1 <= limits["chains_at_once"] <= CHAINS_AT_ONCE_MAX):
         bad("limits")
     per_role, total, reserve = (_cents(limits[m]) for m in ("usd_per_role", "usd_total", "wrap_up_reserve_usd"))
     if (per_role is None or total is None or reserve is None or per_role == 0 or total == 0
@@ -1162,8 +1171,10 @@ def mission_note(r, used):
         named = sorted({d for ds in s["who"]["roles"].values() for d in ds})
         missing = [d for d in named if d not in used["drivers"]]
         hold = s["limits"].get("hold_lapse_seconds")
+        waves = s["limits"].get("chains_at_once")
         return (" | mission " + s["mission_id"] + " " + place + " " + s["what"]["mode"]
                 + (" | holds wait " + str(hold) + "s" if hold is not None else "")
+                + (" | waves, " + str(waves) + " chains at once" if waves is not None else "")
                 + (" | drivers not given: " + ", ".join(missing) if missing else " | drivers given"))
     lim = s.get("limits", {})
     return (" | steer " + s["action"] + " " + s["node_id"] + " of " + s["mission_id"]
@@ -3250,9 +3261,130 @@ def repair_problem(st, v, results, seen):
     return None
 
 
+WAVE_REPORT = "predator.wave-report/v1"
+WAVE_FIELDS = sorted(["at_ms", "chains", "cost", "ended", "families", "journal_head", "limits", "mission_digest",
+                      "mission_id", "schema", "started_at_ms", "wave"])
+WAVE_LIMIT_FIELDS = sorted(["chains_at_once", "fanout_width", "usd_per_role", "usd_total"])
+WAVE_ROW_FIELDS = sorted(["calls", "chain_id", "closed", "depth", "family", "node_id", "outcome", "reason",
+                          "used_usd"])
+WAVE_OUTCOMES = ["hypothesis", "tried_nothing", "not_applicable", "held", "not_reached"]
+WAVE_ENDS = ["complete", "budget", "over_budget"]
+WAVE_USD = re.compile(r"(0|[1-9][0-9]{0,8})\.[0-9]{2,6}\Z")
+WAVE_NUMBER = re.compile(r"[1-9][0-9]{0,3}\Z")
+
+
+def wave_micro(v):
+    """Exact USD text as millionths, or None."""
+    if type(v) is not str or WAVE_USD.fullmatch(v) is None:
+        return None
+    whole, frac = v.split(".")
+    return int(whole) * 1000000 + int(frac.ljust(6, "0"))
+
+
+def wave_usd(micro):
+    whole, frac = divmod(micro, 1000000)
+    return str(whole) + "." + ("%06d" % frac).rstrip("0").ljust(2, "0")
+
+
+def wave_families(rows):
+    out = {}
+    for row in rows:
+        f = out.setdefault(row["family"], dict([("family", row["family"]), ("chains", 0), ("closed", 0)]
+                                                + [(o, 0) for o in WAVE_OUTCOMES]))
+        f["chains"] += 1
+        f[row["outcome"]] += 1
+        f["closed"] += 1 if row["closed"] else 0
+    return [out[k] for k in sorted(out)]
+
+
+def wave_report_problem(st, v, results, seen):
+    """None when a wave report keeps its rules (docs/research/r4d-mission-waves-v1.md); else the first it breaks."""
+    mission_id = st["chain_id"][len(MISSION_CHAIN_PREFIX):]
+    if type(v) is not dict or v.get("schema") != WAVE_REPORT or sorted(v) != WAVE_FIELDS:
+        return "not a " + WAVE_REPORT + " with " + ", ".join(WAVE_FIELDS)
+    if v["mission_id"] != mission_id or v["mission_digest"] != results[0]["statement"]["payload_digest"]:
+        return "names another mission than link 0"
+    number = st["subject"][len("wave-report/"):]
+    if WAVE_NUMBER.fullmatch(number) is None or v["wave"] != int(number) or type(v["wave"]) is not int:
+        return "wave differs from its link's subject"
+    before = sum(1 for x in seen if type(x[0]) is str and x[0].startswith("wave-report/"))
+    if v["wave"] != before + 1:
+        return "waves are linked in order, from 1"
+    if v["ended"] not in WAVE_ENDS:
+        return "ended is " + ", ".join(WAVE_ENDS)
+    if (not study_digest(v["journal_head"]) or not study_int(v["at_ms"], 2 ** 53 - 1)
+            or not study_int(v["started_at_ms"], 2 ** 53 - 1) or v["started_at_ms"] > v["at_ms"]):
+        return "names the journal head it was written after, and starts before it ends"
+    lim = v["limits"]
+    if (type(lim) is not dict or sorted(lim) != WAVE_LIMIT_FIELDS
+            or not (study_int(lim["fanout_width"], 32) and lim["fanout_width"] >= 1)
+            or not (study_int(lim["chains_at_once"], CHAINS_AT_ONCE_MAX) and lim["chains_at_once"] >= 1)
+            or wave_micro(lim["usd_per_role"]) is None or wave_micro(lim["usd_total"]) is None):
+        return "limits are the wave's fanout_width, usd_per_role, usd_total and chains_at_once"
+    rows = v["chains"]
+    if type(rows) is not list or not rows or len(rows) > 512:
+        return "one row per chain the wave planned"
+    calls = spent = 0
+    for row in rows:
+        if (type(row) is not dict or sorted(row) != WAVE_ROW_FIELDS or not _is_console_id(row["chain_id"])
+                or not _is_console_id(row["family"]) or not (study_int(row["depth"], 32) and row["depth"] >= 1)):
+            return "a row names chain_id, family, node_id, depth, outcome, reason, closed, calls and used_usd"
+        if row["outcome"] not in WAVE_OUTCOMES or type(row["closed"]) is not bool:
+            return "outcome is " + ", ".join(WAVE_OUTCOMES)
+        if row["closed"] != (row["outcome"] in ("tried_nothing", "not_applicable")):
+            return "a chain is closed exactly when its step ended tried_nothing or not_applicable"
+        if (row["outcome"] == "not_applicable") != (row["reason"] is not None) or (
+                row["reason"] is not None and not _mission_text(row["reason"], 256)):
+            return "only not_applicable carries a reason, and always one"
+        used = wave_micro(row["used_usd"])
+        if used is None or not study_int(row["calls"], 32):
+            return "calls is a count and used_usd exact USD text"
+        reached = row["outcome"] != "not_reached"
+        if reached != (row["node_id"] is not None) or reached != (row["calls"] > 0) or (not reached and used):
+            return "a chain the wave reached names its step and its calls; one it did not names neither"
+        if reached and not STUDY_ID.fullmatch(str(row["node_id"])):
+            return "node_id is an id"
+        calls += row["calls"]
+        spent += used
+    if not all(i == 0 or rows[i - 1]["chain_id"] < r["chain_id"] for i, r in enumerate(rows)):
+        return "rows are sorted by chain_id with no repeats"
+    if canonical_json(v["families"]) != canonical_json(wave_families(rows)):
+        return "families are not what the chain rows add up to"
+    c = v["cost"]
+    if type(c) is not dict or sorted(c) != ["answered", "calls", "spent_usd", "usd_per_call"]:
+        return "cost is calls, answered, spent_usd and usd_per_call"
+    if c["calls"] != calls or wave_micro(c["spent_usd"]) != spent or type(c["calls"]) is not int:
+        return "cost is not what the chain rows add up to"
+    if not study_int(c["answered"], calls):
+        return "answered is at most every call"
+    if any(r["outcome"] == "held" for r in rows) and c["answered"] == calls:
+        return "a held chain had a call no driver answered"
+    if c["usd_per_call"] != (None if c["answered"] == 0 else wave_usd(spent // c["answered"])):
+        return "usd_per_call is spent_usd over the answered calls, rounded down to the millionth"
+    return None
+
+
+def wave_note(v):
+    n = dict((o, sum(1 for r in v["chains"] if r["outcome"] == o)) for o in WAVE_OUTCOMES)
+    per = ", $" + v["cost"]["usd_per_call"] + " per call" if v["cost"]["usd_per_call"] is not None else ""
+    return ("Wave report PASS | wave %d | %d chains: %d hypothesis, %d closed, %d held, %d not reached | $%s%s | %s"
+            % (v["wave"], len(v["chains"]), n["hypothesis"], n["tried_nothing"] + n["not_applicable"], n["held"],
+               n["not_reached"], v["cost"]["spent_usd"], per, v["ended"]))
+
+
 def study_record(i, st, value, results, problems, notes, seen):
     subject = st.get("subject")
     if type(subject) is not str:
+        return
+    if subject.startswith("wave-report/"):
+        why = wave_report_problem(st, value, results, seen)
+        if why:
+            problems.append("link %d: wave report breaks its format (%s)" % (i, why))
+            return
+        notes.append(wave_note(value))
+        return
+    if type(value) is dict and value.get("schema") == WAVE_REPORT:
+        problems.append("link %d: a wave report is linked as wave-report/<wave>" % i)
         return
     if subject.startswith("repair/"):
         why = repair_problem(st, value, results, seen)

@@ -1,0 +1,1 @@
+{"at_ms":1765560063000,"chain_id":"DI04","drivers":["scripted-1"],"mission_digest":"sha256:bde743f5ff77ab13d3b802d26892ec66269b963eb88479bf328a61e92aa4eea6","mission_id":"m-waves-1","native_checks":[],"outcome":"tried_nothing","reason":null,"schema":"predator.chain-result/v1","steps":["sha256:e9a6ddab6db001e3d1c95f63984b274ab13b377fcf1e39f641c564bfba9879ea"]}
