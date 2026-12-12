@@ -1,0 +1,1 @@
+{"alg":"ed25519","signature":"10a52f025680d816640ef139126927d6b0fd58a6c7ce25ad0452f352f3c768b2a7870c2244136a642dc90515396246323ef4a2a737579779b4cfbc036e9cc501","statement":{"chain_id":"predator-mission/m-fixture-1","payload_digest":"sha256:d8961b426f91ad5ac4bef9bed23940300c2071aba8fd754ec5c2c885845a3723","prev":null,"schema":"predator.chain-link/v1","seq":0,"subject":"mission"}}

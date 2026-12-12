@@ -1,0 +1,99 @@
+{
+ "cases": [
+  {
+   "argv": [
+    "chain",
+    "run/0000.link.json",
+    "run/0001.link.json",
+    "run/0002.link.json",
+    "run/0003.link.json",
+    "run/0004.link.json",
+    "run/0005.link.json",
+    "run/0006.link.json",
+    "--trusted",
+    "runner-keys.json"
+   ],
+   "exit": 0,
+   "last": "Verdict PASS (integrity only: signatures and chain links verify under the trusted keys)",
+   "line": null,
+   "name": "run"
+  },
+  {
+   "argv": [
+    "chain",
+    "run/0000.link.json",
+    "run/0001.link.json",
+    "run/0002.link.json",
+    "run/0003.link.json",
+    "run/0004.link.json",
+    "run/0005.link.json",
+    "run/0006.link.json",
+    "--trusted",
+    "stranger-keys.json"
+   ],
+   "exit": 1,
+   "last": "Verdict FAIL",
+   "line": null,
+   "name": "run-wrong-key"
+  },
+  {
+   "argv": [
+    "chain",
+    "edited-result/0000.link.json",
+    "edited-result/0001.link.json",
+    "edited-result/0002.link.json",
+    "edited-result/0003.link.json",
+    "edited-result/0004.link.json",
+    "edited-result/0005.link.json",
+    "edited-result/0006.link.json",
+    "--trusted",
+    "runner-keys.json"
+   ],
+   "exit": 1,
+   "last": "Verdict FAIL",
+   "line": "Chain FAIL | link 3: record edited-result/0003.json does not match the digest its link signed (changed after signing)",
+   "name": "edited-result"
+  },
+  {
+   "argv": [
+    "chain",
+    "missing-record/0000.link.json",
+    "missing-record/0001.link.json",
+    "missing-record/0002.link.json",
+    "missing-record/0003.link.json",
+    "missing-record/0004.link.json",
+    "missing-record/0005.link.json",
+    "missing-record/0006.link.json",
+    "--trusted",
+    "runner-keys.json"
+   ],
+   "exit": 1,
+   "last": "Verdict FAIL",
+   "line": "Chain FAIL | link 6: record missing-record/0006.json is missing",
+   "name": "missing-record"
+  },
+  {
+   "argv": [
+    "chain",
+    "cut-short/0000.link.json",
+    "cut-short/0001.link.json",
+    "--trusted",
+    "runner-keys.json"
+   ],
+   "exit": 0,
+   "last": "Verdict PASS (integrity only: signatures and chain links verify under the trusted keys)",
+   "line": null,
+   "name": "cut-short"
+  },
+  {
+   "argv": [
+    "mission-pack",
+    "pack"
+   ],
+   "exit": 0,
+   "last": "Verdict PASS (mission pack: the operator's signature, every file's digest, the mission record, each finding's proof and each approval verify)",
+   "line": null,
+   "name": "pack"
+  }
+ ]
+}

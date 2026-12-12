@@ -47,6 +47,8 @@ Any other schema is refused. Extra statement fields are allowed; they are covere
 
 `chain <files...>` takes links oldest first. Each link must pass on its own and use the chain-link schema. Then: every `chain_id` equals link 0's, link *i* has `seq` *i*, link 0 has `prev: null`, and link *i* has `prev` equal to the envelope digest of link *i − 1*. The envelope digest is `sha256:` + hex SHA-256 of the canonical JSON of the whole envelope (`alg`, `signature`, `statement`). The head digest is printed on a PASS so a reviewer can pin it.
 
+For a chain whose `chain_id` starts with `predator-mission/` (an R4D mission, [run records v1](../../docs/research/r4d-mission-records-v1.md)) each link file must be named `NNNN.link.json`, and the record `NNNN.json` beside it is opened, parsed as strict JSON and its canonical digest compared with the link's `payload_digest`. A missing, unreadable or changed record fails the chain at that link. On a pass a `Records PASS` line precedes `Chain PASS`. Records of other chains are not opened.
+
 ## Trusted keys
 
 `--trusted-key FILE` is one PEM Ed25519 public key (SubjectPublicKeyInfo). `--trusted FILE` is:
@@ -102,7 +104,7 @@ Every result is one line: `<name> PASS | <schema> | <alg> | key <name> <fingerpr
 
 ## Mission report packs: `mission-pack <folder> [--trust JSON]`
 
-Checks one [mission report pack v1](../../docs/research/mission-pack-v1.md) folder, in this order: `manifest.json` (32,768-byte limit, strict canonical JSON, one Ed25519 signature by an `operator` in the trust file, the seven statement members, exactly the ten pack files in code point order), the folder holds exactly those files, each file's SHA-256, the mission record (signed by an enrolled operator, the mission the manifest names), coverage (that mission, five outcomes, a reason for every `not_applicable`, only selected chains), each finding receipt under the range key in `receipts.json`, each finding's proof word against Lane 172's rule, verified coverage cells against verified findings, and each operator approval as a `predator.operator-approval/v1`. Without `--trust` the trust file is the pack's own `trust.json`, and the `Trust` line says so.
+Checks one [mission report pack v1](../../docs/research/mission-pack-v1.md) folder, in this order: `manifest.json` (32,768-byte limit, strict canonical JSON, one Ed25519 signature by an `operator` in the trust file, the seven statement members, exactly the ten pack files in code point order), the folder holds exactly those files, each file's SHA-256, the mission record (signed by an enrolled operator, the mission the manifest names), coverage (that mission, five outcomes, a reason for every `not_applicable`, only selected chains), each finding receipt under the range key in `receipts.json`, each finding's proof word against Lane 172's rule, each native check coverage carries under the runner key in `receipts.json` and each cell's `proof` word (Lane 181), verified coverage cells against verified findings or passing native checks, and each operator approval as a `predator.operator-approval/v1`. Without `--trust` the trust file is the pack's own `trust.json`, and the `Trust` line says so.
 
 A PASS prints `Mission`, `Signed by`, `Files`, `Coverage`, `Findings`, `Approvals`, an optional `Receipts` line, `Trust`, then the verdict. The first failure prints `Verdict FAIL (<reason>)` naming the file. `node tools/mission-pack-vectors/crosscheck.mjs` runs the Python shell, the Node shell and the web core on every case.
 

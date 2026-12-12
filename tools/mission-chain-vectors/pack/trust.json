@@ -1,0 +1,1 @@
+{"keys":[{"id":"mission-operator-01","key_fingerprint":"sha256:5b9e1e0066baacd8712df6645fd027963231cfa6435ac414c338dbe7bc239900","plane":null,"public_keys":{"Ed25519":"MCowBQYDK2VwAyEADXVQdU4IAKXSN-71gmA1dmubPloVhoqUCrKJlYeI47A"},"role":"operator"}],"schema":"blu4.trust/v1"}

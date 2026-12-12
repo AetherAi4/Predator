@@ -106,6 +106,33 @@
   {
    "argv": [
     "mission-pack",
+    "refusals/native-check-edited"
+   ],
+   "exit": 1,
+   "last": "Verdict FAIL (the native check for chain A04 is not the record its link in the mission's chain signed)",
+   "name": "native-check-edited"
+  },
+  {
+   "argv": [
+    "mission-pack",
+    "refusals/native-check-removed"
+   ],
+   "exit": 1,
+   "last": "Verdict FAIL (coverage.json marks chain A04 \"verified\" but its native checks make it claimed; proof is never rounded up)",
+   "name": "native-check-removed"
+  },
+  {
+   "argv": [
+    "mission-pack",
+    "refusals/native-check-other-runner"
+   ],
+   "exit": 1,
+   "last": "Verdict FAIL (the native check for chain A04 does not verify under the runner key: signature does not verify under any trusted key)",
+   "name": "native-check-other-runner"
+  },
+  {
+   "argv": [
+    "mission-pack",
     "refusals/removed-approval-resigned"
    ],
    "exit": 0,
