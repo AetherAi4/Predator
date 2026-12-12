@@ -1,0 +1,104 @@
+{
+ "cases": [
+  {
+   "argv": [
+    "chain",
+    "registered/0000.link.json",
+    "registered/0001.link.json",
+    "registered/0002.link.json",
+    "registered/0003.link.json",
+    "registered/0004.link.json",
+    "--trusted",
+    "runner-keys.json"
+   ],
+   "exit": 0,
+   "last": "Verdict PASS (integrity only: signatures and chain links verify under the trusted keys)",
+   "line": "Registered check PASS | \"fill-short\" | red at d8379883e5d7 | 3 runs",
+   "name": "registered"
+  },
+  {
+   "argv": [
+    "chain",
+    "not-red/0000.link.json",
+    "not-red/0001.link.json",
+    "--trusted",
+    "runner-keys.json"
+   ],
+   "exit": 0,
+   "last": "Verdict PASS (integrity only: signatures and chain links verify under the trusted keys)",
+   "line": "Registered check PASS | \"fill-short\" | green at d58415e1ef43 | 3 runs",
+   "name": "not-red"
+  },
+  {
+   "argv": [
+    "chain",
+    "edited-verdict/0000.link.json",
+    "edited-verdict/0001.link.json",
+    "edited-verdict/0002.link.json",
+    "edited-verdict/0003.link.json",
+    "edited-verdict/0004.link.json",
+    "--trusted",
+    "runner-keys.json"
+   ],
+   "exit": 1,
+   "last": "Verdict FAIL",
+   "line": "Chain FAIL | link 1: record edited-verdict/0001.json does not match the digest its link signed (changed after signing)",
+   "name": "edited-verdict"
+  },
+  {
+   "argv": [
+    "chain",
+    "resigned-unbuilt-with-runs/0000.link.json",
+    "resigned-unbuilt-with-runs/0001.link.json",
+    "--trusted",
+    "runner-keys.json"
+   ],
+   "exit": 1,
+   "last": "Verdict FAIL",
+   "line": "Chain FAIL | link 1: registered check breaks its format (unbuilt exactly when a build step failed or no program was built)",
+   "name": "resigned-unbuilt-with-runs"
+  },
+  {
+   "argv": [
+    "chain",
+    "resigned-other-mission/0000.link.json",
+    "resigned-other-mission/0001.link.json",
+    "--trusted",
+    "runner-keys.json"
+   ],
+   "exit": 1,
+   "last": "Verdict FAIL",
+   "line": "Chain FAIL | link 1: registered check breaks its format (names another mission than link 0)",
+   "name": "resigned-other-mission"
+  },
+  {
+   "argv": [
+    "chain",
+    "wrong-subject/0000.link.json",
+    "wrong-subject/0001.link.json",
+    "--trusted",
+    "runner-keys.json"
+   ],
+   "exit": 1,
+   "last": "Verdict FAIL",
+   "line": "Chain FAIL | link 1: a registered check is linked as registered-check/<target_id>",
+   "name": "wrong-subject"
+  },
+  {
+   "argv": [
+    "chain",
+    "zlib-1303/0000.link.json",
+    "zlib-1303/0001.link.json",
+    "zlib-1303/0002.link.json",
+    "zlib-1303/0003.link.json",
+    "zlib-1303/0004.link.json",
+    "--trusted",
+    "runner-keys.json"
+   ],
+   "exit": 0,
+   "last": "Verdict PASS (integrity only: signatures and chain links verify under the trusted keys)",
+   "line": "Registered check PASS | \"zlib-1303\" | red at e3dc0a85b703 | 5 runs",
+   "name": "zlib-1303"
+  }
+ ]
+}

@@ -1354,7 +1354,7 @@ async function cmdReceipt(opts, cwd, fs) {
 const MISSION_CHAIN_PREFIX = 'predator-mission/';
 const LINK_SUFFIX = '.link.json';
 
-async function missionChainRecords(names, results, cwd, fs, problems) {
+async function missionChainRecords(names, results, cwd, fs, problems, notes) {
   let checked = 0;
   for (let i = 0; i < names.length; i += 1) {
     const name = names[i];
@@ -1381,8 +1381,89 @@ async function missionChainRecords(names, results, cwd, fs, problems) {
       continue;
     }
     checked += 1;
+    studyRecord(i, results[i].statement, value, results, problems, notes);
   }
   return checked;
+}
+
+// The OSS repair study's records (docs/research/r4d-registered-check-v1.md). A link whose subject names one of them
+// has its record's shape checked here, and the records it rests on, so a record re-signed with a claim its own
+// members do not support fails, as well as one changed after signing.
+const STUDY_DIGEST = /^sha256:[0-9a-f]{64}$/;
+const STUDY_SHA = /^[0-9a-f]{40}$/;
+const STUDY_ID = /^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/;
+const STUDY_REPO = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
+const REGISTERED_CHECK = 'predator.registered-check/v1';
+const REGISTERED_FIELDS = ['at_ms', 'commit', 'mission_digest', 'mission_id', 'repo', 'result', 'schema',
+  'target_digest', 'target_id', 'tree'].sort();
+const CHECK_RESULT_FIELDS = ['build_digest', 'build_exits', 'build_output_digest', 'program_digest', 'runs',
+  'source_digest', 'verdict'];
+const CHECK_VERDICTS = ['red', 'green', 'broken', 'unbuilt'];
+
+const isPlainObject = v => v !== null && typeof v === 'object' && !Array.isArray(v);
+const sameKeys = (v, keys) => isPlainObject(v) && JSON.stringify(Object.keys(v).sort()) === JSON.stringify(keys);
+const studyInt = (v, hi) => typeof v === 'number' && Number.isInteger(v) && v >= 0 && v <= hi;
+const studyDigest = v => typeof v === 'string' && STUDY_DIGEST.test(v);
+
+function checkResultProblem(r) {
+  if (!sameKeys(r, CHECK_RESULT_FIELDS)) return 'a check result has ' + CHECK_RESULT_FIELDS.join(', ');
+  for (const k of ['source_digest', 'build_digest', 'build_output_digest']) {
+    if (!studyDigest(r[k])) return k + ' is a digest';
+  }
+  const be = r.build_exits;
+  if (!Array.isArray(be) || !be.length || be.length > 16 || !be.every(x => studyInt(x, 255)) ||
+      be.slice(0, -1).some(x => x !== 0)) {
+    return 'build_exits are the steps that ran; only the last may be non-zero';
+  }
+  if (r.program_digest !== null && !studyDigest(r.program_digest)) return 'program_digest is null or a digest';
+  const runs = r.runs;
+  if (!Array.isArray(runs) || runs.length > 32 ||
+      !runs.every(x => sameKeys(x, ['exit_code', 'output_digest']) && studyInt(x.exit_code, 255) &&
+        studyDigest(x.output_digest))) {
+    return 'runs is a list of {exit_code, output_digest}';
+  }
+  if (!CHECK_VERDICTS.includes(r.verdict)) return 'verdict is red, green, broken or unbuilt';
+  const built = be[be.length - 1] === 0 && r.program_digest !== null;
+  if ((r.verdict === 'unbuilt') !== !built) return 'unbuilt exactly when a build step failed or no program was built';
+  if ((r.verdict === 'unbuilt') !== !runs.length) return 'a built check runs at least once, and an unbuilt one never';
+  return null;
+}
+
+function registeredCheckProblem(st, value, results) {
+  const missionId = st.chain_id.slice(MISSION_CHAIN_PREFIX.length);
+  if (!isPlainObject(value) || value.schema !== REGISTERED_CHECK || !sameKeys(value, REGISTERED_FIELDS)) {
+    return 'not a ' + REGISTERED_CHECK + ' with ' + REGISTERED_FIELDS.join(', ');
+  }
+  if (value.mission_id !== missionId || value.mission_digest !== results[0].statement.payload_digest) {
+    return 'names another mission than link 0';
+  }
+  if (value.target_id !== st.subject.slice('registered-check/'.length) || !STUDY_ID.test(String(value.target_id))) {
+    return "target_id differs from its link's subject";
+  }
+  if (!studyDigest(value.target_digest)) return 'target_digest is a digest';
+  if (typeof value.repo !== 'string' || !STUDY_REPO.test(value.repo) || typeof value.commit !== 'string' ||
+      !STUDY_SHA.test(value.commit) || typeof value.tree !== 'string' || !STUDY_SHA.test(value.tree)) {
+    return "names the repo, the full commit and that commit's tree";
+  }
+  if (!studyInt(value.at_ms, 2 ** 53 - 1)) return 'at_ms is a whole number';
+  return checkResultProblem(value.result);
+}
+
+function studyRecord(i, st, value, results, problems, notes) {
+  const subject = st.subject;
+  if (typeof subject !== 'string') return;
+  if (subject.startsWith('registered-check/')) {
+    const why = registeredCheckProblem(st, value, results);
+    if (why) {
+      problems.push('link ' + i + ': registered check breaks its format (' + why + ')');
+      return;
+    }
+    const n = value.result.runs.length;
+    notes.push('Registered check PASS | ' + quote(value.target_id) + ' | ' + value.result.verdict + ' at ' +
+      value.commit.slice(0, 12) + ' | ' + n + (n === 1 ? ' run' : ' runs'));
+  } else if (isPlainObject(value) && value.schema === REGISTERED_CHECK) {
+    problems.push('link ' + i + ': a registered check is linked as registered-check/<target_id>');
+  }
 }
 
 async function cmdChain(opts, cwd, fs) {
@@ -1415,7 +1496,8 @@ async function cmdChain(opts, cwd, fs) {
     }
   });
   let records = null;
-  if (first.chain_id.startsWith(MISSION_CHAIN_PREFIX)) records = await missionChainRecords(opts.positional, results, cwd, fs, problems);
+  const notes = [];
+  if (first.chain_id.startsWith(MISSION_CHAIN_PREFIX)) records = await missionChainRecords(opts.positional, results, cwd, fs, problems, notes);
   for (const p of problems) out.push('Chain FAIL | ' + p);
   if (problems.length) {
     out.push('Verdict FAIL');
@@ -1424,6 +1506,7 @@ async function cmdChain(opts, cwd, fs) {
   if (records !== null) {
     out.push('Records PASS | ' + records + (records === 1 ? ' record beside its links' : ' records beside their links') +
       ' match the digests the links signed');
+    out.push(...notes);
   }
   out.push('Chain PASS | ' + quote(first.chain_id) + ' | ' + results.length +
     (results.length === 1 ? ' link' : ' links') + ' | head ' + results[results.length - 1].digest);

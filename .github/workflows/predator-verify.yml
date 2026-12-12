@@ -14,6 +14,7 @@ on:
       - 'tools/atl4s-catalog-vectors/**'
       - 'tools/console-approvals-vectors/**'
       - 'tools/mission-vectors/**'
+      - 'tools/registered-check-vectors/**'
       - 'tools/atl4s-field-vectors/**'
       - 'tools/verify-release/**'
       - 'packages/**'
@@ -33,6 +34,7 @@ on:
       - 'tools/atl4s-catalog-vectors/**'
       - 'tools/console-approvals-vectors/**'
       - 'tools/mission-vectors/**'
+      - 'tools/registered-check-vectors/**'
       - 'tools/atl4s-field-vectors/**'
       - 'tools/verify-release/**'
       - 'packages/**'
@@ -140,6 +142,9 @@ jobs:
       - name: Mission chain vectors match their manifest, and every shell agrees
         # Lane 181. A real run's chain, opened record by record. Every key is Ed25519.
         run: node tools/mission-chain-vectors/crosscheck.mjs --check --python python
+      - name: Registered check vectors match their manifest, and every shell agrees
+        # Lane 186. Real mission runs with the OSS repair study's registered check. Every key is Ed25519.
+        run: node tools/registered-check-vectors/crosscheck.mjs --check --python python
       - name: ATL4S catalog vectors match their manifest and both shells agree
         # On Node 22 the script checks Python against cases.json and compares the shells with
         # ML-DSA-65 unavailable in both; on Node 24 it compares them with ML-DSA-65 available.
