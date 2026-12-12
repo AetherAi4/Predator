@@ -154,6 +154,38 @@
    ],
    "expect": 1,
    "why": "a second start reusing the first one's nonce"
+  },
+  {
+   "name": "standing-draft-signed",
+   "files": [
+    "cards/draft-1.json",
+    "approvals/approve-draft-1.json"
+   ],
+   "expect": 0
+  },
+  {
+   "name": "standing-draft-card-not-given",
+   "files": [
+    "approvals/approve-draft-1.json"
+   ],
+   "expect": 0
+  },
+  {
+   "name": "standing-draft-edited-after-signing",
+   "files": [
+    "cards/draft-1-edited.json",
+    "approvals/approve-draft-1.json"
+   ],
+   "expect": 1,
+   "why": "the draft's proposal changed after it was signed, so its digest is not the one signed"
+  },
+  {
+   "name": "standing-draft-answer-relabelled",
+   "files": [
+    "approvals/approve-draft-1-as-gate-hold.json"
+   ],
+   "expect": 1,
+   "why": "the kind changed from standing-draft after signing"
   }
  ]
 }

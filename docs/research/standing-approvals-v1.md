@@ -94,6 +94,16 @@ counted.
 
 The console's card history shows each one as "decided by: rule" with the rule's digest.
 
+## Drafted standing approvals (Lane 185)
+
+AETHER-PREDATOR-M may draft a rule for the operator: when five gate holds that this note's rule would treat as one
+(the same tool, the same argv, the same mission record, the same scope receipt) were each approved by a verified
+operator answer within 14 days, with no deny, lapse or steer between them, it writes one unsigned
+`standing-draft` card (see [console approvals v1](console-approvals-v1.md)). Signed, it is an ordinary
+`predator.standing-approval/v1`, nothing new: `applies_to: {mission_id}`, `decision: allow`, at most 25 uses, an
+expiry 24 hours after signing, and `from_card` naming the draft. The draft never asks for more than this note
+allows; the 24-hour limit above is not widened. A hold a rule decided is never counted toward a draft.
+
 ## Status
 
 | Piece | Label |
@@ -102,6 +112,7 @@ The console's card history shows each one as "decided by: rule" with the rule's 
 | Past expiry, past `max_uses`, after revocation: back to a card. Each never-coverable class tried with a matching rule in force | **measured**, same tests |
 | Lane 182: a rule signed for mission A never decides a hold in mission B with both running over one inbox; the mission taken from the admitted record; a use not signed by an enrolled runner shown unverified | **measured**, AETHER-PREDATOR-M `tests/test_mission_join.py`, Python 3.13 in a Claude cloud workspace |
 | `predator-verify` reading these records | **design**: the verifiers do not read them yet |
+| Lane 185: six identical approvals give one draft; a deny, lapse or steer in the middle gives none; a record that does not verify is left out and named; a held-out chain gives none; the signed draft decides nothing outside its class | **measured**, AETHER-PREDATOR-M `tests/test_console_answer_once.py` and `tests/test_mission_join.py` on missions recorded through the real gate channel, Python 3.13 in a Claude cloud workspace |
 | Inside a real mission run with a person answering | **built-not-run** |
 | Hosted CI | Did not run |
 
