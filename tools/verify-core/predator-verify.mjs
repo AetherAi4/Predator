@@ -2665,6 +2665,7 @@ const LINK_SUFFIX = '.link.json';
 
 function missionChainRecords(names, results, cwd, problems, notes) {
   let checked = 0;
+  const seen = []; // [subject, record, digest] of every earlier link whose record matched its digest
   names.forEach((name, i) => {
     if (!name.endsWith(LINK_SUFFIX)) {
       problems.push('link ' + i + ': a mission chain link is named NNNN.link.json, beside its record NNNN.json');
@@ -2692,7 +2693,8 @@ function missionChainRecords(names, results, cwd, problems, notes) {
       return;
     }
     checked += 1;
-    studyRecord(i, results[i].statement, value, results, problems, notes);
+    studyRecord(i, results[i].statement, value, results, problems, notes, seen);
+    seen.push([results[i].statement.subject, value, results[i].statement.payload_digest]);
   });
   return checked;
 }
@@ -2760,9 +2762,129 @@ function registeredCheckProblem(st, value, results) {
   return checkResultProblem(value.result);
 }
 
-function studyRecord(i, st, value, results, problems, notes) {
+const REPAIR = 'predator.repair/v1';
+const REPAIR_FIELDS = ['at_ms', 'chain_id', 'check_after', 'check_before', 'commit', 'files', 'finding_id',
+  'functions', 'mission_digest', 'mission_id', 'native_check_digest', 'node_id', 'outcome', 'patch_digest', 'reason',
+  'registered_check_digest', 'repo', 'schema', 'suite_after', 'suite_before', 'target_digest', 'target_id'].sort();
+const STUDY_PATH = /^[A-Za-z0-9_.@+-][A-Za-z0-9_.@+/-]{0,255}$/;
+const STUDY_NAME = /^[A-Za-z_][A-Za-z0-9_]{0,127}$/;
+const byCodePoint = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
+
+function suiteProblem(u, what) {
+  if (!sameKeys(u, ['command_digest', 'exits', 'output_digest']) || !studyDigest(u.command_digest) ||
+      !studyDigest(u.output_digest) || !Array.isArray(u.exits) || !u.exits.length || u.exits.length > 16 ||
+      !u.exits.every(x => studyInt(x, 255))) {
+    return what + ' is {command_digest, exits, output_digest}';
+  }
+  return null;
+}
+
+function repairOutcome(v) {
+  if (v.check_before.verdict !== 'red') return ['failed', 'not_red_before'];
+  if (v.check_after === null) return ['failed', 'not_applied'];
+  const after = v.check_after.verdict;
+  if (after !== 'green') return ['failed', { unbuilt: 'unbuilt_after', red: 'still_red', broken: 'broken_after' }[after]];
+  if (v.suite_before === null) return ['failed', 'no_suite'];
+  const pass = u => JSON.stringify(u.exits.map(x => x === 0));
+  if (pass(v.suite_before) !== pass(v.suite_after)) return ['failed', 'suite_changed'];
+  return ['repaired', null];
+}
+
+function repairProblem(st, v, results, seen) {
+  const missionId = st.chain_id.slice(MISSION_CHAIN_PREFIX.length);
+  if (!isPlainObject(v) || v.schema !== REPAIR || !sameKeys(v, REPAIR_FIELDS)) {
+    return 'not a ' + REPAIR + ' with ' + REPAIR_FIELDS.join(', ');
+  }
+  if (v.mission_id !== missionId || v.mission_digest !== results[0].statement.payload_digest) {
+    return 'names another mission than link 0';
+  }
+  if (v.chain_id !== st.subject.slice('repair/'.length)) return "chain_id differs from its link's subject";
+  if (!['node_id', 'finding_id', 'target_id'].every(k => typeof v[k] === 'string' && STUDY_ID.test(v[k]))) {
+    return 'names the node, the finding and the target';
+  }
+  if (!['native_check_digest', 'registered_check_digest', 'target_digest', 'patch_digest'].every(k => studyDigest(v[k]))) {
+    return 'native_check_digest, registered_check_digest, target_digest and patch_digest are digests';
+  }
+  if (typeof v.repo !== 'string' || !STUDY_REPO.test(v.repo) || typeof v.commit !== 'string' || !STUDY_SHA.test(v.commit)) {
+    return 'names the repo and the full pinned commit';
+  }
+  if (!studyInt(v.at_ms, 2 ** 53 - 1)) return 'at_ms is a whole number';
+  const native = seen.filter(x => x[2] === v.native_check_digest);
+  if (!native.length || native[0][0] !== 'native-check/' + v.chain_id || !isPlainObject(native[0][1]) ||
+      native[0][1].exit_code !== 0 || native[0][1].node_id !== v.node_id || native[0][1].finding_id !== v.finding_id) {
+    return 'does not rest on a passing native check for its chain, node and finding earlier in this chain';
+  }
+  const regd = seen.filter(x => x[2] === v.registered_check_digest);
+  if (!regd.length || typeof regd[0][0] !== 'string' || !regd[0][0].startsWith('registered-check/') ||
+      !isPlainObject(regd[0][1]) || regd[0][1].target_id !== v.target_id ||
+      regd[0][1].target_digest !== v.target_digest || regd[0][1].commit !== v.commit ||
+      !isPlainObject(regd[0][1].result) || regd[0][1].result.verdict !== 'red') {
+    return 'does not rest on the red registered check of its target earlier in this chain';
+  }
+  const files = v.files;
+  if (!Array.isArray(files) || files.length > 64 ||
+      !files.every(f => sameKeys(f, ['after', 'before', 'path']) && typeof f.path === 'string' &&
+        STUDY_PATH.test(f.path) && !f.path.split('/').includes('..') &&
+        ['before', 'after'].every(k => f[k] === null || studyDigest(f[k])) && (f.before !== null || f.after !== null)) ||
+      JSON.stringify(files.map(f => f.path)) !== JSON.stringify([...new Set(files.map(f => f.path))].sort(byCodePoint))) {
+    return 'files is a list of {path, before, after}, sorted by path';
+  }
+  const paths = new Set(files.map(f => f.path));
+  const fn = v.functions;
+  const pairKey = f => JSON.stringify([f.path, f.name]);
+  if (!Array.isArray(fn) || fn.length > 128 ||
+      !fn.every(f => sameKeys(f, ['name', 'path']) && paths.has(f.path) && typeof f.name === 'string' &&
+        STUDY_NAME.test(f.name)) ||
+      JSON.stringify(fn.map(pairKey)) !== JSON.stringify([...new Set(fn.map(pairKey))].map(k => JSON.parse(k))
+        .sort((a, b) => byCodePoint(a[0], b[0]) || byCodePoint(a[1], b[1])).map(p => JSON.stringify(p)))) {
+    return 'functions is a sorted list of {path, name} in the files changed';
+  }
+  let why = checkResultProblem(v.check_before);
+  if (why) return 'check_before: ' + why;
+  const applied = v.check_after !== null;
+  if (applied) {
+    why = checkResultProblem(v.check_after);
+    if (why) return 'check_after: ' + why;
+  }
+  if (applied !== (files.length > 0)) {
+    return 'a patch that applied names the files it changed, and one that did not names none';
+  }
+  for (const k of ['suite_before', 'suite_after']) {
+    if (v[k] !== null) {
+      why = suiteProblem(v[k], k);
+      if (why) return why;
+    }
+  }
+  if ((v.suite_after !== null) !== (applied && v.suite_before !== null)) {
+    return 'the suite runs after the patch exactly when it ran before and the patch applied';
+  }
+  if (v.suite_after !== null && (v.suite_after.exits.length !== v.suite_before.exits.length ||
+      v.suite_after.command_digest !== v.suite_before.command_digest)) {
+    return 'the suite after is the suite before';
+  }
+  const [out, reason] = repairOutcome(v);
+  if (v.outcome !== out || v.reason !== reason) return "the outcome is not the one the record's checks and suite give";
+  return null;
+}
+
+function studyRecord(i, st, value, results, problems, notes, seen) {
   const subject = st.subject;
   if (typeof subject !== 'string') return;
+  if (subject.startsWith('repair/')) {
+    const why = repairProblem(st, value, results, seen);
+    if (why) {
+      problems.push('link ' + i + ': repair breaks its format (' + why + ')');
+      return;
+    }
+    const said = value.outcome === 'repaired' ? 'repaired: check red to green, suite as before'
+      : 'failed attempt: ' + value.reason;
+    notes.push('Repair PASS | ' + quote(value.chain_id) + ' | ' + said + ' | patch ' + value.patch_digest.slice(0, 19));
+    return;
+  }
+  if (isPlainObject(value) && value.schema === REPAIR) {
+    problems.push('link ' + i + ': a repair is linked as repair/<chain_id>');
+    return;
+  }
   if (subject.startsWith('registered-check/')) {
     const why = registeredCheckProblem(st, value, results);
     if (why) {

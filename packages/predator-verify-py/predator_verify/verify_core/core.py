@@ -2891,6 +2891,7 @@ LINK_SUFFIX = ".link.json"
 
 def mission_chain_records(names, results, cwd, problems, notes):
     checked = 0
+    seen = []   # (subject, record, digest) of every earlier link whose record matched its digest
     for i, (name, r) in enumerate(zip(names, results)):
         if not name.endswith(LINK_SUFFIX):
             problems.append("link %d: a mission chain link is named NNNN.link.json, beside its record NNNN.json" % i)
@@ -2912,7 +2913,8 @@ def mission_chain_records(names, results, cwd, problems, notes):
                             % (i, record))
             continue
         checked += 1
-        study_record(i, r["statement"], value, results, problems, notes)
+        study_record(i, r["statement"], value, results, problems, notes, seen)
+        seen.append((r["statement"].get("subject"), value, r["statement"]["payload_digest"]))
     return checked
 
 
@@ -2986,9 +2988,125 @@ def registered_check_problem(st, value, results):
     return check_result_problem(value["result"])
 
 
-def study_record(i, st, value, results, problems, notes):
+REPAIR = "predator.repair/v1"
+REPAIR_FIELDS = sorted(["at_ms", "chain_id", "check_after", "check_before", "commit", "files", "finding_id",
+                        "functions", "mission_digest", "mission_id", "native_check_digest", "node_id", "outcome",
+                        "patch_digest", "reason", "registered_check_digest", "repo", "schema", "suite_after",
+                        "suite_before", "target_digest", "target_id"])
+STUDY_PATH = re.compile(r"[A-Za-z0-9_.@+-][A-Za-z0-9_.@+/-]{0,255}\Z")
+STUDY_NAME = re.compile(r"[A-Za-z_][A-Za-z0-9_]{0,127}\Z")
+
+
+def suite_problem(u, what):
+    if (type(u) is not dict or sorted(u) != ["command_digest", "exits", "output_digest"]
+            or not study_digest(u["command_digest"]) or not study_digest(u["output_digest"])
+            or type(u["exits"]) is not list or not u["exits"] or len(u["exits"]) > 16
+            or not all(study_int(x, 255) for x in u["exits"])):
+        return what + " is {command_digest, exits, output_digest}"
+    return None
+
+
+def repair_outcome(v):
+    """(outcome, reason) as the record's own checks and suite give it (docs/research/r4d-repair-v1.md)."""
+    if v["check_before"]["verdict"] != "red":
+        return "failed", "not_red_before"
+    if v["check_after"] is None:
+        return "failed", "not_applied"
+    after = v["check_after"]["verdict"]
+    if after != "green":
+        return "failed", {"unbuilt": "unbuilt_after", "red": "still_red", "broken": "broken_after"}[after]
+    if v["suite_before"] is None:
+        return "failed", "no_suite"
+    if [x == 0 for x in v["suite_before"]["exits"]] != [x == 0 for x in v["suite_after"]["exits"]]:
+        return "failed", "suite_changed"
+    return "repaired", None
+
+
+def repair_problem(st, v, results, seen):
+    mission_id = st["chain_id"][len(MISSION_CHAIN_PREFIX):]
+    if type(v) is not dict or v.get("schema") != REPAIR or sorted(v) != REPAIR_FIELDS:
+        return "not a " + REPAIR + " with " + ", ".join(REPAIR_FIELDS)
+    if v["mission_id"] != mission_id or v["mission_digest"] != results[0]["statement"]["payload_digest"]:
+        return "names another mission than link 0"
+    if v["chain_id"] != st["subject"][len("repair/"):]:
+        return "chain_id differs from its link's subject"
+    if not all(type(v[k]) is str and STUDY_ID.fullmatch(v[k]) for k in ("node_id", "finding_id", "target_id")):
+        return "names the node, the finding and the target"
+    if not all(study_digest(v[k]) for k in ("native_check_digest", "registered_check_digest", "target_digest",
+                                            "patch_digest")):
+        return "native_check_digest, registered_check_digest, target_digest and patch_digest are digests"
+    if (type(v["repo"]) is not str or not STUDY_REPO.fullmatch(v["repo"])
+            or type(v["commit"]) is not str or not STUDY_SHA.fullmatch(v["commit"])):
+        return "names the repo and the full pinned commit"
+    if not study_int(v["at_ms"], 2 ** 53 - 1):
+        return "at_ms is a whole number"
+    native = [x for x in seen if x[2] == v["native_check_digest"]]
+    if (not native or native[0][0] != "native-check/" + v["chain_id"] or type(native[0][1]) is not dict
+            or not (type(native[0][1].get("exit_code")) is int and native[0][1]["exit_code"] == 0)
+            or native[0][1].get("node_id") != v["node_id"]
+            or native[0][1].get("finding_id") != v["finding_id"]):
+        return "does not rest on a passing native check for its chain, node and finding earlier in this chain"
+    regd = [x for x in seen if x[2] == v["registered_check_digest"]]
+    if (not regd or type(regd[0][0]) is not str or not regd[0][0].startswith("registered-check/")
+            or type(regd[0][1]) is not dict or regd[0][1].get("target_id") != v["target_id"]
+            or regd[0][1].get("target_digest") != v["target_digest"] or regd[0][1].get("commit") != v["commit"]
+            or not isinstance(regd[0][1].get("result"), dict) or regd[0][1]["result"].get("verdict") != "red"):
+        return "does not rest on the red registered check of its target earlier in this chain"
+    files = v["files"]
+    if (type(files) is not list or len(files) > 64
+            or not all(type(f) is dict and sorted(f) == ["after", "before", "path"] and type(f["path"]) is str
+                       and STUDY_PATH.fullmatch(f["path"]) and ".." not in f["path"].split("/")
+                       and all(f[k] is None or study_digest(f[k]) for k in ("before", "after"))
+                       and (f["before"] is not None or f["after"] is not None) for f in files)
+            or [f["path"] for f in files] != sorted(set(f["path"] for f in files))):
+        return "files is a list of {path, before, after}, sorted by path"
+    paths = set(f["path"] for f in files)
+    fn = v["functions"]
+    if (type(fn) is not list or len(fn) > 128
+            or not all(type(f) is dict and sorted(f) == ["name", "path"] and f["path"] in paths
+                       and type(f["name"]) is str and STUDY_NAME.fullmatch(f["name"]) for f in fn)
+            or [(f["path"], f["name"]) for f in fn] != sorted(set((f["path"], f["name"]) for f in fn))):
+        return "functions is a sorted list of {path, name} in the files changed"
+    why = check_result_problem(v["check_before"])
+    if why:
+        return "check_before: " + why
+    applied = v["check_after"] is not None
+    if applied:
+        why = check_result_problem(v["check_after"])
+        if why:
+            return "check_after: " + why
+    if applied != bool(files):
+        return "a patch that applied names the files it changed, and one that did not names none"
+    for k in ("suite_before", "suite_after"):
+        if v[k] is not None:
+            why = suite_problem(v[k], k)
+            if why:
+                return why
+    if (v["suite_after"] is not None) != (applied and v["suite_before"] is not None):
+        return "the suite runs after the patch exactly when it ran before and the patch applied"
+    if v["suite_after"] is not None and (len(v["suite_after"]["exits"]) != len(v["suite_before"]["exits"])
+                                         or v["suite_after"]["command_digest"] != v["suite_before"]["command_digest"]):
+        return "the suite after is the suite before"
+    if [v["outcome"], v["reason"]] != list(repair_outcome(v)):
+        return "the outcome is not the one the record's checks and suite give"
+    return None
+
+
+def study_record(i, st, value, results, problems, notes, seen):
     subject = st.get("subject")
     if type(subject) is not str:
+        return
+    if subject.startswith("repair/"):
+        why = repair_problem(st, value, results, seen)
+        if why:
+            problems.append("link %d: repair breaks its format (%s)" % (i, why))
+            return
+        said = ("repaired: check red to green, suite as before" if value["outcome"] == "repaired"
+                else "failed attempt: " + value["reason"])
+        notes.append("Repair PASS | %s | %s | patch %s" % (quote(value["chain_id"]), said, value["patch_digest"][:19]))
+        return
+    if type(value) is dict and value.get("schema") == REPAIR:
+        problems.append("link %d: a repair is linked as repair/<chain_id>" % i)
         return
     if subject.startswith("registered-check/"):
         why = registered_check_problem(st, value, results)

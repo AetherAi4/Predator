@@ -1,0 +1,11 @@
+--- a/gzlib.c
++++ b/gzlib.c
+@@ -65,7 +65,7 @@
+ 
+ #endif /* UNDER_CE */
+ 
+-/* Reset gzip file state */
++/* Reset gzip file state. */
+ local void gz_reset(gz_statep state) {
+     state->x.have = 0;              /* no output data available */
+     if (state->mode == GZ_READ) {   /* for reading ... */

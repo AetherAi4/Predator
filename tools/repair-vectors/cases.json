@@ -1,0 +1,168 @@
+{
+ "cases": [
+  {
+   "argv": [
+    "chain",
+    "repaired/0000.link.json",
+    "repaired/0001.link.json",
+    "repaired/0002.link.json",
+    "repaired/0003.link.json",
+    "repaired/0004.link.json",
+    "repaired/0005.link.json",
+    "--trusted",
+    "runner-keys.json"
+   ],
+   "exit": 0,
+   "last": "Verdict PASS (integrity only: signatures and chain links verify under the trusted keys)",
+   "line": "Repair PASS | \"A04\" | repaired: check red to green, suite as before | patch sha256:25685ff44e64",
+   "name": "repaired"
+  },
+  {
+   "argv": [
+    "chain",
+    "still-red/0000.link.json",
+    "still-red/0001.link.json",
+    "still-red/0002.link.json",
+    "still-red/0003.link.json",
+    "still-red/0004.link.json",
+    "still-red/0005.link.json",
+    "--trusted",
+    "runner-keys.json"
+   ],
+   "exit": 0,
+   "last": "Verdict PASS (integrity only: signatures and chain links verify under the trusted keys)",
+   "line": "Repair PASS | \"A04\" | failed attempt: still_red | patch sha256:1dd1376ed6dc",
+   "name": "still-red"
+  },
+  {
+   "argv": [
+    "chain",
+    "suite-changed/0000.link.json",
+    "suite-changed/0001.link.json",
+    "suite-changed/0002.link.json",
+    "suite-changed/0003.link.json",
+    "suite-changed/0004.link.json",
+    "suite-changed/0005.link.json",
+    "--trusted",
+    "runner-keys.json"
+   ],
+   "exit": 0,
+   "last": "Verdict PASS (integrity only: signatures and chain links verify under the trusted keys)",
+   "line": "Repair PASS | \"A04\" | failed attempt: suite_changed | patch sha256:953933501f24",
+   "name": "suite-changed"
+  },
+  {
+   "argv": [
+    "chain",
+    "not-applied/0000.link.json",
+    "not-applied/0001.link.json",
+    "not-applied/0002.link.json",
+    "not-applied/0003.link.json",
+    "not-applied/0004.link.json",
+    "not-applied/0005.link.json",
+    "--trusted",
+    "runner-keys.json"
+   ],
+   "exit": 0,
+   "last": "Verdict PASS (integrity only: signatures and chain links verify under the trusted keys)",
+   "line": "Repair PASS | \"A04\" | failed attempt: not_applied | patch sha256:9bccbb8eb151",
+   "name": "not-applied"
+  },
+  {
+   "argv": [
+    "chain",
+    "edited-outcome/0000.link.json",
+    "edited-outcome/0001.link.json",
+    "edited-outcome/0002.link.json",
+    "edited-outcome/0003.link.json",
+    "edited-outcome/0004.link.json",
+    "edited-outcome/0005.link.json",
+    "--trusted",
+    "runner-keys.json"
+   ],
+   "exit": 1,
+   "last": "Verdict FAIL",
+   "line": "Chain FAIL | link 3: record edited-outcome/0003.json does not match the digest its link signed (changed after signing)",
+   "name": "edited-outcome"
+  },
+  {
+   "argv": [
+    "chain",
+    "resigned-claims-repaired/0000.link.json",
+    "resigned-claims-repaired/0001.link.json",
+    "resigned-claims-repaired/0002.link.json",
+    "resigned-claims-repaired/0003.link.json",
+    "--trusted",
+    "runner-keys.json"
+   ],
+   "exit": 1,
+   "last": "Verdict FAIL",
+   "line": "Chain FAIL | link 3: repair breaks its format (the outcome is not the one the record's checks and suite give)",
+   "name": "resigned-claims-repaired"
+  },
+  {
+   "argv": [
+    "chain",
+    "resigned-no-native-check/0000.link.json",
+    "resigned-no-native-check/0001.link.json",
+    "resigned-no-native-check/0002.link.json",
+    "resigned-no-native-check/0003.link.json",
+    "--trusted",
+    "runner-keys.json"
+   ],
+   "exit": 1,
+   "last": "Verdict FAIL",
+   "line": "Chain FAIL | link 3: repair breaks its format (does not rest on a passing native check for its chain, node and finding earlier in this chain)",
+   "name": "resigned-no-native-check"
+  },
+  {
+   "argv": [
+    "chain",
+    "wrong-subject/0000.link.json",
+    "wrong-subject/0001.link.json",
+    "wrong-subject/0002.link.json",
+    "wrong-subject/0003.link.json",
+    "--trusted",
+    "runner-keys.json"
+   ],
+   "exit": 1,
+   "last": "Verdict FAIL",
+   "line": "Chain FAIL | link 3: a repair is linked as repair/<chain_id>",
+   "name": "wrong-subject"
+  },
+  {
+   "argv": [
+    "chain",
+    "zlib-1303-repaired/0000.link.json",
+    "zlib-1303-repaired/0001.link.json",
+    "zlib-1303-repaired/0002.link.json",
+    "zlib-1303-repaired/0003.link.json",
+    "zlib-1303-repaired/0004.link.json",
+    "zlib-1303-repaired/0005.link.json",
+    "--trusted",
+    "runner-keys.json"
+   ],
+   "exit": 0,
+   "last": "Verdict PASS (integrity only: signatures and chain links verify under the trusted keys)",
+   "line": "Repair PASS | \"A04\" | repaired: check red to green, suite as before | patch sha256:f8f1baa506e2",
+   "name": "zlib-1303-repaired"
+  },
+  {
+   "argv": [
+    "chain",
+    "zlib-1303-still-red/0000.link.json",
+    "zlib-1303-still-red/0001.link.json",
+    "zlib-1303-still-red/0002.link.json",
+    "zlib-1303-still-red/0003.link.json",
+    "zlib-1303-still-red/0004.link.json",
+    "zlib-1303-still-red/0005.link.json",
+    "--trusted",
+    "runner-keys.json"
+   ],
+   "exit": 0,
+   "last": "Verdict PASS (integrity only: signatures and chain links verify under the trusted keys)",
+   "line": "Repair PASS | \"A04\" | failed attempt: still_red | patch sha256:537ce81fa562",
+   "name": "zlib-1303-still-red"
+  }
+ ]
+}
