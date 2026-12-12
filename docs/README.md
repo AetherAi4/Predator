@@ -48,6 +48,8 @@ This is the public documentation and evidence repository for Aether's AI securit
 | Record | What it covers | Public data |
 | :--- | :--- | :--- |
 | [CharLS Q3 repair](research/charls-q3.md) | Dependent repair: 16/24 → 24/24 protected passes, with all earlier passes retained | [Result JSON](research/charls-q3.json) |
+| [Gen3 open-source fixes, upstream outcomes](research/gen3-oss-upstream.md) | 27 pull requests to 19 projects: 13 merged, 2 landed as our commit, 6 open, 4 closed without landing | [Data](research/gen3-oss-upstream.json) |
+| [Gen4 OSS repair study](research/preregistrations/PREDATOR_GEN4_OSS_REPAIR_V1/PREREG.md) | Registered, not run | Preregistration |
 | [QPACK feedback study](research/gen3-qpack-experiment1.md) | 5/8 controlled faults found with feedback, versus 2/8 without it; incomplete adaptive classical comparison | [Episode JSON](research/gen3-qpack-experiment1.json) |
 | [joint5 IBM Fez pilot](research/ibm-fez-pilot.md) | Fewer native two-qubit gates and closer output agreement; worse expected energy | [Measurement JSON](research/ibm-pilot.json) |
 | [Search order](research/search-order.md) | Organise search by mechanism, not by position: 17 preregistered steps on the Gen2 swarm, 200 of 200 scripted targets reached, one IBM hardware run | [Steps JSON](research/search-order.json) |

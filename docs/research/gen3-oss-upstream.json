@@ -1,0 +1,263 @@
+{
+  "schema": "predator.study.gen3-oss-upstream/v1",
+  "read_utc": "2026-12-12",
+  "source": "GitHub search API (pull requests by author AetherAi4 outside the AetherAi4 organisation) and each upstream repository's git history",
+  "not_read": [
+    "review comments and closing comments on each pull request",
+    "forks holding branches for which no pull request was opened"
+  ],
+  "counts": {
+    "total": 27,
+    "merged": 13,
+    "landed_our_commit": 2,
+    "fixed_by_maintainer": 1,
+    "fixed_by_earlier_pr": 1,
+    "open": 6,
+    "closed_not_landed": 4
+  },
+  "rows": [
+    {
+      "pr": "axiomatic-systems/Bento4#1097",
+      "url": "https://github.com/axiomatic-systems/Bento4/pull/1097",
+      "title": "fix(SgpdAtom): guard bytes_available against underflow to stop giant SetDataSize",
+      "opened": "2026-09-06",
+      "closed": "2026-12-05",
+      "outcome": "merged",
+      "note": "Merged 2026-12-05."
+    },
+    {
+      "pr": "axiomatic-systems/Bento4#1098",
+      "url": "https://github.com/axiomatic-systems/Bento4/pull/1098",
+      "title": "fix(Mp42Hls): reject E-AC-3 sample descriptions with no usable dec3 atom",
+      "opened": "2026-09-06",
+      "closed": "2026-12-05",
+      "outcome": "merged",
+      "note": "Merged 2026-12-05."
+    },
+    {
+      "pr": "gpac/gpac#3893",
+      "url": "https://github.com/gpac/gpac/pull/3893",
+      "title": "fix(ctxload): reject non-OD descriptors in ODUpdate to avoid type-confused deref",
+      "opened": "2026-09-06",
+      "closed": "2026-09-09",
+      "outcome": "merged",
+      "note": "Merged 2026-09-09."
+    },
+    {
+      "pr": "gpac/gpac#3894",
+      "url": "https://github.com/gpac/gpac/pull/3894",
+      "title": "fix(scenegraph): reject NULL field payload in indexed Replace",
+      "opened": "2026-09-06",
+      "closed": "2026-09-09",
+      "outcome": "merged",
+      "note": "Merged 2026-09-09."
+    },
+    {
+      "pr": "gpac/gpac#3895",
+      "url": "https://github.com/gpac/gpac/pull/3895",
+      "title": "fix(scenegraph): guard PROTO field copy when instance is partial",
+      "opened": "2026-09-06",
+      "closed": "2026-09-09",
+      "outcome": "merged",
+      "note": "Merged 2026-09-09."
+    },
+    {
+      "pr": "gpac/gpac#3896",
+      "url": "https://github.com/gpac/gpac/pull/3896",
+      "title": "fix(scenegraph): drop unknown protos at PROTO_INSERT to avoid heap-UAF",
+      "opened": "2026-09-06",
+      "closed": "2026-09-09",
+      "outcome": "merged",
+      "note": "Merged 2026-09-09."
+    },
+    {
+      "pr": "jqlang/jq#3629",
+      "url": "https://github.com/jqlang/jq/pull/3629",
+      "title": "jv: prefer getentropy() over arc4random() for hash-seed init (#3584)",
+      "opened": "2026-09-07",
+      "closed": "2026-09-25",
+      "outcome": "merged",
+      "note": "Merged 2026-09-25."
+    },
+    {
+      "pr": "JuliaStrings/utf8proc#352",
+      "url": "https://github.com/JuliaStrings/utf8proc/pull/352",
+      "title": "normalize_utf32: skip out-of-range codepoints in the compose loop (fixes #288)",
+      "opened": "2026-09-06",
+      "closed": "2026-09-22",
+      "outcome": "merged",
+      "note": "Merged 2026-09-22."
+    },
+    {
+      "pr": "libgit2/libgit2#7368",
+      "url": "https://github.com/libgit2/libgit2/pull/7368",
+      "title": "checkout: honor core.symlinks in the dirtiness check (#7363)",
+      "opened": "2026-09-07",
+      "closed": "2026-10-13",
+      "outcome": "merged",
+      "note": "Merged 2026-10-13."
+    },
+    {
+      "pr": "libsndfile/libsndfile#1163",
+      "url": "https://github.com/libsndfile/libsndfile/pull/1163",
+      "title": "ogg_vorbis: skip the float-to-int scaling when the signal peak is zer...",
+      "opened": "2026-09-06",
+      "closed": "2026-10-27",
+      "outcome": "merged",
+      "note": "Merged 2026-10-27."
+    },
+    {
+      "pr": "MediaArea/MediaInfoLib#2677",
+      "url": "https://github.com/MediaArea/MediaInfoLib/pull/2677",
+      "title": "fix(Mpeg4/Descriptors): default-initialize conformance pointer members",
+      "opened": "2026-09-06",
+      "closed": "2026-09-24",
+      "outcome": "merged",
+      "note": "Merged 2026-09-24."
+    },
+    {
+      "pr": "MediaArea/MediaInfoLib#2678",
+      "url": "https://github.com/MediaArea/MediaInfoLib/pull/2678",
+      "title": "fix(TimeCode): reject 'h'-unit timestamps whose sub-second precision underflows FramesRate",
+      "opened": "2026-09-06",
+      "closed": "2026-09-25",
+      "outcome": "merged",
+      "note": "Merged 2026-09-25."
+    },
+    {
+      "pr": "MediaArea/MediaInfoLib#2679",
+      "url": "https://github.com/MediaArea/MediaInfoLib/pull/2679",
+      "title": "fix(Video): bounds-check bitstream indices in Vc1/Mpegv/Mpeg4v Streams_Fill",
+      "opened": "2026-09-06",
+      "closed": "2026-09-24",
+      "outcome": "merged",
+      "note": "Merged 2026-09-24."
+    },
+    {
+      "pr": "duckdb/duckdb#25410",
+      "url": "https://github.com/duckdb/duckdb/pull/25410",
+      "title": "aggregate: widen FirstStringStateBase::alloc_size to idx_t to stop the 2GB integer truncation",
+      "opened": "2026-09-07",
+      "closed": "2026-10-13",
+      "outcome": "landed_our_commit",
+      "note": "Our commit `be5cc4de62d09d1a91ac75285819aa4c96c81dbc` is on `main` and `v2.0-cyanoptera`, carried in by the maintainers' pull request #25952, which also widened the same field in two more aggregate states."
+    },
+    {
+      "pr": "madler/zlib#1309",
+      "url": "https://github.com/madler/zlib/pull/1309",
+      "title": "gzip: initialise state->past for write handles too, not just read handles",
+      "opened": "2026-09-06",
+      "closed": "2026-09-20",
+      "outcome": "landed_our_commit",
+      "note": "The maintainer applied our commit to `develop` as `b31d9844705b466564b9b44c586a435cd2c012a9` and closed the pull request."
+    },
+    {
+      "pr": "openssl/openssl#32712",
+      "url": "https://github.com/openssl/openssl/pull/32712",
+      "title": "apps: pass the SRP callback argument itself, not the address of its function parameter",
+      "opened": "2026-09-06",
+      "closed": "2026-11-30",
+      "outcome": "fixed_by_maintainer",
+      "note": "A maintainer made the same change in pull request #34089 (`32eca6a8367f00d295338e6e6d639b122da4a0a2` on `master`, cherry-picked to 3.5, 4.0 and 4.1) and ours was closed. Not our commit."
+    },
+    {
+      "pr": "libarchive/libarchive#3491",
+      "url": "https://github.com/libarchive/libarchive/pull/3491",
+      "title": "archive_string: treat POSIX iconv positive return as lossy conversion (#3413)",
+      "opened": "2026-09-07",
+      "closed": "2026-09-07",
+      "outcome": "fixed_by_earlier_pr",
+      "note": "The issue was fixed by another contributor's pull request #3416, opened before ours and merged 2026-09-13. Our ownership check missed it."
+    },
+    {
+      "pr": "DaveGamble/cJSON#1076",
+      "url": "https://github.com/DaveGamble/cJSON/pull/1076",
+      "title": "parser: accept only RFC 8259 whitespace between tokens",
+      "opened": "2026-09-06",
+      "closed": null,
+      "outcome": "open",
+      "note": "Open. Last activity 2026-09-06, 0 comment(s)."
+    },
+    {
+      "pr": "leethomason/tinyxml2#1094",
+      "url": "https://github.com/leethomason/tinyxml2/pull/1094",
+      "title": "PushText: reject a null text pointer instead of dereferencing (fixes #1031)",
+      "opened": "2026-09-07",
+      "closed": null,
+      "outcome": "open",
+      "note": "Open. Last activity 2026-09-07, 0 comment(s)."
+    },
+    {
+      "pr": "openssl/openssl#32731",
+      "url": "https://github.com/openssl/openssl/pull/32731",
+      "title": "ec_asn1: cleanse the SEC1 EC private-key octet string on free (fixes #32639)",
+      "opened": "2026-09-07",
+      "closed": null,
+      "outcome": "open",
+      "note": "Open. Last activity 2026-12-10, 5 comment(s)."
+    },
+    {
+      "pr": "tbeu/matio#339",
+      "url": "https://github.com/tbeu/matio/pull/339",
+      "title": "fix(mat): reject reads that would allocate more than the file has",
+      "opened": "2026-09-06",
+      "closed": null,
+      "outcome": "open",
+      "note": "Open. Last activity 2026-11-12, 0 comment(s)."
+    },
+    {
+      "pr": "Tencent/rapidjson#2395",
+      "url": "https://github.com/Tencent/rapidjson/pull/2395",
+      "title": "reader: reject fractions long enough to underflow expFrac (#2391)",
+      "opened": "2026-09-07",
+      "closed": null,
+      "outcome": "open",
+      "note": "Open. Last activity 2026-09-07, 1 comment(s)."
+    },
+    {
+      "pr": "uclouvain/openjpeg#1667",
+      "url": "https://github.com/uclouvain/openjpeg/pull/1667",
+      "title": "color: gate ICC YCbCr formatters on bit depth to fix heap-buffer-overflow",
+      "opened": "2026-09-06",
+      "closed": null,
+      "outcome": "open",
+      "note": "Open. Last activity 2026-09-06, 0 comment(s)."
+    },
+    {
+      "pr": "agentgateway/agentgateway#3346",
+      "url": "https://github.com/agentgateway/agentgateway/pull/3346",
+      "title": "fix(llm): keep tool calls intact when a prompt guard masks a message",
+      "opened": "2026-09-05",
+      "closed": "2026-09-08",
+      "outcome": "closed_not_landed",
+      "note": "Closed by a maintainer without merge. See the thread for the reason."
+    },
+    {
+      "pr": "agentgateway/agentgateway#3356",
+      "url": "https://github.com/agentgateway/agentgateway/pull/3356",
+      "title": "fix(proxy): keep the rate-limit headers of the limit that actually denied",
+      "opened": "2026-09-06",
+      "closed": "2026-09-08",
+      "outcome": "closed_not_landed",
+      "note": "Closed without merge. See the thread for the reason."
+    },
+    {
+      "pr": "Exiv2/exiv2#9483",
+      "url": "https://github.com/Exiv2/exiv2/pull/9483",
+      "title": "basicio: write through a temp file so the original survives an interrupted metadata write (#9482)",
+      "opened": "2026-09-06",
+      "closed": "2026-09-06",
+      "outcome": "closed_not_landed",
+      "note": "Closed the day it was opened, no comments. No matching fix found upstream."
+    },
+    {
+      "pr": "nothings/stb#1995",
+      "url": "https://github.com/nothings/stb/pull/1995",
+      "title": "stb_sprintf: don't write buf[-1] on snprintf(buf, 0, ...) (fixes #1963)",
+      "opened": "2026-09-07",
+      "closed": "2026-09-07",
+      "outcome": "closed_not_landed",
+      "note": "Closed the day it was opened, no comments. No matching fix found upstream."
+    }
+  ]
+}
