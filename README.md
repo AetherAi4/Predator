@@ -168,21 +168,62 @@ R4D supports multiple model providers and self-hosted models. Unlimited Context 
 
 <a id="p-box-htb-training"></a>
 
-#### P-BOX and HTB training
+#### P-BOX and Local P-BOX · Disposable Linux VMs
 
 <a id="p-box"></a>
 <a id="disposable-pwnbox-for-autonomous-missions"></a>
+<a id="p-box-predators-disposable-linux-vm"></a>
 
-##### [P-BOX] Predator's disposable Linux VM
+**Choose where your Linux desktop runs.** Open a disposable VM in the browser for everyday research, team training or an authorized customer engagement. Use a private server for a dedicated workspace, or launch Local P-BOX from Predator's **Systems** page.
 
-**Give Predator a goal, confirm the VM, and watch it work.** P-BOX is a disposable Linux pwnbox for authorized CTF and HTB missions, spawned when a hosted Pwnbox is unavailable.
+[Private server](#external-p-box) · [Local desktop](#local-p-box) · [Defensive verification](#p-box-verification) · [Training records](#hack-the-box-modules-and-demos)
 
-| What you can do | How it works |
+<a id="external-p-box"></a>
+
+##### P-BOX VM · Private server or VPS
+
+Configure a private server or virtual private server (VPS) for the engagement. Agree with the customer on the permitted work, session duration and evidence to retain. Confirm the VM, then use its desktop and terminal directly or supervise an approved Predator mission. You can watch, take control, hand it back or stop. The guest's disposable disk is removed when the session ends or expires.
+
+<p align="center">
+  <a href="docs/media/pbox-external.png"><img src="docs/media/pbox-external.png" width="960" alt="Predator's external P-BOX VM showing the Linux desktop, shell tab, guest identity and operator controls."></a><br>
+  <sub>External P-BOX on Aether’s private server · Desktop frame from the <a href="docs/htb/machines/ghostlink/README.md">published training recording</a></sub>
+</p>
+
+<a id="local-p-box"></a>
+
+##### Local P-BOX VM · Launch from Systems
+
+On a configured Linux/KVM workstation, choose **Systems → Launch P-BOX**. A separate desktop opens. Try an application change, compare behavior or rehearse a repair in a fresh guest.
+
+<p align="center">
+  <a href="docs/media/pbox-systems.png"><img src="docs/media/pbox-systems.png" width="960" alt="Local P-BOX in Systems showing the running workspace, time remaining, resource use and desktop controls."></a><br>
+  <sub>Local P-BOX · Systems preview with simulated data · <a href="docs/media/pbox-local.png">View the desktop and evidence panel</a></sub>
+</p>
+
+- **Resume your work.** Close the window to disconnect. Choose **Open desktop** to return to the same running VM.
+- **Manage the session.** Check time remaining, CPU and memory use. Extend the session from Systems.
+- **Start fresh.** Choose **Destroy P-BOX**. The manager verifies cleanup before reusing the workspace.
+
+<a id="p-box-verification"></a>
+
+##### Defensive verification for national security programs
+
+For a repair at a disconnected site, a customer needs to know who approved the work, what changed, how the result was independently checked and whether rollback succeeded. Predator separates these questions so a reviewer can follow the evidence after the VM is gone.
+
+| Feature | What it supports |
 | :--- | :--- |
-| **Confirm and start** | You confirm the VM before Predator starts the approved mission. |
-| **Work toward longer goals** | Predator runs reviewed terminal actions, reads fresh guest output, picks the next step inside the approved mission. |
-| **Watch, take over, resume** | Watch live, take control, hand it back, or stop. |
-| **Clean up automatically** | The VM's disk is removed when you stop it or its lease expires. |
+| **Signed authorization and environment broker** | Define the approved environment, schedule defensive checks and account for total CPU and memory use. |
+| **12 defensive lab profiles** | Rehearse tasks such as audit logging, service recovery and rollback. |
+| **R4D and Tasks** | Compare the mission plan with the recorded environment and work performed. |
+| **Crucible and Memory** | Revisit a decision checkpoint, test whether one observation changed the conclusion and trace the original records. |
+| **Nano and CFC research** | Benchmark which evidence to collect next and evaluate candidate policies independently. |
+| **Disconnected deployment** | Plan offline installation, verification, rollback and evidence handoff under customer control. |
+
+**Public evidence.** Review [three live service cutovers in an Aether-owned P-BOX](docs/research/blu3-watchdog-validation.md#live-scrambler-rotation-in-p-box) and the [separate ATL4S offline repair and rollback trial](#atlas-delivery). The integrated automated workflow has been tested with simulated environments. Real-guest qualification and independent customer replay remain pending. [Discuss a defensive evaluation](#access-and-participation).
+
+##### Training evidence · P-BOX in use
+
+The browser desktop will feel familiar to [Hack The Box Pwnbox](https://help.hackthebox.com/en/articles/5185608-introduction-to-pwnbox) users. HTB is the training ground. The recording below shows Predator’s own external P-BOX VM.
 
 *The recording below includes challenge spoilers and visible lab command history.*
 
