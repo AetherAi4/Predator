@@ -10,7 +10,28 @@ This note lists only what differs from v1. Everything it doesn't mention is v1, 
 
 | Claim | Label |
 | --- | --- |
-| The format below | Design |
+| The format below is implemented in AETHER-ATLAS `aether_atlas/delivery/repair.py` and in `predator-verify repair` (Python shell) | Built and tested, 12 December 2026, Linux cloud workspace, Python 3.13, cryptography 50.0.1 |
+| A v2 package of the zlib pilot repair (madler/zlib#1303, fix `b31d984` on pinned commit `e3dc0a8`) applies, re-tests green 5 of 5 under ASan and UBSan, and its receipt verifies | Measured, same day and workspace, gcc 13.3, on a scratch copy of the zlib clone |
+| A v2 package whose patch does not fix the fault re-tests red 5 of 5 and rolls back to the pre-apply tree digest (`.git` included) | Measured, same run |
+| Both v2 receipts verify in Predator's independent Python receipt v2 check (PyNaCl 1.6.2, dilithium-py 1.5.1) | Measured, same run |
+| All 31 v2 vector cases give the same answer in the ATL4S implementation and in the Python shell, which also passes four of them through dilithium-py with cryptography's ML-DSA hidden | Measured, same workspace |
+| Sealing with real Protocol-Q | Not run. The workspace has OpenSSL 3.0 and Protocol-Q needs OpenSSL 4. The tests use the AETHER-ATLAS Protocol-Q test double, which checks the wiring and peer pins, not the envelope's cryptography |
+| Node and browser verify shells | Not built. The workspace has Node 22, which has no ML-DSA, so no code was added that could not be run here |
+
+### Size and time, v1 against v2
+
+Measured once, 12 December 2026, on one machine: Intel Xeon @ 2.10 GHz, 2 cores, Linux 6.18, Python
+3.13.18, cryptography 50.0.1. Same zlib patch (687 bytes), same statement apart from the schema and
+fingerprint, through the ATL4S code (`sign_package` and `verify`), 300 runs each after 20 warm-up
+runs. Sign covers canonical JSON and both signatures; verify covers every check in the order above.
+These numbers describe this run on this machine. They are not a pass mark.
+
+| | v1 (ML-DSA-65) | v2 (ML-DSA-87) |
+| --- | --- | --- |
+| Package bytes | 6,187 | 7,945 |
+| Trust record bytes | 2,965 | 3,836 (v2 only) |
+| Sign, median / p90 | 0.83 / 1.95 ms | 0.94 / 1.90 ms |
+| Verify, median / p90 | 0.41 / 0.47 ms | 0.52 / 0.59 ms |
 
 ## What stays the same
 
@@ -90,7 +111,20 @@ schema and `ed25519+ml-dsa-87` or `ed25519+ml-dsa-65`. The vectors are
 
 ## New refusal codes
 
-`REPAIR_VERSION_NOT_ACCEPTED`, `REPAIR_TRUST_VERSION_NOT_ACCEPTED`.
+`REPAIR_VERSION_NOT_ACCEPTED`, `REPAIR_TRUST_VERSION_NOT_ACCEPTED`. The publisher side also refuses
+to sign or build a trust record with the wrong ML-DSA key for the version: `INVALID_REPAIR_KEY`.
+
+## Checking a package offline
+
+~~~sh
+python -m verify_core repair atl4s-repair-vectors-v2/valid/package.json \
+  --trust atl4s-repair-vectors-v2/trust.json --at 1797037200000
+python tools/atl4s-repair-vectors-v2/generate.py --check
+~~~
+
+Run the first command from `tools` and the second from the repository root. Each case in `cases.json` names its package, its trust file and
+the expected exit and reason. `zlib-run/` holds the result, receipt and reviewer record from each
+half of the measured zlib run.
 
 ## Not in v2
 
