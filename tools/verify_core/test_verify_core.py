@@ -191,6 +191,66 @@ class VerifyCoreTests(unittest.TestCase):
             with open(os.path.join(vectors, name), "rb") as fh:
                 self.assertEqual("sha256:" + hashlib.sha256(fh.read()).hexdigest(), digest, name)
 
+    # ---------- ATL4S software-patch repair v2 (Ed25519 + ML-DSA-87) ----------
+
+    def _repair_v2_cases(self):
+        vectors = os.path.join(TOOLS, "atl4s-repair-vectors-v2")
+        with open(os.path.join(vectors, "cases.json"), "rb") as fh:
+            return vectors, json.loads(fh.read())["cases"]
+
+    def _run_repair_v2_case(self, vectors, case):
+        path = os.path.join(vectors, case["package"])
+        trust = os.path.join(vectors, case["trust"])
+        code, out, _ = run(["repair", "--trust", trust, "--at", str(case["at_ms"]), path])
+        self.assertEqual(code, case["verifier"]["exit"], (case["name"], out))
+        if code == 0:
+            self.assertTrue(out[-1].startswith("Verdict PASS (repair package: "), out)
+            schema = "atlas.repair-package/v1" if case["package"].startswith("v1/") else "atlas.repair-package/v2"
+            algs = "ed25519+ml-dsa-65" if schema.endswith("/v1") else "ed25519+ml-dsa-87"
+            self.assertTrue(out[1].startswith(path + " PASS | " + schema + " | software-patch | " + algs + " | "), out)
+            self.assertIn("Target madler/zlib @ e3dc0a85b7032e98380dec011bc8f2c2ee0d8fca", out[2])
+        else:
+            self.assertTrue(out[-1].startswith("Verdict FAIL"), (case["name"], out))
+            self.assertIn(case["verifier"]["reason"], "\n".join(out[-2:]), case["name"])
+        return code, out
+
+    def test_repair_v2_every_vector_case(self):
+        try:
+            from cryptography.hazmat.primitives.asymmetric.mldsa import MLDSA87PublicKey  # noqa: F401
+        except ImportError:
+            self.skipTest("needs cryptography 50+ for ML-DSA-87")
+        vectors, cases = self._repair_v2_cases()
+        self.assertEqual(len(cases), 31)
+        for case in cases:
+            self._run_repair_v2_case(vectors, case)
+
+    def test_repair_v2_with_dilithium_py_when_cryptography_has_no_ml_dsa(self):
+        try:
+            import dilithium_py.ml_dsa  # noqa: F401
+        except ImportError:
+            self.skipTest("needs dilithium-py 1.5.1")
+        vectors, cases = self._repair_v2_cases()
+        wanted = {"valid", "ml-dsa-from-another-key", "ml-dsa-87-v1-context", "v1-package-accepted-when-named"}
+        saved = sys.modules.get("cryptography.hazmat.primitives.asymmetric.mldsa", False)
+        sys.modules["cryptography.hazmat.primitives.asymmetric.mldsa"] = None  # import now raises ImportError
+        try:
+            for case in cases:
+                if case["name"] in wanted:
+                    self._run_repair_v2_case(vectors, case)
+        finally:
+            if saved is False:
+                del sys.modules["cryptography.hazmat.primitives.asymmetric.mldsa"]
+            else:
+                sys.modules["cryptography.hazmat.primitives.asymmetric.mldsa"] = saved
+
+    def test_repair_v2_vectors_match_manifest(self):
+        vectors = os.path.join(TOOLS, "atl4s-repair-vectors-v2")
+        with open(os.path.join(vectors, "manifest.json"), "rb") as fh:
+            pinned = json.loads(fh.read())["files"]
+        for name, digest in pinned.items():
+            with open(os.path.join(vectors, name), "rb") as fh:
+                self.assertEqual("sha256:" + hashlib.sha256(fh.read()).hexdigest(), digest, name)
+
     def test_repair_usage_errors_exit_2(self):
         trust = os.path.join(TOOLS, "atl4s-repair-vectors", "trust.json")
         for argv in (["repair"], ["repair", "x"], ["repair", "--trust", trust], ["repair", "--trust", trust, "a", "b"],
