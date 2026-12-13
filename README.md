@@ -163,11 +163,35 @@ Unlimited Context (UCL) is Aether’s open-source memory system. It saves missio
 
 **Choose where your Linux desktop runs.** Open a disposable VM on a private server or your workstation. Use it for authorized engagements, training or research. Discard the writable disk when you finish.
 
-[Private server](#external-p-box) · [Local desktop](#local-p-box) · [Defensive verification](#p-box-verification) · [Training records](#hack-the-box-modules-and-demos)
+[Private server](#external-p-box) · [Ghostlink demo](#ghostlink-p-box) · [Local desktop](#local-p-box) · [Defensive verification](#p-box-verification) · [Training records](#hack-the-box-modules-and-demos)
 
 <a id="external-p-box"></a>
 
 #### P-BOX VM · Private server or VPS
+
+<a id="ghostlink-p-box"></a><a id="training-evidence--p-box-in-use"></a>
+
+##### HTB Ghostlink · External P-BOX mission
+
+Watch Predator’s Linux desktop on Aether’s private server during a Hack The Box training mission.
+
+*The recording below includes challenge spoilers and visible lab command history.*
+
+<p align="center">
+  <a href="docs/htb/machines/ghostlink/README.md"><img src="docs/htb/machines/ghostlink/Ghostlink-VM-Predator-final-replay.gif" width="960" alt="P-BOX in action: guest recording from Predator's GLM-5.3 Ghostlink mission, with blank browser-loading frames removed."></a><br>
+  <sub>External P-BOX · Live session recording · GLM-5.3 · 670 recorded guest frames · <a href="docs/htb/machines/ghostlink/README.md">Ghostlink evidence and execution roles</a></sub>
+</p>
+
+<details>
+<summary><strong>About this recording</strong></summary>
+
+- **[Frame provenance](docs/htb/machines/ghostlink/replay-provenance.json).** The replay contains 670 recorded frames at 1600 × 920. Blank browser loads were removed.
+- **[Operator roles](docs/htb/machines/ghostlink/README.md).** GLM-5.3 assisted with research. The operator completed the final challenge-file reads after recording stopped.
+- **[HTB Pwnbox](https://help.hackthebox.com/en/articles/5185608-introduction-to-pwnbox).** The browser experience is similar. This recording shows Predator’s own VM.
+
+</details>
+
+**Manage the external VM**
 
 - **Prepare the workspace.** Agree on the approved work, session length and evidence to keep. Configure the private server or VPS.
 - **Supervise a session.** Confirm the VM, use the desktop directly or watch an approved mission. Take control, hand it back or stop.
@@ -658,7 +682,7 @@ Gen3 records document the research missions, training fixtures, and hardware exp
 
 ## Gen3 Private Security and HTB training
 
-[Vercel AI SDK](#vercel-ai-sdk-redacted-local-p-box-replay) · [Nmap and Satellite Exploitation](#hack-the-box-modules-and-demos) · [Ghostlink](#ghostlink-p-box) · [Case files and training records](#r4d-evidence-index)
+[Vercel AI SDK](#vercel-ai-sdk-redacted-local-p-box-replay) · [Nmap and Satellite Exploitation](#hack-the-box-modules-and-demos) · [Ghostlink demo in P-BOX](#ghostlink-p-box) · [Case files and training records](#r4d-evidence-index)
 
 <a id="vercel-ai-sdk-redacted-local-p-box-replay"></a><a id="gen3-private-security--vercel-ai-sdk"></a>
 
@@ -688,27 +712,6 @@ Hack The Box (HTB) is a training ground for Predator’s agent and VM workflows.
 
 - **[Nmap · 12/12 Academy sections](docs/htb/academy/README.md).** Predator ran the VM commands through GLM-5.3. The operator supplied questions and entered the answers.
 - **[Satellite Exploitation · 9/9 labs](docs/htb/satellite-exploitation/README.md).** The certificate and account activity support completion. The replay covers four saved records.
-
-<a id="ghostlink-p-box"></a><a id="training-evidence--p-box-in-use"></a>
-
-### HTB Ghostlink · External P-BOX mission
-
-The browser desktop will feel familiar to [Hack The Box Pwnbox](https://help.hackthebox.com/en/articles/5185608-introduction-to-pwnbox) users. This recording shows Predator’s own external P-BOX VM during the Ghostlink lab.
-
-*The recording below includes challenge spoilers and visible lab command history.*
-
-<p align="center">
-  <a href="docs/htb/machines/ghostlink/README.md"><img src="docs/htb/machines/ghostlink/Ghostlink-VM-Predator-final-replay.gif" width="960" alt="P-BOX in action: guest recording from Predator's GLM-5.3 Ghostlink mission, with blank browser-loading frames removed."></a><br>
-  <sub>P-BOX in action · Predator / GLM-5.3 · 670 recorded guest frames · <a href="docs/htb/machines/ghostlink/README.md">Ghostlink evidence and execution roles</a></sub>
-</p>
-
-<details>
-<summary><strong>About this GLM-5.3 replay</strong></summary>
-
-- **[Frame provenance](docs/htb/machines/ghostlink/replay-provenance.json).** The replay contains 670 recorded frames at 1600 × 920. Blank browser loads were removed.
-- **[Operator roles](docs/htb/machines/ghostlink/README.md).** GLM-5.3 assisted with research. The operator completed the final challenge-file reads after recording stopped.
-
-</details>
 
 <a id="r4d-evidence-index"></a>
 
