@@ -4,16 +4,16 @@ Predator is Aether AI LLC’s cybersecurity platform for authorized testing, inc
 
 Aether AI LLC develops and maintains Predator and its tools, including UCL, Nano, Agent Browser, AntiFlock, Scrambler, and Aether Agent. Aether maintains the operator software privately.
 
-**Cybersecurity generations at Aether**
+**How Aether tracks cybersecurity generations**
 
-Aether uses these generations to describe shifts across the security industry and how Predator responds to them.
+Aether’s generation labels describe shifts across the security industry and how Predator has evolved alongside them.
 
-- **Gen2 · AI-assisted work.** Aether began with conventional AI workflows for security analysis.
-- **Gen3 · Autonomous workflows and quantum research.** From roughly March through November 2026, we added autonomous AI workflows, quantum experiments, and shared context and system management so agents could carry work across sessions.
-- **Gen4 · Post-quantum security.** Predator continues its AI and quantum work, adds automated incident response within approved limits, and delivers signed repairs to disconnected systems. The experimental recursive self-improvement (RSI) loop verifies and replays past work and evaluates model updates.
+- **Gen2 · AI-assisted work.** Security teams began using AI to help analyze software and evidence. Aether started here with conventional AI workflows.
+- **Gen3 · Autonomous workflows.** Agents began carrying out multi-step work across tools. From roughly March through November 2026, Aether added autonomous workflows, combined AI and quantum research, and built shared context and system management.
+- **Gen4 · Post-quantum security.** The industry is accelerating its migration to post-quantum standards as frontier AI advances cryptographic research. Aether continues its AI and quantum work in Predator alongside policy-bound automated response, signed offline repairs, and research on recursive self-improvement (RSI) through verification and replay.
 - **Gen5 · A practical break in post-quantum cryptography.** Aether would mark the next generation when a practical break undermines a deployed post-quantum standard. The pace of frontier AI makes Gen4’s duration uncertain.
 
-Aether dates Gen4 to **November 30, 2026**, when Anthropic published Claude’s quasi-polynomial quantum algorithm for certain lattice problems. Its resource costs make it impractical for standard parameters such as the degree-256 ring used by ML-KEM. The NSA’s December 2 call to accelerate post-quantum migration for U.S. National Security Systems reinforced the shift. [Anthropic research](https://github.com/anthropics/formal-math/blob/main/lattices/README.md) · [Cloudflare analysis](https://blog.cloudflare.com/pq-is-still-safe/) · [NSA guidance](https://www.nsa.gov/Press-Room/News-Highlights/Article/Article/4662430/nsa-advises-immediate-transition-to-post-quantum-cryptography-to-protect-nation/)
+Aether marks the start of Gen4 on **November 30, 2026**, when Anthropic published Claude’s quasi-polynomial quantum algorithm for certain lattice problems. Its resource costs make it impractical for standard parameters such as the degree-256 ring used by ML-KEM. On December 2, the NSA urged U.S. National Security Systems to accelerate their post-quantum transition. [Anthropic research](https://github.com/anthropics/formal-math/blob/main/lattices/README.md) · [Cloudflare analysis](https://blog.cloudflare.com/pq-is-still-safe/) · [NSA guidance](https://www.nsa.gov/Press-Room/News-Highlights/Article/Article/4662430/nsa-advises-immediate-transition-to-post-quantum-cryptography-to-protect-nation/)
 
 <a id="what-has-been-validated"></a><a id="platform-capabilities"></a><a id="start-here"></a>
 
