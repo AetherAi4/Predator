@@ -42,7 +42,7 @@ The map follows operator tools, mission control, compute, defense, and verificat
 
 R4D is Predator’s red team for authorized security testing. Its private research case files identify the approved environment, the checks performed, and what Aether has disclosed publicly.
 
-[Console](#r4d-console) · [Private research cases](#gen3-private-security) · [UCL](#ucl) · [P-BOX](#p-box) · [Crucible](#crucible-adaptive-quantum-threat-modeling) · [Operator tools](#engineering-and-operator-tools)
+[Console](#r4d-console) · [Operator tools](#engineering-and-operator-tools) · [UCL](#ucl) · [Agent Browser and HTTP](#agent-browser-and-http) · [P-BOX](#p-box) · [Crucible](#crucible-adaptive-quantum-threat-modeling) · [Gen3 and HTB](#gen3-private-security)
 
 <a id="r4d-console"></a><a id="contract-walkthrough"></a>
 
@@ -93,70 +93,31 @@ One console covers R4D, BLU4 and ATL4S. Defend the systems you run, test them un
 
 A typed "yes" in chat approves nothing, and a hold nobody answers lapses closed. In a trial with a scripted model, the approved hold let one file write through, and the denied, lapsed and signer-down holds wrote nothing. Live chat over a model has not been run yet. The Next tab suggests up to five preregistered runs and starts none of them; its ranking has only been measured on sample runs. [Approval and task-start records](docs/research/console-approvals-v1.md) · [Next tab on sample records](docs/media/predator-console/r4d-next.gif)
 
-<a id="gen3-private-security"></a><a id="vercel-ai-sdk-redacted-local-p-box-replay"></a>
+<a id="engineering-and-operator-tools"></a>
 
-#### Gen3 Private Security · Vercel AI SDK
+#### Operator tools and coordination
 
-Predator tested the Vercel AI SDK in an isolated Linux guest using synthetic values. The replay shows the recorded session with private commands and finding details redacted.
+<a id="clean-worktrees-and-unlimited-context"></a>
+<a id="predator-rc-browser-views-and-ctf-work"></a>
 
-<p align="center">
-  <a href="docs/pbox-vercel-ai-sdk-showcase.md"><img src="docs/media/predator-pbox-vercel-ai-sdk-public.gif" width="960" alt="Redacted Predator P-BOX replay of local Vercel AI SDK security research. Actual terminal execution remains visible; private commands and finding-specific output are blurred, while synthetic saved values remain redacted."></a><br>
-  <sub>Five actual guest captures · seven replay frames · selective FFmpeg blur · <a href="docs/pbox-vercel-ai-sdk-showcase.md">provenance and disclosure limits</a></sub>
-</p>
+<a id="the-private-cli-around-it"></a>
 
-| Target | Public material | Status |
-| :--- | :--- | :--- |
-| **Vercel AI SDK** | [Redacted local P-BOX replay](docs/pbox-vercel-ai-sdk-showcase.md) | Verified local result with synthetic values; no production access. |
-| **Gemini CLI** | [Sanitized Crucible sprint graphic](docs/assets/gemini-cli-crucible-sprint.svg) | Three private Google Cloud VRP reports were under triage at the time of the October record. |
-| **GitLab Duo** | [Private-research tactic map](docs/assets/gitlab-duo-crucible-private.svg) | Owner-controlled local validation; no vulnerability report filed. |
-| **GitLab for VS Code** | [Predator P-BOX research visual](docs/pbox-gitlab-extension-research-visual.md) | Private report filed; technical record private. |
-| **Anthropic SDK** | [Conditional AX research map](docs/assets/anthropic-sdk-crucible-private.svg) | Three owner-controlled local paths from one shared boundary; no report filed. |
+**Predator CLI and RC.** The private CLI binds work to a mission, source revision, worktree, and memory pool. RC lets an operator observe an approved session, take control, and hand it back. RC is in controlled private preview.
 
-<details>
-<summary><strong>Gemini CLI, GitLab, and Anthropic SDK case files</strong></summary>
+<a id="codepro-and-system-2"></a>
+<a id="the-operator-workspace"></a>
+<a id="predator-features"></a>
 
-#### Gemini CLI: private Crucible sprint
+**CodePro and System-2.** CodePro dispatches scoped work. System-2 brings the returned claims, source references, and open questions into a shared record. UCL supplies the relevant mission context to each model. [Evidence accounting](docs/research/quantum-comm-ops.md#system2-evidence-accounting)
 
-On **October 9, 2026** Predator's manual research workflow ran a deep Gemini CLI Crucible sprint across the **C1 → Q173 checkpoint span**. Three reports were filed privately with Google Cloud VRP that day; they remain under triage with no severity or reward assigned.
+<a id="agentpool-circuitpool-and-protocol-1"></a><a id="genpool"></a>
 
-<p align="center">
-  <img src="docs/assets/gemini-cli-crucible-sprint.svg" width="960" alt="Aether AI Predator Gemini CLI Crucible sprint, October 9, 2026: three private filings, C1 to Q173 checkpoint span, and a high-level MITRE ATT&amp;CK tactic map."><br>
-  <sub>Public taxonomy only: Defense Evasion → Execution → Credential Access → Exfiltration. No reproduction details or credential material.</sub>
-</p>
-
-##### Sanitized research energy
-
-<p align="center">
-  <img src="docs/assets/gemini-cli-crucible-energy-public.svg" width="960" alt="Two sanitized views of one caller-calibrated research model: generic additive terms and a conditional model comparison. The values are not measured vulnerability severity.">
-</p>
-
-Two views of **one caller-calibrated model checkpoint**, private attack-condition labels removed. Its weights are research bookkeeping: they do not verify a finding, measure exploit probability, establish quantum advantage, or set a Google bounty tier. Validation evidence stays in the private reports while triage is pending.
-
-#### GitLab Duo: private Crucible research
-
-An owner-controlled GitLab Duo sprint began **October 9, 2026**; the graphic is a **C1 → Q48 snapshot from October 10**; later manual checkpoints remain private. Labels mark research checkpoints, not executed quantum interventions or a paid CFC run. The local result maps at the [MITRE ATT&CK](https://attack.mitre.org/tactics/) tactic level to **Execution → Credential Access → Exfiltration**: a research map of an owned test, not a claim about an attack on another user.
-
-**Private findings: technical details not disclosed, no vulnerability report filed, no severity or bounty assigned.** The saved evidence does not establish zero-click execution or a sandbox escape.
-
-<p align="center">
-  <img src="docs/assets/gitlab-duo-crucible-private.svg" width="960" alt="Aether AI Predator GitLab Duo private Crucible research, begun October 9, 2026. Manual C1 to Q48 checkpoint span and owner-controlled lab tactic map: Execution, Credential Access, Exfiltration. Not reported or technically disclosed."><br>
-  <sub>October 10 snapshot · owner-controlled validation · tactic names only · no reproduction steps, secrets, or third-party data</sub>
-</p>
-
-#### GitLab for VS Code: private report filed
-
-An owner-controlled research record was banked and a private report filed. Technical details and evidence stay private while disclosure is coordinated.
-
-#### Anthropic SDK: private Crucible research
-
-On **October 10, 2026** Predator banked **AX001–AX003**: three conditional outcomes of one shared trust boundary in owner-controlled local fixtures, with public [MITRE ATT&CK](https://attack.mitre.org/tactics/) lenses **Collection**, **Credential Access** and **Execution**. Parallel research paths, not one attack sequence or three confirmed vulnerabilities. The evidence does not establish a deployed lower-trust writer route, Claude-selected tool action, real credential exposure, or deployed code execution. **No vulnerability report filed; no severity or bounty assigned.** Reproduction details private.
-
-<p align="center">
-  <img src="docs/assets/anthropic-sdk-crucible-private.svg" width="960" alt="Aether AI Predator Anthropic SDK private Crucible research, banked October 10, 2026: AX001 Collection, AX002 Credential Access, and AX003 Execution as parallel conditional owner-controlled local paths. No deployed route, Claude-selected action, real secret, filed report, or assigned severity."><br>
-  <sub>Owner-controlled fixtures · parallel tactic lenses · no reproduction steps, secrets, or third-party data</sub>
-</p>
-
-</details>
+| Component | Responsibility |
+| :--- | :--- |
+| **AgentPool** | Coordinates scoped workers and collects their evidence under the owner’s approved mission. |
+| **CircuitPool** | Retains verified procedures with their provenance and rechecks preconditions before admitting a replay. |
+| **GenPool** | Plans learning cycles from pinned evidence and reserves independent evaluation in the plan. The published v0 runs in opt-in, plan-only mode. |
+| **Protocol 1** | Defines an optional advisory handoff to JEV for structured triage. Native verification supplies the result. |
 
 <a id="ucl"></a>
 
@@ -165,6 +126,21 @@ On **October 10, 2026** Predator banked **AX001–AX003**: three conditional out
 R4D supports multiple model providers and self-hosted models. Unlimited Context (UCL), Aether AI LLC’s open-source context and memory layer, keeps source-backed mission evidence in named pools. A later session or a different model can retrieve the relevant records and continue from the same investigation. The operator binds each run to its approved scope.
 
 [Unlimited Context and local setup](https://github.com/AetherAi4/Unlimited-Context-LLM) · [Memory handling and safety](https://github.com/AetherAi4/Unlimited-Context-LLM/blob/main/SAFETY.md)
+
+<a id="agent-browser-and-http"></a>
+
+#### [Agent Browser](https://github.com/AetherAi4/agent-browser) and HTTP
+
+<p align="center">
+  <a href="https://github.com/AetherAi4/agent-browser"><img src="docs/assets/agent-browser-readme-badge.png" height="144" alt="Open the Agent Browser repository"></a>
+</p>
+
+Agent Browser is an open-source, self-hosted browser tool maintained by Aether AI LLC. In Predator, it gives the operator and agent a shared view of the same Chrome session during an authorized workflow. Predator’s HTTP integration checks service responses directly.
+
+| Integration | When to use it | Public reference |
+| :--- | :--- | :--- |
+| **Agent Browser** | In the recorded demo, the operator takes over at a two-factor prompt, completes it in the shared session, and hands control back. | [Repository and recorded demo](https://github.com/AetherAi4/agent-browser#readme) · [MCP integration](https://github.com/AetherAi4/agent-browser/blob/main/docs/MCP.md) |
+| **HTTP** | Read a status code or service response directly. In the recorded route pilot, an independent HTTPS probe checked application health while AntiFlock checked the route. | [HTTPS health-check walkthrough](docs/research/blu4-route-hold-demo.md) |
 
 <a id="p-box-htb-training"></a>
 
@@ -220,66 +196,6 @@ For a repair at a disconnected site, a customer needs to know who approved the w
 | **Disconnected deployment** | Plan offline installation, verification, rollback and evidence handoff under customer control. |
 
 **Public evidence.** Review [three live service cutovers in an Aether-owned P-BOX](docs/research/blu3-watchdog-validation.md#live-scrambler-rotation-in-p-box) and the [separate ATL4S offline repair and rollback trial](#atlas-delivery). The integrated automated workflow has been tested with simulated environments. Real-guest qualification and independent customer replay remain pending. [Discuss a defensive evaluation](#access-and-participation).
-
-##### Training evidence · P-BOX in use
-
-The browser desktop will feel familiar to [Hack The Box Pwnbox](https://help.hackthebox.com/en/articles/5185608-introduction-to-pwnbox) users. HTB is the training ground. The recording below shows Predator’s own external P-BOX VM.
-
-*The recording below includes challenge spoilers and visible lab command history.*
-
-<p align="center">
-  <a href="docs/htb/machines/ghostlink/README.md"><img src="docs/htb/machines/ghostlink/Ghostlink-VM-Predator-final-replay.gif" width="960" alt="P-BOX in action: guest recording from Predator's GLM-5.3 Ghostlink mission, with blank browser-loading frames removed."></a><br>
-  <sub>P-BOX in action · Predator / GLM-5.3 · 670 recorded guest frames · <a href="docs/htb/machines/ghostlink/README.md">Ghostlink evidence and execution roles</a></sub>
-</p>
-
-<details>
-<summary><strong>About this GLM-5.3 replay</strong></summary>
-
-The GIF is from **Predator's GLM-5.3 Ghostlink mission in P-BOX**: 670 recorded guest frames at 1600 × 920, blank browser-loading frames removed. The [frame provenance](docs/htb/machines/ghostlink/replay-provenance.json) records the retained source-frame hashes and GIF hash. The [machine guide](docs/htb/machines/ghostlink/README.md) separates GLM-5.3's research from the operator's later actions; the recorder stopped before the final user and root challenge-file reads, which are documented separately.
-
-</details>
-
-<a id="hack-the-box-modules-and-demos"></a>
-
-##### Hack The Box: training and evidence
-
-**HTB is the test and training ground for Predator's agent and VM workflows.** Two examples: autonomous VM command work, and saved lab research with completion records and execution roles.
-
-<a id="network-enumeration-with-nmap"></a>
-
-*The Satellite replay includes challenge spoilers. Both GIFs are assembled evidence replays.*
-
-<table>
-  <tr>
-    <th width="50%">Nmap course · autonomous VM work</th>
-    <th width="50%">Satellite Exploitation · recorded lab work</th>
-  </tr>
-  <tr>
-    <td width="50%" valign="top"><a href="docs/htb/academy/README.md"><img src="docs/media/predator-vpn-scan-preview.gif" width="100%" alt="Sanitized evidence replay of Predator and GLM-5.3 running Academy Nmap commands autonomously in an owned Ubuntu VM."></a></td>
-    <td width="50%" valign="top"><a href="docs/htb/satellite-exploitation/README.md"><img src="docs/htb/satellite-exploitation/combined-replay.gif" width="100%" alt="Satellite Exploitation replay covering four saved Predator lab records and the owner-supplied completion certificate."></a></td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top"><strong>12/12 Academy sections completed.</strong> Predator through GLM-5.3 ran the VM commands autonomously; the owner supplied prompts and exercise questions and entered the answers.<br><a href="docs/htb/academy/README.md">Course record and replays →</a></td>
-    <td width="50%" valign="top"><strong>9/9 labs completed.</strong> Certificate and account activity support completion; the replay covers four saved lab records.<br><a href="docs/htb/satellite-exploitation/README.md">Certificate, lab list, and replays →</a></td>
-  </tr>
-</table>
-
-<details>
-<summary><strong>More HTB records and replay notes</strong></summary>
-
-| Module or track | Recorded progress | Open the guide |
-| :--- | :--- | :--- |
-| **Academy: Network Enumeration with Nmap** | **12/12 sections completed** · October 3, 2026 | [Completion record and two replays](docs/htb/academy/README.md) |
-| **Satellite Exploitation** | **9/9 labs completed** · October 5, 2026 | [Certificate, lab list, and replays](docs/htb/satellite-exploitation/README.md) |
-| **AI and ML Exploitation** | **1/17 labs HTB-accepted** · in progress | [Lab status and three replays](docs/htb/ai-ml-exploitation/README.md) |
-| **Machine: BlockSynergy** | **User and root challenge files read** · October 5, 2026; owner confirmed | [Machine record and sanitized replay](docs/htb/machines/blocksynergy/README.md) |
-| **Machine: Ghostlink** | **User and root challenge files read** · October 5, 2026; HTB submission unobserved | [Machine record and full-screen pwnbox replay](docs/htb/machines/ghostlink/README.md) |
-
-The [earlier Pwnbox console preview](docs/media/predator-pwnbox-ttl-preview.gif) shows a separate reviewed guest-session check. AI/ML counts only HTB-accepted results. The machine guides separate Predator research from operator execution and say what each recording contains.
-
-</details>
-
-**[Browse all HTB modules, certificates, and replays →](docs/htb/README.md)**
 
 <a id="the-cli-crucible-and-the-research-loop"></a>
 <a id="crucible-adaptive-modeling-and-quantum-depth"></a>
@@ -420,46 +336,142 @@ The CVE library connects chain references to vulnerability records by CVE ID. Th
 
 **Drive** uses the approved mission's pinned evidence for investigation and validation. Coverage and freshness depend on completed imports and pinned snapshots.
 
-<a id="engineering-and-operator-tools"></a>
+<a id="gen3-private-security"></a>
 
-#### Operator tools and coordination
+#### Gen3 Private Security and HTB training
 
-<a id="clean-worktrees-and-unlimited-context"></a>
-<a id="predator-rc-browser-views-and-ctf-work"></a>
+[Vercel AI SDK](#vercel-ai-sdk-redacted-local-p-box-replay) · [Nmap and Satellite Exploitation](#hack-the-box-modules-and-demos) · [Ghostlink](#ghostlink-p-box) · [Case files and training records](#r4d-evidence-index)
 
-<a id="the-private-cli-around-it"></a>
+<a id="vercel-ai-sdk-redacted-local-p-box-replay"></a><a id="gen3-private-security--vercel-ai-sdk"></a>
 
-**Predator CLI and RC.** The private CLI binds work to a mission, source revision, worktree, and memory pool. RC lets an operator observe an approved session, take control, and hand it back. RC is in controlled private preview.
+##### Vercel AI SDK · Private research
 
-<a id="codepro-and-system-2"></a>
-<a id="the-operator-workspace"></a>
-<a id="predator-features"></a>
-
-**CodePro and System-2.** CodePro dispatches scoped work. System-2 brings the returned claims, source references, and open questions into a shared record. UCL supplies the relevant mission context to each model. [Evidence accounting](docs/research/quantum-comm-ops.md#system2-evidence-accounting)
-
-<a id="agentpool-circuitpool-and-protocol-1"></a><a id="genpool"></a>
-
-| Component | Responsibility |
-| :--- | :--- |
-| **AgentPool** | Coordinates scoped workers and collects their evidence under the owner’s approved mission. |
-| **CircuitPool** | Retains verified procedures with their provenance and rechecks preconditions before admitting a replay. |
-| **GenPool** | Plans learning cycles from pinned evidence and reserves independent evaluation in the plan. The published v0 runs in opt-in, plan-only mode. |
-| **Protocol 1** | Defines an optional advisory handoff to JEV for structured triage. Native verification supplies the result. |
-
-<a id="agent-browser-and-http"></a>
-
-#### [Agent Browser](https://github.com/AetherAi4/agent-browser) and HTTP
+Predator tested the Vercel AI SDK in an isolated Linux guest using synthetic values. The replay shows the recorded session with private commands and finding details redacted.
 
 <p align="center">
-  <a href="https://github.com/AetherAi4/agent-browser"><img src="docs/assets/agent-browser-readme-badge.png" height="144" alt="Open the Agent Browser repository"></a>
+  <a href="docs/pbox-vercel-ai-sdk-showcase.md"><img src="docs/media/predator-pbox-vercel-ai-sdk-public.gif" width="960" alt="Redacted Predator P-BOX replay of local Vercel AI SDK security research. Actual terminal execution remains visible; private commands and finding-specific output are blurred, while synthetic saved values remain redacted."></a><br>
+  <sub>Five actual guest captures · seven replay frames · selective FFmpeg blur · <a href="docs/pbox-vercel-ai-sdk-showcase.md">provenance and disclosure limits</a></sub>
 </p>
 
-Agent Browser is an open-source, self-hosted browser tool maintained by Aether AI LLC. In Predator, it gives the operator and agent a shared view of the same Chrome session during an authorized workflow. Predator’s HTTP integration checks service responses directly.
+<a id="hack-the-box-modules-and-demos"></a><a id="hack-the-box-training-and-evidence"></a>
 
-| Integration | When to use it | Public reference |
+##### HTB training · Nmap and Satellite Exploitation
+
+Hack The Box (HTB) is a training ground for Predator’s agent and VM workflows. Compare the Academy Nmap course with the Satellite Exploitation track below.
+
+<a id="network-enumeration-with-nmap"></a>
+
+*The Satellite replay includes challenge spoilers. Both GIFs are assembled evidence replays.*
+
+<table>
+  <tr>
+    <th width="50%">Nmap course · autonomous VM work</th>
+    <th width="50%">Satellite Exploitation · recorded lab work</th>
+  </tr>
+  <tr>
+    <td width="50%" valign="top"><a href="docs/htb/academy/README.md"><img src="docs/media/predator-vpn-scan-preview.gif" width="100%" alt="Sanitized evidence replay of Predator and GLM-5.3 running Academy Nmap commands autonomously in an owned Ubuntu VM."></a></td>
+    <td width="50%" valign="top"><a href="docs/htb/satellite-exploitation/README.md"><img src="docs/htb/satellite-exploitation/combined-replay.gif" width="100%" alt="Satellite Exploitation replay covering four saved Predator lab records and the owner-supplied completion certificate."></a></td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top"><strong>12/12 Academy sections completed.</strong> Predator through GLM-5.3 ran the VM commands autonomously; the owner supplied prompts and exercise questions and entered the answers.<br><a href="docs/htb/academy/README.md">Course record and replays →</a></td>
+    <td width="50%" valign="top"><strong>9/9 labs completed.</strong> Certificate and account activity support completion; the replay covers four saved lab records.<br><a href="docs/htb/satellite-exploitation/README.md">Certificate, lab list, and replays →</a></td>
+  </tr>
+</table>
+
+<a id="ghostlink-p-box"></a><a id="training-evidence--p-box-in-use"></a>
+
+##### HTB Ghostlink · External P-BOX mission
+
+The browser desktop will feel familiar to [Hack The Box Pwnbox](https://help.hackthebox.com/en/articles/5185608-introduction-to-pwnbox) users. This recording shows Predator’s own external P-BOX VM during the Ghostlink lab.
+
+*The recording below includes challenge spoilers and visible lab command history.*
+
+<p align="center">
+  <a href="docs/htb/machines/ghostlink/README.md"><img src="docs/htb/machines/ghostlink/Ghostlink-VM-Predator-final-replay.gif" width="960" alt="P-BOX in action: guest recording from Predator's GLM-5.3 Ghostlink mission, with blank browser-loading frames removed."></a><br>
+  <sub>P-BOX in action · Predator / GLM-5.3 · 670 recorded guest frames · <a href="docs/htb/machines/ghostlink/README.md">Ghostlink evidence and execution roles</a></sub>
+</p>
+
+<details>
+<summary><strong>About this GLM-5.3 replay</strong></summary>
+
+The GIF is from **Predator's GLM-5.3 Ghostlink mission in P-BOX**: 670 recorded guest frames at 1600 × 920, blank browser-loading frames removed. The [frame provenance](docs/htb/machines/ghostlink/replay-provenance.json) records the retained source-frame hashes and GIF hash. The [machine guide](docs/htb/machines/ghostlink/README.md) separates GLM-5.3's research from the operator's later actions; the recorder stopped before the final user and root challenge-file reads, which are documented separately.
+
+</details>
+
+<a id="r4d-evidence-index"></a>
+
+##### Case files and training records
+
+<details>
+<summary><strong>Gen3 private security · Case index and disclosure status</strong></summary>
+
+| Target | Public material | Status |
 | :--- | :--- | :--- |
-| **Agent Browser** | In the recorded demo, the operator takes over at a two-factor prompt, completes it in the shared session, and hands control back. | [Repository and recorded demo](https://github.com/AetherAi4/agent-browser#readme) · [MCP integration](https://github.com/AetherAi4/agent-browser/blob/main/docs/MCP.md) |
-| **HTTP** | Read a status code or service response directly. In the recorded route pilot, an independent HTTPS probe checked application health while AntiFlock checked the route. | [HTTPS health-check walkthrough](docs/research/blu4-route-hold-demo.md) |
+| **Vercel AI SDK** | [Redacted local P-BOX replay](docs/pbox-vercel-ai-sdk-showcase.md) | Verified local result with synthetic values; no production access. |
+| **Gemini CLI** | [Sanitized Crucible sprint graphic](docs/assets/gemini-cli-crucible-sprint.svg) | Three private Google Cloud VRP reports were under triage at the time of the October record. |
+| **GitLab Duo** | [Private-research tactic map](docs/assets/gitlab-duo-crucible-private.svg) | Owner-controlled local validation; no vulnerability report filed. |
+| **GitLab for VS Code** | [Predator P-BOX research visual](docs/pbox-gitlab-extension-research-visual.md) | Private report filed; technical record private. |
+| **Anthropic SDK** | [Conditional AX research map](docs/assets/anthropic-sdk-crucible-private.svg) | Three owner-controlled local paths from one shared boundary; no report filed. |
+
+##### Gemini CLI: private Crucible sprint
+
+On **October 9, 2026** Predator's manual research workflow ran a deep Gemini CLI Crucible sprint across the **C1 → Q173 checkpoint span**. Three reports were filed privately with Google Cloud VRP that day; they remain under triage with no severity or reward assigned.
+
+<p align="center">
+  <img src="docs/assets/gemini-cli-crucible-sprint.svg" width="960" alt="Aether AI Predator Gemini CLI Crucible sprint, October 9, 2026: three private filings, C1 to Q173 checkpoint span, and a high-level MITRE ATT&amp;CK tactic map."><br>
+  <sub>Public taxonomy only: Defense Evasion → Execution → Credential Access → Exfiltration. No reproduction details or credential material.</sub>
+</p>
+
+###### Sanitized research energy
+
+<p align="center">
+  <img src="docs/assets/gemini-cli-crucible-energy-public.svg" width="960" alt="Two sanitized views of one caller-calibrated research model: generic additive terms and a conditional model comparison. The values are not measured vulnerability severity.">
+</p>
+
+Two views of **one caller-calibrated model checkpoint**, private attack-condition labels removed. Its weights are research bookkeeping: they do not verify a finding, measure exploit probability, establish quantum advantage, or set a Google bounty tier. Validation evidence stays in the private reports while triage is pending.
+
+##### GitLab Duo: private Crucible research
+
+An owner-controlled GitLab Duo sprint began **October 9, 2026**; the graphic is a **C1 → Q48 snapshot from October 10**; later manual checkpoints remain private. Labels mark research checkpoints, not executed quantum interventions or a paid CFC run. The local result maps at the [MITRE ATT&CK](https://attack.mitre.org/tactics/) tactic level to **Execution → Credential Access → Exfiltration**: a research map of an owned test, not a claim about an attack on another user.
+
+**Private findings: technical details not disclosed, no vulnerability report filed, no severity or bounty assigned.** The saved evidence does not establish zero-click execution or a sandbox escape.
+
+<p align="center">
+  <img src="docs/assets/gitlab-duo-crucible-private.svg" width="960" alt="Aether AI Predator GitLab Duo private Crucible research, begun October 9, 2026. Manual C1 to Q48 checkpoint span and owner-controlled lab tactic map: Execution, Credential Access, Exfiltration. Not reported or technically disclosed."><br>
+  <sub>October 10 snapshot · owner-controlled validation · tactic names only · no reproduction steps, secrets, or third-party data</sub>
+</p>
+
+##### GitLab for VS Code: private report filed
+
+An owner-controlled research record was banked and a private report filed. Technical details and evidence stay private while disclosure is coordinated.
+
+##### Anthropic SDK: private Crucible research
+
+On **October 10, 2026** Predator banked **AX001–AX003**: three conditional outcomes of one shared trust boundary in owner-controlled local fixtures, with public [MITRE ATT&CK](https://attack.mitre.org/tactics/) lenses **Collection**, **Credential Access** and **Execution**. Parallel research paths, not one attack sequence or three confirmed vulnerabilities. The evidence does not establish a deployed lower-trust writer route, Claude-selected tool action, real credential exposure, or deployed code execution. **No vulnerability report filed; no severity or bounty assigned.** Reproduction details private.
+
+<p align="center">
+  <img src="docs/assets/anthropic-sdk-crucible-private.svg" width="960" alt="Aether AI Predator Anthropic SDK private Crucible research, banked October 10, 2026: AX001 Collection, AX002 Credential Access, and AX003 Execution as parallel conditional owner-controlled local paths. No deployed route, Claude-selected action, real secret, filed report, or assigned severity."><br>
+  <sub>Owner-controlled fixtures · parallel tactic lenses · no reproduction steps, secrets, or third-party data</sub>
+</p>
+
+</details>
+
+<details>
+<summary><strong>More HTB records and replay notes</strong></summary>
+
+| Module or track | Recorded progress | Open the guide |
+| :--- | :--- | :--- |
+| **Academy: Network Enumeration with Nmap** | **12/12 sections completed** · October 3, 2026 | [Completion record and two replays](docs/htb/academy/README.md) |
+| **Satellite Exploitation** | **9/9 labs completed** · October 5, 2026 | [Certificate, lab list, and replays](docs/htb/satellite-exploitation/README.md) |
+| **AI and ML Exploitation** | **1/17 labs HTB-accepted** · in progress | [Lab status and three replays](docs/htb/ai-ml-exploitation/README.md) |
+| **Machine: BlockSynergy** | **User and root challenge files read** · October 5, 2026; owner confirmed | [Machine record and sanitized replay](docs/htb/machines/blocksynergy/README.md) |
+| **Machine: Ghostlink** | **User and root challenge files read** · October 5, 2026; HTB submission unobserved | [Machine record and full-screen pwnbox replay](docs/htb/machines/ghostlink/README.md) |
+
+The [earlier Pwnbox console preview](docs/media/predator-pwnbox-ttl-preview.gif) shows a separate reviewed guest-session check. AI/ML counts only HTB-accepted results. The machine guides separate Predator research from operator execution and say what each recording contains.
+
+</details>
+
+**[Browse all HTB modules, certificates, and replays →](docs/htb/README.md)**
 
 ---
 
