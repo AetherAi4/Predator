@@ -392,7 +392,10 @@ const DRIVER_ALIASES = ['auto', 'default', 'best', 'fast', 'cheap', 'flash', 'so
   'latest'];
 const SECRET_REF = /^(env|keychain|file):[A-Za-z0-9_.@/-]{1,128}$/;
 const SECRET_LIKE = /(sk-|sk_|ghp_|gho_|ghs_|ghu_|github_pat_|xox[abpr]-|AKIA|AIza|glpat-|hf_|eyJ)|[A-Za-z0-9+_-]{40,}/;
-const CONSOLE = [APPR, TSTART, MISSION, STEER];
+// Lane 186b: a study target signed by an enrolled operator (docs/research/r4d-signed-target-v1.md). An operator
+// record like a mission, so the blu4 command verifies it under the same trust file.
+const SIGNED_TARGET = 'predator.study-target-signed/v1';
+const CONSOLE = [APPR, TSTART, MISSION, STEER, SIGNED_TARGET];
 const CARD_FIELDS = ['schema', 'card_id', 'kind', 'asked_by', 'action', 'argument_digest', 'rule', 'scope', 'asked_at_ms',
   'lapses_at_ms', 'subject'];
 const CARD_KINDS = ['gate-hold', 'blu4-answer', 'waiver', 'promotion', 'standing-draft'];
@@ -448,9 +451,10 @@ const BLU4_FIELDS = {
     'data_leaves_machine', 'scope_receipt_digest', 'brief', 'nonce', 'at_ms'],
   [STEER]: ['schema', 'signer', 'signer_key_fingerprint', 'mission_id', 'mission_digest', 'node_id', 'action', 'with',
     'speed', 'nonce', 'at_ms'],
+  [SIGNED_TARGET]: ['schema', 'signer', 'signer_key_fingerprint', 'target', 'inputs', 'nonce', 'at_ms'],
 };
-// Members a statement may carry or leave out (Lane 182, additive): absent means unused, never null.
-const BLU4_OPTIONAL = { [STEER]: ['limits'] };
+// Members a statement may carry or leave out (Lanes 182 and 186b, additive): absent means unused, never null.
+const BLU4_OPTIONAL = { [STEER]: ['limits'], [MISSION]: ['study'] };
 const MISSION_LIMITS = ['usd_per_role', 'usd_total', 'wrap_up_reserve_usd', 'fanout_width', 'max_depth', 'speed'];
 const HOLD_LAPSE_MIN = 10;
 const HOLD_LAPSE_MAX = 604800;
@@ -458,7 +462,7 @@ const STEER_LIMITS = ['usd_total', 'usd_per_role', 'fanout_width'];
 const BLU4_ROLE = { [OBS]: 'sensor', [HOLD]: 'receiver', [WOULD]: 'receiver', [CAP]: 'owner',
   [ACT]: 'receiver', [REC]: 'receiver', [ANS]: 'operator', [GANS]: 'operator', [POLICY]: 'owner', [PROMO]: 'owner', [DEMO]: 'receiver',
   [LSTOP]: 'receiver', [LRES]: 'receiver', [APPR]: 'operator', [TSTART]: 'operator',
-  [MISSION]: 'operator', [STEER]: 'operator' };
+  [MISSION]: 'operator', [STEER]: 'operator', [SIGNED_TARGET]: 'operator' };
 const BLU4_PARENTS = { [OBS]: [OBS], [HOLD]: [OBS], [WOULD]: [OBS], [CAP]: [CAP], [ACT]: [HOLD, REC],
   [REC]: [ACT], [ANS]: [HOLD, WOULD], [POLICY]: [POLICY], [PROMO]: [PROMO, DEMO], [DEMO]: [PROMO],
   [LSTOP]: [LSTOP, LRES], [LRES]: [LSTOP] };
@@ -749,6 +753,13 @@ function checkConsoleStatement(s, bad) {
     checkMissionStatement(s, bad);
     return;
   }
+  if (s.schema === SIGNED_TARGET) {
+    const why = signedTargetProblem(s);
+    if (why) refuse('invalid signed study target (' + why + ')');
+    if (!isNonce(s.nonce)) bad('nonce');
+    if (!isTime(s.at_ms)) bad('at_ms');
+    return;
+  }
   if (s.schema === APPR) {
     if (!isConsoleId(s.card_id)) bad('card_id');
     if (!isDigest(s.card_digest)) bad('card_digest');
@@ -814,7 +825,7 @@ function checkApprovalCard(card) {
 function checkConsoleLinks(r, cards, used) {
   const s = r.statement;
   if (used.nonces.has(s.nonce)) refuse('nonce already used in this run (replay)');
-  if (s.schema === MISSION || s.schema === STEER) checkMissionLinks(r, used);
+  if (s.schema === MISSION || s.schema === STEER || s.schema === SIGNED_TARGET) checkMissionLinks(r, used);
   if (s.schema === APPR) {
     if (used.cards.has(s.card_id)) refuse('card already answered in this run');
     const c = cards.get(s.card_id);
@@ -965,6 +976,8 @@ function checkMissionStatement(s, bad) {
   if (typeof s.data_leaves_machine !== 'boolean') bad('data_leaves_machine');
   if (!isDigest(s.scope_receipt_digest)) bad('scope_receipt_digest');
   if (!missionText(s.brief, 2048)) bad('brief');
+  if (Object.hasOwn(s, 'study') && (!sameMembers(s.study, ['target_digest', 'check_digest']) ||
+      !isDigest(s.study.target_digest) || !isDigest(s.study.check_digest) || where.kind !== 'repo')) bad('study');
   if (!isNonce(s.nonce)) bad('nonce');
   if (!isTime(s.at_ms)) bad('at_ms');
   if (s.brief !== missionBrief(s)) refuse('the brief is not the sentence this mission makes');
@@ -1040,10 +1053,20 @@ function checkMissionCoverage(c, missions) {
   return MCOV_STATES.filter(k => counts.has(k)).map(k => counts.get(k) + ' ' + k).join(', ') + note;
 }
 
-// A mission's drivers, and a steer's mission, when they are given earlier in the run.
+// A mission's drivers, and a steer's mission, when they are given earlier in the run. Lane 186b: a study mission is
+// its signed target's mission (repo, commit, paths, goal) when that target is given earlier.
 function checkMissionLinks(r, used) {
   const s = r.statement;
+  if (s.schema === SIGNED_TARGET) {
+    used.targets.set(r.digest, s.target);
+    return;
+  }
   if (s.schema === MISSION) {
+    const t = Object.hasOwn(s, 'study') ? used.targets.get(s.study.target_digest) : undefined;
+    if (t !== undefined && (s.where.repo !== t.repo || s.where.commit !== t.commit ||
+        JSON.stringify(s.where.paths) !== JSON.stringify(t.paths) || s.what.goal !== t.goal)) {
+      refuse("study mission is not its signed target's mission (repo, commit, paths and goal)");
+    }
     const named = [...new Set(Object.values(s.who.roles).flat())].sort();
     for (const d of named) {
       const g = used.drivers.get(d);
@@ -1075,13 +1098,23 @@ function checkMissionLinks(r, used) {
 
 function missionNote(r, used) {
   const s = r.statement;
+  if (s.schema === SIGNED_TARGET) {
+    const t = s.target;
+    const n = s.inputs.length;
+    return ' | study target ' + t.target_id + ' ' + t.repo + '@' + t.commit.slice(0, 12) + ' | ' + n +
+      (n === 1 ? ' input' : ' inputs');
+  }
   if (s.schema === MISSION) {
     const w = s.where;
     const place = w.kind === 'repo' ? w.repo + '@' + w.commit.slice(0, 12) : 'guest ' + w.target;
     const missing = [...new Set(Object.values(s.who.roles).flat())].sort().filter(d => !used.drivers.has(d));
     const hold = s.limits.hold_lapse_seconds;
+    const study = Object.hasOwn(s, 'study')
+      ? ' | study target ' + (used.targets.has(s.study.target_digest) ? 'given' : 'not given') + ', check ' +
+        s.study.check_digest.slice(0, 19)
+      : '';
     return ' | mission ' + s.mission_id + ' ' + place + ' ' + s.what.mode +
-      (hold !== undefined ? ' | holds wait ' + hold + 's' : '') +
+      (hold !== undefined ? ' | holds wait ' + hold + 's' : '') + study +
       (missing.length ? ' | drivers not given: ' + missing.join(', ') : ' | drivers given');
   }
   const lim = s.limits ?? {};
@@ -1092,7 +1125,7 @@ function missionNote(r, used) {
 
 function consoleNote(r, cards, used) {
   const s = r.statement;
-  if (s.schema === MISSION || s.schema === STEER) return missionNote(r, used);
+  if (s.schema === MISSION || s.schema === STEER || s.schema === SIGNED_TARGET) return missionNote(r, used);
   if (s.schema === APPR) return ' | ' + s.answer + ' card ' + s.card_id + (cards.has(s.card_id) ? '' : ' | card not given');
   return ' | start ' + s.chain_id + ' on ' + s.target;
 }
@@ -1279,7 +1312,7 @@ function blu4Run(opts, cwd) {
   const seen = new Map();
   const order = [];
   const cards = new Map();
-  const used = { nonces: new Set(), cards: new Set(), drivers: new Map(), missions: new Map() };
+  const used = { nonces: new Set(), cards: new Set(), drivers: new Map(), missions: new Map(), targets: new Map() };
   for (const name of opts.positional) {
     try {
       let bytes;
@@ -2694,7 +2727,13 @@ function missionChainRecords(names, results, cwd, problems, notes) {
     }
     checked += 1;
     studyRecord(i, results[i].statement, value, results, problems, notes, seen);
-    seen.push([results[i].statement.subject, value, results[i].statement.payload_digest]);
+    // Lane 186b: a signed study target also carries the digest of the target inside it, which its check names.
+    let inner = null;
+    if (typeof results[i].statement.subject === 'string' && results[i].statement.subject.startsWith('study-target/') &&
+        isPlainObject(value) && isPlainObject(value.statement) && isPlainObject(value.statement.target)) {
+      inner = 'sha256:' + sha256hex(Buffer.from(canonicalJson(value.statement.target), 'utf8'));
+    }
+    seen.push([results[i].statement.subject, value, results[i].statement.payload_digest, inner]);
   });
   return checked;
 }
@@ -2867,9 +2906,154 @@ function repairProblem(st, v, results, seen) {
   return null;
 }
 
+// Lane 186b (docs/research/r4d-signed-target-v1.md): a study mission's chain carries its signed target as link 1
+// and the check it was admitted on as link 2, both named by digest in the mission record (link 0), and its run-start
+// registered check (link 3) agrees with that check. The signed target's signature is checked by the blu4 command
+// under the trust record; here, its shape, and that it is the one the mission names.
+const STUDY_CHECK = 'predator.study-check/v1';
+const STUDY_CHECK_FIELDS = ['at_ms', 'commit', 'repo', 'result', 'schema', 'signed_target_digest', 'target_digest',
+  'target_id', 'tree'].sort();
+const SIGNED_TARGET_FIELDS = ['at_ms', 'inputs', 'nonce', 'schema', 'signer', 'signer_key_fingerprint', 'target'].sort();
+const SIGNED_TARGET_TARGET = ['check', 'commit', 'goal', 'paths', 'repo', 'schema', 'target_id'].sort();
+const SIGNED_TARGET_FILE = /^[A-Za-z0-9][A-Za-z0-9_-]*(\.[A-Za-z0-9_-]+)*$/;
+
+function signedTargetProblem(s) {
+  if (!isPlainObject(s) || s.schema !== SIGNED_TARGET || !sameKeys(s, SIGNED_TARGET_FIELDS)) {
+    return 'not a ' + SIGNED_TARGET + ' with ' + SIGNED_TARGET_FIELDS.join(', ');
+  }
+  const t = s.target;
+  if (!isPlainObject(t) || JSON.stringify(Object.keys(t).filter(k => k !== 'suite').sort()) !== JSON.stringify(SIGNED_TARGET_TARGET) ||
+      t.schema !== 'predator.study-target/v1') return 'target is a predator.study-target/v1';
+  if (typeof t.target_id !== 'string' || !STUDY_ID.test(t.target_id) || typeof t.repo !== 'string' ||
+      !STUDY_REPO.test(t.repo) || typeof t.commit !== 'string' || !STUDY_SHA.test(t.commit)) {
+    return 'target names its target_id, its repo and the full commit it is pinned at';
+  }
+  const paths = t.paths;
+  if (!Array.isArray(paths) || !paths.length || paths.length > 64 ||
+      !paths.every((x, i) => typeof x === 'string' && STUDY_PATH.test(x) && !x.split('/').includes('..') &&
+        (i === 0 || paths[i - 1] < x))) return 'target paths is a sorted list of distinct relative paths';
+  if (!missionText(t.goal, 200)) return 'target goal is one line of text';
+  const c = t.check;
+  if (!isPlainObject(c) || typeof c.source !== 'string' || !studyDigest(c.source_digest)) {
+    return 'target check names its source and source_digest';
+  }
+  const ins = s.inputs;
+  if (!Array.isArray(ins) || ins.length < 1 || ins.length > 16 ||
+      !ins.every((x, i) => sameKeys(x, ['digest', 'name']) && typeof x.name === 'string' && x.name.length <= 64 &&
+        SIGNED_TARGET_FILE.test(x.name) && x.name !== 'target.json' && x.name !== 'target.signed.json' &&
+        studyDigest(x.digest) && (i === 0 || ins[i - 1].name < x.name))) {
+    return 'inputs is a list of 1 to 16 {name, digest}, sorted by name';
+  }
+  const source = ins.find(x => x.name === c.source);
+  if (source === undefined || source.digest !== c.source_digest) {
+    return 'inputs names the check source with the digest the target gives it';
+  }
+  return null;
+}
+
+function missionStudy(seen) {
+  if (!seen.length || seen[0][0] !== 'mission' || !isPlainObject(seen[0][1])) return null;
+  const st = seen[0][1].statement;
+  const study = isPlainObject(st) ? st.study : undefined;
+  return isPlainObject(study) ? study : null;
+}
+
+function studyTargetProblem(i, st, value, seen) {
+  const study = missionStudy(seen);
+  if (study === null) return 'a study target in the chain of a mission that names none';
+  if (i !== 1) return "a study mission's signed target is link 1";
+  if (!sameKeys(value, ['signatures', 'statement']) || !isPlainObject(value.statement)) return 'not a signed envelope';
+  const why = signedTargetProblem(value.statement);
+  if (why) return why;
+  if (value.statement.target.target_id !== st.subject.slice('study-target/'.length)) {
+    return "target_id differs from its link's subject";
+  }
+  if (st.payload_digest !== study.target_digest) return "is not the signed target link 0's mission names";
+  return null;
+}
+
+function studyCheckProblem(i, st, value, seen) {
+  const study = missionStudy(seen);
+  if (study === null) return 'a study check in the chain of a mission that names none';
+  if (i !== 2 || seen.length < 2 || typeof seen[1][0] !== 'string' || !seen[1][0].startsWith('study-target/')) {
+    return "a study mission's check record is link 2, after its signed target";
+  }
+  if (!isPlainObject(value) || value.schema !== STUDY_CHECK || !sameKeys(value, STUDY_CHECK_FIELDS)) {
+    return 'not a ' + STUDY_CHECK + ' with ' + STUDY_CHECK_FIELDS.join(', ');
+  }
+  if (value.target_id !== st.subject.slice('study-check/'.length) || !STUDY_ID.test(String(value.target_id))) {
+    return "target_id differs from its link's subject";
+  }
+  if (!studyDigest(value.target_digest) || !studyDigest(value.signed_target_digest)) {
+    return 'target_digest and signed_target_digest are digests';
+  }
+  if (typeof value.repo !== 'string' || !STUDY_REPO.test(value.repo) || typeof value.commit !== 'string' ||
+      !STUDY_SHA.test(value.commit) || typeof value.tree !== 'string' || !STUDY_SHA.test(value.tree)) {
+    return "names the repo, the full commit and that commit's tree";
+  }
+  if (!studyInt(value.at_ms, 2 ** 53 - 1)) return 'at_ms is a whole number';
+  const why = checkResultProblem(value.result);
+  if (why) return why;
+  const target = seen[1][1].statement.target;
+  if (value.signed_target_digest !== seen[1][2] || value.target_digest !== seen[1][3] ||
+      value.target_id !== target.target_id || value.repo !== target.repo || value.commit !== target.commit) {
+    return "is not a check of link 1's target at its pinned commit";
+  }
+  if (st.payload_digest !== study.check_digest) return "is not the check record link 0's mission names";
+  return null;
+}
+
+const STUDY_AGREE = [['target_digest', 'target'], ['repo', 'repo'], ['commit', 'commit'], ['tree', 'tree'],
+  ['source_digest', "copy's files"], ['build_digest', 'build'], ['verdict', 'verdict']];
+
+function studyDisagreement(k, r) {
+  for (const [key, what] of STUDY_AGREE) {
+    const inResult = ['source_digest', 'build_digest', 'verdict'].includes(key);
+    if ((inResult ? k.result[key] : k[key]) !== (inResult ? r.result[key] : r[key])) return 'the ' + what + ' differs';
+  }
+  return null;
+}
+
 function studyRecord(i, st, value, results, problems, notes, seen) {
   const subject = st.subject;
   if (typeof subject !== 'string') return;
+  const study = missionStudy(seen);
+  if (study !== null && (i === 1 || i === 2) && !subject.startsWith(['study-target/', 'study-check/'][i - 1])) {
+    problems.push('link ' + i + ": a study mission's chain carries its " + ['signed target', 'check record'][i - 1] +
+      ' as link ' + i);
+    return;
+  }
+  if (subject.startsWith('study-target/')) {
+    const why = studyTargetProblem(i, st, value, seen);
+    if (why) {
+      problems.push('link ' + i + ': study target breaks its format (' + why + ')');
+      return;
+    }
+    const t = value.statement.target;
+    const n = value.statement.inputs.length;
+    notes.push('Study target PASS | ' + quote(t.target_id) + ' | ' + t.repo + ' at ' + t.commit.slice(0, 12) +
+      ' | signed by ' + value.statement.signer + ' | ' + n + (n === 1 ? ' input' : ' inputs') +
+      " | the one link 0's mission names");
+    return;
+  }
+  if (isPlainObject(value) && isPlainObject(value.statement) && value.statement.schema === SIGNED_TARGET) {
+    problems.push('link ' + i + ': a signed study target is linked as study-target/<target_id>');
+    return;
+  }
+  if (subject.startsWith('study-check/')) {
+    const why = studyCheckProblem(i, st, value, seen);
+    if (why) {
+      problems.push('link ' + i + ': study check breaks its format (' + why + ')');
+      return;
+    }
+    notes.push('Study check PASS | ' + quote(value.target_id) + ' | ' + value.result.verdict + ' at ' +
+      value.commit.slice(0, 12) + " | the check link 0's mission was admitted on");
+    return;
+  }
+  if (isPlainObject(value) && value.schema === STUDY_CHECK) {
+    problems.push('link ' + i + ': a study check is linked as study-check/<target_id>');
+    return;
+  }
   if (subject.startsWith('repair/')) {
     const why = repairProblem(st, value, results, seen);
     if (why) {
@@ -2894,6 +3078,19 @@ function studyRecord(i, st, value, results, problems, notes, seen) {
     const n = value.result.runs.length;
     notes.push('Registered check PASS | ' + quote(value.target_id) + ' | ' + value.result.verdict + ' at ' +
       value.commit.slice(0, 12) + ' | ' + n + (n === 1 ? ' run' : ' runs'));
+    if (study !== null) {
+      if (i !== 3 || seen.length < 3 || seen[2][0] !== 'study-check/' + value.target_id) {
+        problems.push('link ' + i + ": a study mission's registered check is link 3, after its check record");
+        return;
+      }
+      const why = studyDisagreement(seen[2][1], value);
+      if (why) {
+        problems.push('link ' + i + ': the run-start check does not agree with the study check (' + why + ')');
+        return;
+      }
+      notes.push('Study agreement PASS | ' + quote(value.target_id) +
+        ' | the run-start check agrees with the check the mission was admitted on');
+    }
   } else if (isPlainObject(value) && value.schema === REGISTERED_CHECK) {
     problems.push('link ' + i + ': a registered check is linked as registered-check/<target_id>');
   }

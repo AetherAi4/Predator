@@ -1,0 +1,1 @@
+{"alg":"ed25519","signature":"9e60642d1f85a2c1ffe369815a4a6ac4606cfeab1ffaa32ce54e1981933d9c325f39a995df3d3e1c467ca0cd5fbcfe0577b066d6ceddc9b1c21fcf236d5d540a","statement":{"chain_id":"predator-mission/m-study-1","payload_digest":"sha256:cfd254c7be87944a5cc3beb6a37369190817eba9cc6867b63e5a29793c4eaa9b","prev":null,"schema":"predator.chain-link/v1","seq":0,"subject":"mission"}}
