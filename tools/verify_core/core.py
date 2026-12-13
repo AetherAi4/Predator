@@ -46,7 +46,7 @@ USAGE = [
     "  predator-verify catalog <file> --trust JSON [--at MS] [--min-generation N]   (ATL4S catalog v1)",
     "  predator-verify delivery <package> [arrival] [retest] --trust POLICY --trusted-key PEM [--at MS]   (ATL4S field check)",
     "  predator-verify mission-pack <folder> [--trust JSON]   (one R4D mission report pack)",
-    "  predator-verify repair <package> --trust JSON [--at MS]   (ATL4S software-patch repair package, v1 or v2)",
+    "  predator-verify repair <package> --trust JSON [--at MS]   (ATL4S software-patch repair package)",
     "Every command also accepts --offline, which asserts what is always true: no network access.",
     "Exit 0 only when every check passes. 1 means a check failed. 2 means the command was malformed.",
     "PASS means signature and chain integrity under the keys you trust.",
