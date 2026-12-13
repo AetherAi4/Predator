@@ -1,5 +1,9 @@
 # README visual sources
 
+## P-BOX, Nano × R4D and ATL4S
+
+Aether AI LLC supplied the [Predator P-BOX](predator-pbox-logo.jpg), [Nano × R4D](nano-x-r4d.png) and [ATL4S](atl4s-logo.jpg) artwork. The README sets the display widths and preserves the original files, including the Nano logo’s transparency.
+
 ## Model 1, Scrambler, and Quantum Oracle artwork
 
 Aether AI LLC supplied the [Predator Model 1](predator-model-1-logo.jpg), [Scrambler](scrambler-logo.jpg), and [Quantum Oracle](quantum-oracle-logo.jpg) JPEGs for their respective system sections.
