@@ -2560,10 +2560,13 @@ def cmd_catalog(opts, cwd, now_ms):
     return 0, out
 
 
-# ---------- ATL4S software-patch repair v1 ----------
-# docs/research/atl4s-software-patch-v1.md. Same byte rules as the catalog, under this schema's own
-# message domain and ML-DSA-65 context. Checks the signed package only: the receiving operator's
-# check, the clone and the apply are the receiver's, and the outcome is a client receipt v2.
+# ---------- ATL4S software-patch repair v1 and v2 ----------
+# docs/research/atl4s-software-patch-v1.md, and atl4s-software-patch-v2.md for what v2 changes.
+# Same byte rules as the catalog, under the package schema's own message domain, ML-DSA context and
+# key-pair domain: v1 signs with Ed25519 + ML-DSA-65, v2 with Ed25519 + ML-DSA-87. A trust v1 record
+# checks v1 packages exactly as before; a trust v2 record checks v2, and v1 only when its accept_v1
+# names the v1 pair. Checks the signed package only: the receiving operator's check, the clone and
+# the apply are the receiver's, and the outcome is a client receipt v2.
 
 # Named apart from Lane 187's REPAIR ("predator.repair/v1", a mission chain record) further down this module.
 ATL4S_REPAIR = "atlas.repair-package/v1"
@@ -2577,6 +2580,14 @@ ATL4S_REPAIR_LIMIT = 2 * ATL4S_REPAIR_MAX_PATCH
 ATL4S_REPAIR_MAX_LIFETIME_MS = 30 * 86400000
 ATL4S_REPAIR_COMMIT = re.compile(r"[0-9a-f]{40}|[0-9a-f]{64}")
 ATL4S_REPAIR_SEGMENT = re.compile(r"[A-Za-z0-9._+@=,~-]{1,128}")
+ATL4S_REPAIR_V2 = "atlas.repair-package/v2"
+ATL4S_REPAIR_TRUST_V2 = "atlas.repair-package-trust/v2"
+ATL4S_REPAIR_ML87 = "ML-DSA-87"
+ATL4S_REPAIR_ML87_ALG = {"der": 2614, "sig": 4627, "prefix": bytes.fromhex("30820a32300b060960864801650304031303820a2100")}
+ATL4S_REPAIR_VERSIONS = {
+    ATL4S_REPAIR: {"ml": ML, "alg": BLU4_ALG[ML], "label": "ed25519+ml-dsa-65"},
+    ATL4S_REPAIR_V2: {"ml": ATL4S_REPAIR_ML87, "alg": ATL4S_REPAIR_ML87_ALG, "label": "ed25519+ml-dsa-87"},
+}
 
 
 def _repair_path(v):
@@ -2587,36 +2598,82 @@ def _repair_path(v):
             and parts[0].lower() != ".git" and parts[0] != ".atlas-check")
 
 
-def repair_pair_fingerprint(ders):
-    h = hashlib.sha256(ATL4S_REPAIR_PAIR_DOMAIN)
+def repair_pair_fingerprint(ders, schema=ATL4S_REPAIR):
+    h = hashlib.sha256((schema + "/key-pair\x00").encode("ascii"))
     for der in ders:
         h.update(len(der).to_bytes(4, "big"))
         h.update(der)
     return "sha256:" + h.hexdigest()
 
 
+def _verify_ml_dsa_87(der, message, context, signature):
+    try:
+        from cryptography.exceptions import InvalidSignature
+        from cryptography.hazmat.primitives.asymmetric.mldsa import MLDSA87PublicKey
+        from cryptography.hazmat.primitives.serialization import load_der_public_key
+    except ImportError:
+        MLDSA87PublicKey = None
+    if MLDSA87PublicKey is not None:
+        key = load_der_public_key(der)
+        if not isinstance(key, MLDSA87PublicKey):
+            refuse("ML-DSA-87 verification is not available in this runtime")
+        try:
+            key.verify(signature, message, context)
+            return True
+        except InvalidSignature:
+            return False
+    try:
+        from dilithium_py.ml_dsa import ML_DSA_87
+    except ImportError:
+        refuse("ML-DSA-87 verification is not available in this runtime")
+    return bool(ML_DSA_87.verify(der[len(ATL4S_REPAIR_ML87_ALG["prefix"]):], message, signature, ctx=context))
+
+
+def _repair_pin(public_keys, claimed, schema, what):
+    """One pinned pair: exactly Ed25519 and the version's ML-DSA key, and the fingerprint they give."""
+    version = ATL4S_REPAIR_VERSIONS[schema]
+    ders = []
+    for alg, spec in ((ED, BLU4_ALG[ED]), (version["ml"], version["alg"])):
+        der = _decode_b64url(public_keys[alg], spec["der"], alg + " public key")
+        if der[:len(spec["prefix"])] != spec["prefix"]:
+            refuse("invalid " + alg + " public key")
+        ders.append(der)
+    if not ed25519.is_canonical_point(ders[0][12:]) or ed25519.is_small_order(ders[0][12:]):
+        refuse("invalid Ed25519 public key")
+    fingerprint = repair_pair_fingerprint(ders, schema)
+    if claimed != fingerprint:
+        refuse(what + " key-pair fingerprint mismatch")
+    return {"ders": ders, "fingerprint": fingerprint}
+
+
 def load_repair_trust(path, cwd):
     data = read_bytes(os.path.join(cwd, path), "trust file")
     doc = parse_strict(decode_utf8(data))
-    if (not _same_members(doc, ["schema", "issuer", "audience", "sequence", "public_keys", "key_pair_fingerprint"])
+    common = ["schema", "issuer", "audience", "sequence", "public_keys", "key_pair_fingerprint"]
+    if is_object(doc) and doc.get("schema") == ATL4S_REPAIR_TRUST_V2:
+        if (not _same_members(doc, common + ["accept_v1"]) or not _is_id(doc["issuer"]) or not _is_id(doc["audience"])
+                or type(doc["sequence"]) is not int or not 0 <= doc["sequence"] <= MAX_SAFE
+                or not _same_members(doc["public_keys"], [ED, ATL4S_REPAIR_ML87])
+                or not (doc["accept_v1"] is None or (_same_members(doc["accept_v1"], ["public_keys", "key_pair_fingerprint"])
+                                                     and _same_members(doc["accept_v1"]["public_keys"], [ED, ML])))):
+            refuse("trust file must be exactly an " + ATL4S_REPAIR_TRUST_V2 + " record")
+        if data != canonical_json(doc).encode("ascii"):
+            refuse("trust file is not canonical JSON")
+        pins = {ATL4S_REPAIR_V2: _repair_pin(doc["public_keys"], doc["key_pair_fingerprint"], ATL4S_REPAIR_V2, "trust")}
+        if doc["accept_v1"] is not None:
+            v1 = doc["accept_v1"]
+            pins[ATL4S_REPAIR] = _repair_pin(v1["public_keys"], v1["key_pair_fingerprint"], ATL4S_REPAIR,
+                                             "trust accept_v1")
+        return {"schema": ATL4S_REPAIR_TRUST_V2, "issuer": doc["issuer"], "audience": doc["audience"], "pins": pins}
+    if (not _same_members(doc, common)
             or doc["schema"] != ATL4S_REPAIR_TRUST or not _is_id(doc["issuer"]) or not _is_id(doc["audience"])
             or type(doc["sequence"]) is not int or not 0 <= doc["sequence"] <= MAX_SAFE
             or not _same_members(doc["public_keys"], [ED, ML])):
         refuse("trust file must be exactly an " + ATL4S_REPAIR_TRUST + " record")
     if data != canonical_json(doc).encode("ascii"):
         refuse("trust file is not canonical JSON")
-    ders = []
-    for alg in (ED, ML):
-        der = _decode_b64url(doc["public_keys"][alg], BLU4_ALG[alg]["der"], alg + " public key")
-        if der[:len(BLU4_ALG[alg]["prefix"])] != BLU4_ALG[alg]["prefix"]:
-            refuse("invalid " + alg + " public key")
-        ders.append(der)
-    if not ed25519.is_canonical_point(ders[0][12:]) or ed25519.is_small_order(ders[0][12:]):
-        refuse("invalid Ed25519 public key")
-    fingerprint = repair_pair_fingerprint(ders)
-    if doc["key_pair_fingerprint"] != fingerprint:
-        refuse("trust key-pair fingerprint mismatch")
-    return {"issuer": doc["issuer"], "audience": doc["audience"], "ders": ders, "fingerprint": fingerprint}
+    pins = {ATL4S_REPAIR: _repair_pin(doc["public_keys"], doc["key_pair_fingerprint"], ATL4S_REPAIR, "trust")}
+    return {"schema": ATL4S_REPAIR_TRUST, "issuer": doc["issuer"], "audience": doc["audience"], "pins": pins}
 
 
 def _check_repair_statement(s):
@@ -2657,26 +2714,32 @@ def verify_repair_bytes(data, trust, at):
             or not is_object(envelope["statement"]) or not isinstance(envelope["patch"], str)):
         refuse("not a repair package (expected exactly patch, signatures and statement)")
     s = envelope["statement"]
-    if s.get("schema") != ATL4S_REPAIR:
+    schema = s.get("schema")
+    if schema not in ATL4S_REPAIR_VERSIONS:
         refuse("unsupported repair package schema")
+    version = ATL4S_REPAIR_VERSIONS[schema]
     if not _same_members(s, ATL4S_REPAIR_FIELDS):
         refuse("unexpected or missing statement members")
     _check_repair_statement(s)
     if data != canonical_json(envelope).encode("ascii"):
         refuse("noncanonical JSON")
-    if not _same_members(envelope["signatures"], [ED, ML]):
-        refuse("signatures must be exactly Ed25519 and ML-DSA-65")
+    if not _same_members(envelope["signatures"], [ED, version["ml"]]):
+        refuse("signatures must be exactly Ed25519 and " + version["ml"])
+    pin = trust["pins"].get(schema)
+    if pin is None:
+        refuse("trust file does not accept " + schema)
     if s["issuer"] != trust["issuer"]:
         refuse("repair issuer does not match the trust record")
-    if s["issuer_key_fingerprint"] != trust["fingerprint"]:
+    if s["issuer_key_fingerprint"] != pin["fingerprint"]:
         refuse("issuer key fingerprint does not match the trusted pair")
-    message = (ATL4S_REPAIR + "\x00").encode("ascii") + canonical_json(s).encode("ascii")
+    message = (schema + "\x00").encode("ascii") + canonical_json(s).encode("ascii")
     ed_sig = _decode_b64url(envelope["signatures"][ED], 64, "Ed25519 signature")
-    if not ed25519.verify(trust["ders"][0][12:], message, ed_sig):
+    if not ed25519.verify(pin["ders"][0][12:], message, ed_sig):
         refuse("Ed25519 signature does not verify")
-    ml_sig = _decode_b64url(envelope["signatures"][ML], 3309, "ML-DSA-65 signature")
-    if not _verify_ml_dsa(trust["ders"][1], message, ATL4S_REPAIR.encode("ascii"), ml_sig):
-        refuse("ML-DSA-65 signature does not verify")
+    ml_sig = _decode_b64url(envelope["signatures"][version["ml"]], version["alg"]["sig"], version["ml"] + " signature")
+    verify_ml = _verify_ml_dsa_87 if schema == ATL4S_REPAIR_V2 else _verify_ml_dsa
+    if not verify_ml(pin["ders"][1], message, schema.encode("ascii"), ml_sig):
+        refuse(version["ml"] + " signature does not verify")
     try:
         patch = _decode_b64url(envelope["patch"], s["patch"]["size"], "patch")
     except Refusal:
@@ -2694,7 +2757,16 @@ def verify_repair_bytes(data, trust, at):
 
 def cmd_repair(opts, cwd, now_ms):
     trust = load_repair_trust(opts["trust"], cwd)
-    out = ["Trusted repair publisher " + trust["issuer"] + " " + trust["fingerprint"] + " from " + opts["trust"]]
+    if trust["schema"] == ATL4S_REPAIR_TRUST:
+        out = ["Trusted repair publisher " + trust["issuer"] + " " + trust["pins"][ATL4S_REPAIR]["fingerprint"]
+               + " from " + opts["trust"]]
+    else:
+        if ATL4S_REPAIR in trust["pins"]:
+            accepted = " and " + ATL4S_REPAIR + " " + trust["pins"][ATL4S_REPAIR]["fingerprint"]
+        else:
+            accepted = " only"
+        out = ["Trusted repair publisher " + trust["issuer"] + " " + trust["pins"][ATL4S_REPAIR_V2]["fingerprint"]
+               + " from " + opts["trust"] + " | accepts " + ATL4S_REPAIR_V2 + accepted]
     name = opts["positional"][0]
     at = opts["at"] if opts["at"] is not None else now_ms
     try:
@@ -2706,7 +2778,8 @@ def cmd_repair(opts, cwd, now_ms):
         s, digest = verify_repair_bytes(data, trust, at)
     except Refusal as error:
         return 1, out + [name + " FAIL | " + str(error), "Verdict FAIL"]
-    out.append(name + " PASS | " + ATL4S_REPAIR + " | " + s["kind"] + " | ed25519+ml-dsa-65 | issuer " + s["issuer"]
+    out.append(name + " PASS | " + s["schema"] + " | " + s["kind"] + " | " + ATL4S_REPAIR_VERSIONS[s["schema"]]["label"]
+               + " | issuer " + s["issuer"]
                + " | generation " + str(s["generation"]) + " | " + digest)
     out.append("Target " + s["target"]["repository"] + " @ " + s["target"]["commit"] + " | patch "
                + str(s["patch"]["size"]) + " bytes " + s["patch"]["digest"] + " | files " + ", ".join(s["patch"]["files"]))
