@@ -196,8 +196,8 @@ Configure a private server or virtual private server (VPS) for the engagement. A
 On a configured Linux/KVM workstation, choose **Systems → Launch P-BOX**. A separate desktop opens. Try an application change, compare behavior or rehearse a repair in a fresh guest.
 
 <p align="center">
-  <a href="docs/media/pbox-systems.png"><img src="docs/media/pbox-systems.png" width="960" alt="Local P-BOX in Systems showing the running workspace, time remaining, resource use and desktop controls."></a><br>
-  <sub>Local P-BOX · Systems preview with simulated data · <a href="docs/media/pbox-local.png">View the desktop and evidence panel</a></sub>
+  <a href="docs/media/pbox-local-demo.gif"><img src="docs/media/pbox-local-demo.gif" width="900" alt="Launch Local P-BOX from Systems, open Shell, list the files, read a sample briefing, then close the viewer and return to the running VM."></a><br>
+  <sub>Local P-BOX · Recorded Console and viewer with a simulated guest · 13 seconds · <a href="docs/media/pbox-systems.png">Systems screenshot</a> · <a href="docs/media/pbox-local.png">Desktop and evidence panel</a></sub>
 </p>
 
 - **Resume your work.** Close the window to disconnect. Choose **Open desktop** to return to the same running VM.
