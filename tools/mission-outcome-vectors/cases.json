@@ -1,0 +1,134 @@
+{
+ "cases": [
+  {
+   "argv": [
+    "outcome",
+    "hit-repair/outcome.json",
+    "hit-repair/0000.link.json",
+    "hit-repair/0001.link.json",
+    "hit-repair/0002.link.json",
+    "hit-repair/0003.link.json",
+    "hit-repair/0004.link.json",
+    "hit-repair/0005.link.json",
+    "--trusted",
+    "runner-keys.json"
+   ],
+   "exit": 0,
+   "last": "Verdict PASS (mission outcome: signed by a trusted runner key; every figure taken from the chain matches its records; journal, driver-step and inbox figures are bound by digest only)",
+   "line": "Agrees PASS | 3 chain rows, 1 native checks, 1 repairs and how it ended match the chain's records",
+   "name": "hit-repair"
+  },
+  {
+   "argv": [
+    "outcome",
+    "all-negative/outcome.json",
+    "all-negative/0000.link.json",
+    "all-negative/0001.link.json",
+    "all-negative/0002.link.json",
+    "all-negative/0003.link.json",
+    "all-negative/0004.link.json",
+    "--trusted",
+    "runner-keys.json"
+   ],
+   "exit": 0,
+   "last": "Verdict PASS (mission outcome: signed by a trusted runner key; every figure taken from the chain matches its records; journal, driver-step and inbox figures are bound by digest only)",
+   "line": "Agrees PASS | 3 chain rows, 0 native checks, 0 repairs and how it ended match the chain's records",
+   "name": "all-negative"
+  },
+  {
+   "argv": [
+    "outcome",
+    "cut-short/outcome.json",
+    "cut-short/0000.link.json",
+    "cut-short/0001.link.json",
+    "--trusted",
+    "runner-keys.json"
+   ],
+   "exit": 0,
+   "last": "Verdict PASS (mission outcome: signed by a trusted runner key; every figure taken from the chain matches its records; journal, driver-step and inbox figures are bound by digest only)",
+   "line": "Agrees PASS | 3 chain rows, 1 native checks, 0 repairs and how it ended match the chain's records",
+   "name": "cut-short"
+  },
+  {
+   "argv": [
+    "outcome",
+    "two-drivers/outcome.json",
+    "two-drivers/0000.link.json",
+    "two-drivers/0001.link.json",
+    "two-drivers/0002.link.json",
+    "two-drivers/0003.link.json",
+    "--trusted",
+    "runner-keys.json"
+   ],
+   "exit": 0,
+   "last": "Verdict PASS (mission outcome: signed by a trusted runner key; every figure taken from the chain matches its records; journal, driver-step and inbox figures are bound by digest only)",
+   "line": "Agrees PASS | 3 chain rows, 0 native checks, 0 repairs and how it ended match the chain's records",
+   "name": "two-drivers"
+  },
+  {
+   "argv": [
+    "outcome",
+    "tampered/outcome.json",
+    "tampered/0000.link.json",
+    "tampered/0001.link.json",
+    "tampered/0002.link.json",
+    "tampered/0003.link.json",
+    "tampered/0004.link.json",
+    "--trusted",
+    "runner-keys.json"
+   ],
+   "exit": 1,
+   "last": "Verdict FAIL",
+   "line": "Chain FAIL | link 2: record tampered/0002.json does not match the digest its link signed (changed after signing)",
+   "name": "tampered"
+  },
+  {
+   "argv": [
+    "outcome",
+    "edited-after-signing/outcome.json",
+    "edited-after-signing/0000.link.json",
+    "edited-after-signing/0001.link.json",
+    "edited-after-signing/0002.link.json",
+    "edited-after-signing/0003.link.json",
+    "edited-after-signing/0004.link.json",
+    "edited-after-signing/0005.link.json",
+    "--trusted",
+    "runner-keys.json"
+   ],
+   "exit": 1,
+   "last": "Verdict FAIL",
+   "line": "edited-after-signing/outcome.json FAIL | signature does not verify under any trusted key",
+   "name": "edited-after-signing"
+  },
+  {
+   "argv": [
+    "outcome",
+    "resigned-claims-hit/outcome.json",
+    "resigned-claims-hit/0000.link.json",
+    "resigned-claims-hit/0001.link.json",
+    "resigned-claims-hit/0002.link.json",
+    "resigned-claims-hit/0003.link.json",
+    "resigned-claims-hit/0004.link.json",
+    "resigned-claims-hit/0005.link.json",
+    "--trusted",
+    "runner-keys.json"
+   ],
+   "exit": 1,
+   "last": "Verdict FAIL",
+   "line": "Agrees FAIL | chain \"E05\" says verified; the chain's records give not_tried",
+   "name": "resigned-claims-hit"
+  },
+  {
+   "argv": [
+    "outcome",
+    "hit-repair/outcome.json",
+    "--trusted",
+    "runner-keys.json"
+   ],
+   "exit": 0,
+   "last": "Verdict PASS (mission outcome: signed by a trusted runner key, and its figures add up)",
+   "line": "Outcome PASS | \"m-study-1\" | finished, operator_stop | 1 hit, 0 open, 0 closed negative of 3 offered | 1 of 1 native checks passed | 1 of 1 repairs repaired | holds 3 | spent $0.10",
+   "name": "hit-repair-alone"
+  }
+ ]
+}

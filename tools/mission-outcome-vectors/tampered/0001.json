@@ -1,0 +1,1 @@
+{"at_ms":1765480017000,"chain_id":"A04","drivers":["scripted-1"],"mission_digest":"sha256:8e16e23806879ef728cc3b4722fe3c5d37c2c19da2bd65ed73914c9ec6a2c437","mission_id":"m-fixture-1","native_checks":[],"outcome":"tried_nothing","reason":null,"schema":"predator.chain-result/v1","steps":["sha256:1aeb1617c250b00e3d0cc98ec711903b02f0ac4621c09ccf4d7e6bfeda0ac68d"]}
