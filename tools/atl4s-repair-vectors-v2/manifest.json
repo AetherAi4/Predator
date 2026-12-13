@@ -35,7 +35,13 @@
     "v1/package.json": "sha256:cc6a06bc971740749e518317cf3282b9c7f2cadb17efe97d6997955ca815fc66",
     "v1/trust.json": "sha256:ec415e165f679e71afa42a8bc52aa9f9a6669b64d4a08f1eefb758ca40057e7f",
     "valid/package.json": "sha256:52394ca6fb4c0a1665832b0ad93d4c2e155f6c051b56df2c27d9f000153a8162",
-    "zlib-1303-fix.patch": "sha256:f8f1baa506e2027be24af3c4b83ad3e77ebf30559e04eae414f3ab538084a623"
+    "zlib-1303-fix.patch": "sha256:f8f1baa506e2027be24af3c4b83ad3e77ebf30559e04eae414f3ab538084a623",
+    "zlib-run/zlib-applied.receipt.json": "sha256:e5a7ce2cb7378f9ae7cca178629704a29a2716b6939b16460c699e02b4c7771b",
+    "zlib-run/zlib-applied.result.json": "sha256:811ecac0f335e3e0a3d99df2757cec14c9c44a74c76711e5c2f510744231ae92",
+    "zlib-run/zlib-applied.review.json": "sha256:468f5cbee0f08a5877e5c2e302476e68c1b40f1d023842e210e96301f6e4c40b",
+    "zlib-run/zlib-rolled-back.receipt.json": "sha256:c3166eb64d27b3f9775f4a104ece132ceb13a8ced6b69c1c59f1f353fdca1c9f",
+    "zlib-run/zlib-rolled-back.result.json": "sha256:effcdd656c4fd5985c6dbd4acf75537350140d04959e6fb09bc3968fee350233",
+    "zlib-run/zlib-rolled-back.review.json": "sha256:7be30e09daa2feca9804f0eb0caffd71ad85179b4a59cd8af490c728592a789e"
   },
   "schema": "atlas.repair-package-vectors-manifest/v2"
 }
