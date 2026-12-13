@@ -47,6 +47,7 @@ USAGE = [
     "  predator-verify delivery <package> [arrival] [retest] --trust POLICY --trusted-key PEM [--at MS]   (ATL4S field check)",
     "  predator-verify mission-pack <folder> [--trust JSON]   (one R4D mission report pack)",
     "  predator-verify repair <package> --trust JSON [--at MS]   (ATL4S software-patch repair package)",
+    "  predator-verify outcome <outcome.json> [links...] (--trusted-key PEM | --trusted JSON)   (R4D mission outcome)",
     "Every command also accepts --offline, which asserts what is always true: no network access.",
     "Exit 0 only when every check passes. 1 means a check failed. 2 means the command was malformed.",
     "PASS means signature and chain integrity under the keys you trust.",
@@ -3329,6 +3330,349 @@ def cmd_chain(opts, cwd):
     return 0, out
 
 
+# ---------- R4D mission outcome v1 ----------
+# docs/research/r4d-mission-outcome-v1.md (Lane 200). What one mission produced and what it cost, signed by the
+# mission-runner key that signs its chain. Named apart from REPAIR ("predator.repair/v1") and ATL4S_REPAIR
+# ("atlas.repair-package/v1") above: none of the three reads another's records.
+MISSION_OUTCOME = "predator.mission-outcome/v1"
+MISSION_OUTCOME_FIELDS = sorted(["cost", "chains", "ended", "holds", "mission_digest", "mission_id", "native_checks",
+                                 "registered", "repairs", "schema", "sources", "wall"])
+MISSION_OUTCOME_STATES = ["finished", "wrapped_up", "cut_short"]
+MISSION_OUTCOME_END_REASONS = ["operator_stop", "over_budget", "wrap_up_reserve"]
+MISSION_OUTCOME_CHAIN_STATES = ["not_tried", "tried_nothing", "not_applicable", "hypothesis", "verified"]
+MISSION_OUTCOME_RANK = {"not_tried": 0, "tried_nothing": 1, "not_applicable": 2, "hypothesis": 3, "verified": 4}
+MISSION_OUTCOME_DECIDERS = ["operator", "standing rule", "lapse", "undecided"]
+MISSION_OUTCOME_REPAIR_OUTCOMES = ["repaired", "failed"]
+MISSION_OUTCOME_REPAIR_REASONS = ["not_red_before", "not_applied", "unbuilt_after", "still_red", "broken_after",
+                                  "no_suite", "suite_changed"]
+MISSION_OUTCOME_NOT_BOUND = "journal not bound by a signed mission end"
+MISSION_OUTCOME_NO_INBOX = "no approvals inbox in the mission folder"
+MISSION_OUTCOME_MAX = 256 * 1024
+MISSION_OUTCOME_CHAIN_ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9._:/@-]{0,127}\Z")
+MISSION_OUTCOME_USD = re.compile(r"(0|[1-9][0-9]{0,8})\.[0-9]{2,6}\Z")
+MISSION_OUTCOME_RUN = re.compile(r"[0-9]{3,6}\Z")
+MISSION_OUTCOME_PASS = "Verdict PASS (mission outcome: signed by a trusted runner key, and its figures add up)"
+MISSION_OUTCOME_PASS_CHAIN = ("Verdict PASS (mission outcome: signed by a trusted runner key; every figure taken from "
+                              "the chain matches its records; journal, driver-step and inbox figures are bound by "
+                              "digest only)")
+
+
+def _mo_int(v, nullable=False):
+    return (nullable and v is None) or (type(v) is int and 0 <= v <= MAX_SAFE)
+
+
+def _mo_digest(v, nullable=False):
+    return (nullable and v is None) or study_digest(v)
+
+
+def _mo_usd(v, nullable=False):
+    return (nullable and v is None) or (type(v) is str and MISSION_OUTCOME_USD.fullmatch(v) is not None)
+
+
+def _mo_micro(text):
+    whole, _, frac = text.partition(".")
+    return int(whole) * 1000000 + int((frac + "000000")[:6])
+
+
+def mission_outcome_problem(s):
+    """None when an outcome statement keeps every rule of its format; otherwise the first rule it breaks."""
+    if not is_object(s) or s.get("schema") != MISSION_OUTCOME or sorted(s) != MISSION_OUTCOME_FIELDS:
+        return "members differ from " + MISSION_OUTCOME
+    if type(s["mission_id"]) is not str or not STUDY_ID.fullmatch(s["mission_id"]) or not _mo_digest(s["mission_digest"]):
+        return "mission_id and mission_digest"
+    e = s["ended"]
+    if not is_object(e) or sorted(e) != ["reason", "record", "state"] or e["state"] not in MISSION_OUTCOME_STATES:
+        return "ended is {state, reason, record}"
+    if ((e["state"] == "cut_short") != (e["record"] is None) or (e["record"] is None) != (e["reason"] is None)
+            or (e["reason"] is not None and e["reason"] not in MISSION_OUTCOME_END_REASONS)
+            or not _mo_digest(e["record"], True) or (e["state"] == "wrapped_up") != (e["reason"] == "wrap_up_reserve")):
+        return "a mission ends in a signed record with its reason, or was cut short with neither"
+    c = s["chains"]
+    if not is_object(c) or sorted(c) != ["answered", "closed_negative", "hit", "not_tried", "offered", "open", "rows"]:
+        return "chains"
+    if (not all(_mo_int(c[k]) for k in ("answered", "closed_negative", "hit", "open"))
+            or not _mo_int(c["offered"], True) or not _mo_int(c["not_tried"], True)
+            or (c["offered"] is None) != (c["not_tried"] is None)):
+        return "chain counts are whole numbers; offered and not_tried are unknown (null) together"
+    rows = c["rows"]
+    if type(rows) is not list or not all(
+            is_object(r) and sorted(r) == ["chain_id", "records", "state"] and type(r["chain_id"]) is str
+            and MISSION_OUTCOME_CHAIN_ID.fullmatch(r["chain_id"]) and r["state"] in MISSION_OUTCOME_CHAIN_STATES
+            and type(r["records"]) is list and all(_mo_digest(x) for x in r["records"])
+            and r["records"] == sorted(set(r["records"])) and (r["state"] == "not_tried") == (not r["records"])
+            for r in rows) or [r["chain_id"] for r in rows] != sorted(set(r["chain_id"] for r in rows)):
+        return "chain rows are {chain_id, state, records}, sorted by chain_id"
+    count = lambda states: sum(1 for r in rows if r["state"] in states)  # noqa: E731
+    if (c["answered"] != len(rows) - count(["not_tried"]) or c["closed_negative"] != count(["tried_nothing", "not_applicable"])
+            or c["hit"] != count(["verified"]) or c["open"] != count(["hypothesis"])
+            or (c["offered"] is not None and (c["offered"] != len(rows) or c["not_tried"] != c["offered"] - c["answered"]))):
+        return "chain counts do not add up"
+    n = s["native_checks"]
+    if (not is_object(n) or sorted(n) != ["passed", "ran", "rows"] or type(n["rows"]) is not list
+            or not all(is_object(r) and sorted(r) == ["chain_id", "exit_code", "record"] and _mo_digest(r["record"])
+                       and type(r["chain_id"]) is str and MISSION_OUTCOME_CHAIN_ID.fullmatch(r["chain_id"])
+                       and study_int(r["exit_code"], 255) for r in n["rows"])
+            or n["ran"] != len(n["rows"]) or n["passed"] != sum(1 for r in n["rows"] if r["exit_code"] == 0)):
+        return "native checks"
+    g = s["registered"]
+    if g is not None:
+        if not is_object(g) or sorted(g) != ["after", "before", "target_id"] or type(g["target_id"]) is not str \
+                or not STUDY_ID.fullmatch(g["target_id"]):
+            return "registered is null or {target_id, before, after}"
+        for part in ("before", "after"):
+            v = g[part]
+            if not ((part == "after" and v is None) or (is_object(v) and sorted(v) == ["record", "verdict"]
+                                                        and v["verdict"] in CHECK_VERDICTS and _mo_digest(v["record"]))):
+                return "registered." + part
+    rp = s["repairs"]
+    if (not is_object(rp) or sorted(rp) != ["repaired", "rows", "tried"] or type(rp["rows"]) is not list
+            or not all(is_object(r) and sorted(r) == ["chain_id", "outcome", "reason", "record"]
+                       and _mo_digest(r["record"]) and r["outcome"] in MISSION_OUTCOME_REPAIR_OUTCOMES
+                       and (r["reason"] is None) == (r["outcome"] == "repaired")
+                       and (r["reason"] is None or r["reason"] in MISSION_OUTCOME_REPAIR_REASONS) for r in rp["rows"])
+            or rp["tried"] != len(rp["rows"]) or rp["repaired"] != sum(1 for r in rp["rows"] if r["outcome"] == "repaired")):
+        return "repairs"
+    if g is None and rp["rows"]:
+        return "a repair needs the mission's registered check"
+    h = s["holds"]
+    keys = ["asked", "operator", "standing_rule", "lapse", "undecided"]
+    if not is_object(h) or sorted(h) != sorted(keys + ["read", "why_not", "rows"]) or type(h["read"]) is not bool:
+        return "holds"
+    if not h["read"]:
+        if h["why_not"] != MISSION_OUTCOME_NO_INBOX or any(h[k] is not None for k in keys) or h["rows"] != []:
+            return "holds not read are null, never zero"
+    else:
+        if h["why_not"] is not None or not all(_mo_int(h[k]) for k in keys) or type(h["rows"]) is not list:
+            return "hold counts"
+        for r in h["rows"]:
+            undecided = r.get("decided_by") in ("lapse", "undecided") if is_object(r) else True
+            if not (is_object(r) and sorted(r) == ["answer", "at_ms", "card_digest", "decided_by", "kind", "record"]
+                    and r["kind"] in ("card", "standing-use") and r["decided_by"] in MISSION_OUTCOME_DECIDERS
+                    and _mo_digest(r["record"], True) and _mo_digest(r["card_digest"], True) and _mo_int(r["at_ms"], True)
+                    and r["answer"] in (None, "approve", "deny") and (r["record"] is None) == undecided
+                    and (r["answer"] is None) == undecided
+                    and (r["kind"] == "standing-use") == (r["decided_by"] == "standing rule")
+                    and (r["card_digest"] is None) == (r["kind"] == "standing-use")):
+                return "hold rows"
+        by = {d: sum(1 for r in h["rows"] if r["decided_by"] == d) for d in MISSION_OUTCOME_DECIDERS}
+        if (h["asked"] != len(h["rows"]) or h["operator"] != by["operator"] or h["standing_rule"] != by["standing rule"]
+                or h["lapse"] != by["lapse"] or h["undecided"] != by["undecided"]):
+            return "hold counts do not add up"
+    k = s["cost"]
+    if (not is_object(k) or sorted(k) != ["drivers", "not_answered", "settled_usd", "spent_usd", "unknown"]
+            or not _mo_usd(k["spent_usd"], True) or not _mo_usd(k["settled_usd"], True) or not _mo_int(k["not_answered"])
+            or k["unknown"] not in (None, MISSION_OUTCOME_NOT_BOUND) or (k["unknown"] is None) != (k["settled_usd"] is not None)
+            or (k["spent_usd"] is not None and k["spent_usd"] != k["settled_usd"])):
+        return "cost: an unknown cost is null with the reason, never zero"
+    if (k["spent_usd"] is None) != (e["state"] == "cut_short"):
+        return "spent comes from the signed mission end only"
+    ds = k["drivers"]
+    if type(ds) is not list or not all(
+            is_object(r) and sorted(r) == ["calls", "driver_id", "model_id", "records_digest", "settled_usd",
+                                           "unsettled_calls"]
+            and type(r["driver_id"]) is str and STUDY_ID.fullmatch(r["driver_id"])
+            and (r["model_id"] is None or (type(r["model_id"]) is str and MISSION_OUTCOME_CHAIN_ID.fullmatch(r["model_id"])))
+            and _mo_int(r["calls"]) and r["calls"] > 0 and _mo_int(r["unsettled_calls"]) and r["unsettled_calls"] <= r["calls"]
+            and _mo_usd(r["settled_usd"], True) and (r["settled_usd"] is None) == (k["settled_usd"] is None)
+            and _mo_digest(r["records_digest"], True) and (r["records_digest"] is None) == (r["model_id"] is None)
+            for r in ds):
+        return "cost per driver and model"
+    keys_ds = [(r["driver_id"], r["model_id"] or "") for r in ds]
+    if keys_ds != sorted(set(keys_ds)):
+        return "cost per driver and model"
+    if k["settled_usd"] is not None and sum(_mo_micro(r["settled_usd"]) for r in ds) > _mo_micro(k["settled_usd"]):
+        return "settled per driver exceeds the total"
+    w = s["wall"]
+    if (not is_object(w) or sorted(w) != ["ended_at_ms", "ms", "started_at_ms"] or not all(_mo_int(w[x], True) for x in w)
+            or (w["ms"] is None) != (w["started_at_ms"] is None or w["ended_at_ms"] is None)
+            or (w["ms"] is not None and w["ms"] != w["ended_at_ms"] - w["started_at_ms"])):
+        return "wall time"
+    src = s["sources"]
+    if not is_object(src) or sorted(src) != ["chain", "driver_runs", "inbox", "journal"]:
+        return "sources"
+    ch = src["chain"]
+    if not is_object(ch) or sorted(ch) != ["head", "links"] or not _mo_int(ch["links"]) or ch["links"] < 1 \
+            or not _mo_digest(ch["head"]):
+        return "sources.chain"
+    j = src["journal"]
+    if (not is_object(j) or sorted(j) != ["bound", "head", "lines"] or not _mo_int(j["lines"]) or not _mo_digest(j["head"], True)
+            or type(j["bound"]) is not bool or j["bound"] != (k["settled_usd"] is not None)):
+        return "sources.journal"
+    if type(src["driver_runs"]) is not list or not all(
+            is_object(r) and sorted(r) == ["head", "records", "run"] and type(r["run"]) is str
+            and MISSION_OUTCOME_RUN.fullmatch(r["run"]) and _mo_int(r["records"]) and _mo_digest(r["head"], True)
+            and (r["head"] is None) == (r["records"] == 0) for r in src["driver_runs"]):
+        return "sources.driver_runs"
+    i = src["inbox"]
+    if (i is None) != (not h["read"]) or (i is not None and (not is_object(i) or sorted(i) != ["answers", "cards", "uses"]
+                                                             or not all(_mo_int(i[x]) for x in i))):
+        return "sources.inbox"
+    if len(canonical_json(s).encode("utf-8")) > MISSION_OUTCOME_MAX:
+        return "over %d bytes" % MISSION_OUTCOME_MAX
+    return None
+
+
+def check_mission_outcome(s):
+    why = mission_outcome_problem(s)
+    if why:
+        refuse("not a valid " + MISSION_OUTCOME + ": " + why)
+
+
+SCHEMAS[MISSION_OUTCOME] = check_mission_outcome
+
+
+def mission_outcome_from_chain(results, records):
+    """What the chain's own records give for the figures an outcome takes from it (docs/research/
+    r4d-mission-outcome-v1.md, 'From the chain'). results: verified links; records: their record values."""
+    mission = records[0]["statement"] if is_object(records[0]) and is_object(records[0].get("statement")) else {}
+    last = results[-1]["statement"]
+    end = records[-1] if last.get("subject") == "mission-end" else None
+    if end is None:
+        ended = {"state": "cut_short", "reason": None, "record": None}
+    else:
+        ended = {"state": "finished" if end.get("final") else "wrapped_up", "reason": end.get("ended"),
+                 "record": last["payload_digest"]}
+    natives, results_by, regs, reps = {}, [], [], []
+    for r, v in zip(results[1:], records[1:]):
+        schema = v.get("schema") if is_object(v) else None
+        d = r["statement"]["payload_digest"]
+        if schema == "predator.native-check/v1":
+            natives[d] = v
+        elif schema == "predator.chain-result/v1":
+            results_by.append((d, v))
+        elif schema == REGISTERED_CHECK:
+            regs.append((d, v))
+        elif schema == REPAIR:
+            reps.append((d, v))
+    state, behind = {}, {}
+    for d, v in results_by:
+        cid = v.get("chain_id")
+        st = v.get("outcome")
+        cites = v.get("native_checks") if type(v.get("native_checks")) is list else []
+        if st == "hypothesis" and any(is_object(natives.get(x)) and natives[x].get("exit_code") == 0
+                                      and natives[x].get("chain_id") == cid for x in cites):
+            st = "verified"
+        if st not in MISSION_OUTCOME_RANK or type(cid) is not str:
+            continue
+        behind.setdefault(cid, set()).add(d)
+        if st == "verified":
+            behind[cid].update(x for x in cites if is_object(natives.get(x)) and natives[x].get("exit_code") == 0)
+        if MISSION_OUTCOME_RANK[st] > MISSION_OUTCOME_RANK[state.get(cid, "not_tried")]:
+            state[cid] = st
+    what = mission.get("what") if is_object(mission.get("what")) else {}
+    offered = list(what.get("chain_ids") or []) if what.get("mode") in ("picked", "suggested") else None
+    native_rows = sorted(({"chain_id": v.get("chain_id"), "record": d, "exit_code": v.get("exit_code")}
+                          for d, v in natives.items()), key=lambda x: (str(x["chain_id"]), x["record"]))
+    registered = None
+    if len(regs) == 1:
+        after = None
+        for d, v in reps:
+            if is_object(v.get("check_after")):
+                after = {"verdict": v["check_after"].get("verdict"), "record": d}
+        result = regs[0][1].get("result") if is_object(regs[0][1].get("result")) else {}
+        registered = {"target_id": regs[0][1].get("target_id"),
+                      "before": {"verdict": result.get("verdict"), "record": regs[0][0]}, "after": after}
+    return {"mission_digest": results[0]["statement"]["payload_digest"],
+            "mission_id": mission.get("mission_id"), "ended": ended, "state": state, "behind": behind,
+            "offered": offered, "native_rows": native_rows, "registered": registered,
+            "repairs": [{"chain_id": v.get("chain_id"), "record": d, "outcome": v.get("outcome"),
+                         "reason": v.get("reason")} for d, v in reps],
+            "spent": end.get("spent_usd") if end is not None else None,
+            "links": len(results), "head": results[-1]["digest"]}
+
+
+def mission_outcome_disagreement(s, got):
+    """None when every figure the outcome takes from the chain matches; otherwise the first that does not."""
+    if s["mission_digest"] != got["mission_digest"] or s["mission_id"] != got["mission_id"]:
+        return "it names another mission than link 0"
+    if s["sources"]["chain"] != {"links": got["links"], "head": got["head"]}:
+        return "sources.chain names %d links and head %s; the chain has %d and %s" % (
+            s["sources"]["chain"]["links"], s["sources"]["chain"]["head"], got["links"], got["head"])
+    if s["ended"] != got["ended"]:
+        return "ended says %s; the chain's last link gives %s" % (s["ended"]["state"], got["ended"]["state"])
+    rows = {r["chain_id"]: r for r in s["chains"]["rows"]}
+    for cid in sorted(set(rows) | set(got["state"])):
+        want = got["state"].get(cid, "not_tried")
+        have = rows[cid]["state"] if cid in rows else "not_tried"
+        if have != want:
+            return "chain %s says %s; the chain's records give %s" % (quote(cid), have, want)
+        if cid in rows and rows[cid]["records"] != sorted(got["behind"].get(cid, set())):
+            return "chain %s names other records than the chain's own" % quote(cid)
+    if got["offered"] is not None and s["chains"]["offered"] != len(got["offered"]):
+        return "offered says %s; the mission record offers %d" % (
+            "not read" if s["chains"]["offered"] is None else s["chains"]["offered"], len(got["offered"]))
+    if got["offered"] is not None and set(rows) != set(got["offered"]):
+        return "its chain rows are not the chains the mission record offers"
+    if s["native_checks"]["rows"] != got["native_rows"]:
+        return "native checks differ from the chain's native-check records"
+    if s["registered"] != got["registered"]:
+        return "registered check differs from the chain's registered-check and repair records"
+    if s["repairs"]["rows"] != got["repairs"]:
+        return "repairs differ from the chain's repair records"
+    if s["cost"]["spent_usd"] != got["spent"]:
+        return "spent says %s; the mission end signed %s" % (s["cost"]["spent_usd"] or "not read", got["spent"] or "nothing")
+    return None
+
+
+def mission_outcome_line(s):
+    c, k = s["chains"], s["cost"]
+    ended = s["ended"]["state"] + (", " + s["ended"]["reason"] if s["ended"]["reason"] else "")
+    offered = "?" if c["offered"] is None else str(c["offered"])
+    holds = "holds not read" if not s["holds"]["read"] else "holds %d" % s["holds"]["asked"]
+    spent = "spent not read" if k["spent_usd"] is None else "spent $" + k["spent_usd"]
+    return ("Outcome PASS | %s | %s | %d hit, %d open, %d closed negative of %s offered | %d of %d native checks passed"
+            " | %d of %d repairs repaired | %s | %s"
+            % (quote(s["mission_id"]), ended, c["hit"], c["open"], c["closed_negative"], offered,
+               s["native_checks"]["passed"], s["native_checks"]["ran"], s["repairs"]["repaired"], s["repairs"]["tried"],
+               holds, spent))
+
+
+def cmd_outcome(opts, cwd):
+    trust = load_trust(opts, cwd)
+    out = [trust_line(trust["source"], trust)]
+    name = opts["positional"][0]
+    try:
+        with open(os.path.join(cwd, name), "rb") as fh:
+            data = fh.read()
+    except OSError:
+        data = None
+    if data is not None and len(data) > MISSION_OUTCOME_MAX + 512:
+        r = {"ok": False, "reason": "an outcome file is at most %d bytes" % (MISSION_OUTCOME_MAX + 512)}
+    else:
+        r = verify_receipt_bytes(data, trust, False) if data is not None else {"ok": False, "reason": "cannot read file"}
+    if r["ok"] and r["schema"] != MISSION_OUTCOME:
+        r = {"ok": False, "reason": "not a " + MISSION_OUTCOME + " (schema " + r["schema"] + ")"}
+    if not r["ok"]:
+        out += [name + " FAIL | " + r["reason"], "Verdict FAIL"]
+        return 1, out
+    s = r["statement"]
+    out.append(pass_line(name, r))
+    out.append(mission_outcome_line(s))
+    links = opts["positional"][1:]
+    if not links:
+        out.append(MISSION_OUTCOME_PASS)
+        return 0, out
+    code, chain_out = cmd_chain({**opts, "positional": links}, cwd)
+    out += [line for line in chain_out[1:] if not line.startswith("Verdict ")]
+    if code != 0:
+        out += ["Agrees FAIL | the chain does not verify, so no figure is checked against it", "Verdict FAIL"]
+        return 1, out
+    results, records = [], []
+    for link in links:
+        with open(os.path.join(cwd, link), "rb") as fh:
+            results.append(verify_receipt_bytes(fh.read(), trust, False))
+        with open(os.path.join(cwd, link[:-len(LINK_SUFFIX)] + ".json"), "rb") as fh:
+            records.append(parse_strict(decode_utf8(fh.read())))
+    why = mission_outcome_disagreement(s, mission_outcome_from_chain(results, records))
+    if why:
+        out += ["Agrees FAIL | " + why, "Verdict FAIL"]
+        return 1, out
+    out.append("Agrees PASS | %d chain rows, %d native checks, %d repairs and how it ended match the chain's records"
+               % (len(s["chains"]["rows"]), s["native_checks"]["ran"], s["repairs"]["tried"]))
+    out.append(MISSION_OUTCOME_PASS_CHAIN)
+    return 0, out
+
+
 def walk_json(directory, rel, acc):
     try:
         names = os.listdir(directory)
@@ -3804,7 +4148,7 @@ def cmd_mission_pack(opts, cwd):
 # ---------- argument parsing ----------
 
 COMMANDS = ["receipt", "chain", "repo", "fixtures", "blu4", "blu4-why", "blu4-incident", "catalog", "delivery",
-            "mission-pack", "repair"]
+            "mission-pack", "repair", "outcome"]
 
 
 def usage_error(message):
@@ -3894,7 +4238,11 @@ def run(argv, cwd=None):
             return usage_error("delivery takes --trust and --trusted-key, not --trusted, --legacy-ed25519, --staged or --min-generation")
         if opts["trust"] is None or opts["trusted_key"] is None or not 1 <= len(opts["positional"]) <= 3:
             return usage_error("delivery needs one package, at most an arrival receipt and a retest record, --trust and --trusted-key")
-    if c in ("receipt", "chain") and not has_trust:
+    if c == "outcome" and len(opts["positional"]) < 1:
+        return usage_error("outcome takes one outcome file, then its mission's chain links oldest first")
+    if c == "outcome" and (opts["legacy"] or opts["staged"]):
+        return usage_error("outcome takes --trusted-key or --trusted, not --legacy-ed25519 or --staged")
+    if c in ("receipt", "chain", "outcome") and not has_trust:
         return usage_error(c + " needs --trusted-key or --trusted")
     if opts["trust"] is not None and c not in ("blu4", "blu4-why", "blu4-incident", "catalog", "delivery", "mission-pack",
                                                "repair"):
@@ -3942,6 +4290,8 @@ def run(argv, cwd=None):
             code, out = cmd_mission_pack(opts, cwd)
         elif c == "repair":
             code, out = cmd_repair(opts, cwd, int(time.time() * 1000))
+        elif c == "outcome":
+            code, out = cmd_outcome(opts, cwd)
         else:
             code, out = cmd_fixtures()
     except Refusal as error:

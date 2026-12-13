@@ -45,6 +45,7 @@ export const USAGE = [
   '  predator-verify catalog <file> --trust JSON [--at MS] [--min-generation N]   (ATL4S catalog v1)',
   '  predator-verify delivery <package> [arrival] [retest] --trust POLICY --trusted-key PEM [--at MS]   (ATL4S field check)',
   '  predator-verify mission-pack <folder> [--trust JSON]   (one R4D mission report pack)',
+  '  predator-verify outcome <outcome.json> [links...] (--trusted-key PEM | --trusted JSON)   (R4D mission outcome)',
   'Every command also accepts --offline, which asserts what is always true: no network access.',
   'Exit 0 only when every check passes. 1 means a check failed. 2 means the command was malformed.',
   'PASS means signature and chain integrity under the keys you trust.',
@@ -2899,6 +2900,275 @@ function studyRecord(i, st, value, results, problems, notes, seen) {
   }
 }
 
+
+// ---------- R4D mission outcome v1 ----------
+// docs/research/r4d-mission-outcome-v1.md (Lane 200). What one mission produced and what it cost, signed by the
+// mission-runner key that signs its chain. Named apart from REPAIR ('predator.repair/v1') and ATL4S_REPAIR
+// ('atlas.repair-package/v1'): none of the three reads another's records.
+const MISSION_OUTCOME = 'predator.mission-outcome/v1';
+const MISSION_OUTCOME_FIELDS = ['chains', 'cost', 'ended', 'holds', 'mission_digest', 'mission_id', 'native_checks',
+  'registered', 'repairs', 'schema', 'sources', 'wall'];
+const MISSION_OUTCOME_STATES = ['finished', 'wrapped_up', 'cut_short'];
+const MISSION_OUTCOME_END_REASONS = ['operator_stop', 'over_budget', 'wrap_up_reserve'];
+const MISSION_OUTCOME_CHAIN_STATES = ['not_tried', 'tried_nothing', 'not_applicable', 'hypothesis', 'verified'];
+const MISSION_OUTCOME_RANK = { not_tried: 0, tried_nothing: 1, not_applicable: 2, hypothesis: 3, verified: 4 };
+const MISSION_OUTCOME_DECIDERS = ['operator', 'standing rule', 'lapse', 'undecided'];
+const MISSION_OUTCOME_REPAIR_OUTCOMES = ['repaired', 'failed'];
+const MISSION_OUTCOME_REPAIR_REASONS = ['not_red_before', 'not_applied', 'unbuilt_after', 'still_red', 'broken_after',
+  'no_suite', 'suite_changed'];
+const MISSION_OUTCOME_NOT_BOUND = 'journal not bound by a signed mission end';
+const MISSION_OUTCOME_NO_INBOX = 'no approvals inbox in the mission folder';
+const MISSION_OUTCOME_MAX = 256 * 1024;
+const MISSION_OUTCOME_CHAIN_ID = /^[A-Za-z0-9][A-Za-z0-9._:/@-]{0,127}$/;
+const MISSION_OUTCOME_USD = /^(0|[1-9][0-9]{0,8})\.[0-9]{2,6}$/;
+const MISSION_OUTCOME_RUN = /^[0-9]{3,6}$/;
+const MISSION_OUTCOME_PASS = 'Verdict PASS (mission outcome: signed by a trusted runner key, and its figures add up)';
+const MISSION_OUTCOME_PASS_CHAIN = 'Verdict PASS (mission outcome: signed by a trusted runner key; every figure taken from ' +
+  'the chain matches its records; journal, driver-step and inbox figures are bound by digest only)';
+
+const moInt = (v, nullable = false) => (nullable && v === null) || (Number.isInteger(v) && v >= 0 && v <= Number.MAX_SAFE_INTEGER);
+const moDigest = (v, nullable = false) => (nullable && v === null) || studyDigest(v);
+const moUsd = (v, nullable = false) => (nullable && v === null) || (typeof v === 'string' && MISSION_OUTCOME_USD.test(v));
+const moMicro = (text) => {
+  const [whole, frac = ''] = text.split('.');
+  return Number(whole) * 1000000 + Number((frac + '000000').slice(0, 6));
+};
+const moSame = (a, b) => canonicalJson(a) === canonicalJson(b);
+const moAscending = (keys) => keys.every((k, i) => i === 0 || moCmp(keys[i - 1], k) < 0);
+function moCmp(a, b) {
+  if (Array.isArray(a)) {
+    for (let i = 0; i < a.length; i += 1) { const c = moCmp(a[i], b[i]); if (c) return c; }
+    return 0;
+  }
+  return a < b ? -1 : a > b ? 1 : 0;
+}
+
+function missionOutcomeProblem(s) {
+  if (!isPlainObject(s) || s.schema !== MISSION_OUTCOME || !sameKeys(s, MISSION_OUTCOME_FIELDS)) {
+    return 'members differ from ' + MISSION_OUTCOME;
+  }
+  if (typeof s.mission_id !== 'string' || !STUDY_ID.test(s.mission_id) || !moDigest(s.mission_digest)) return 'mission_id and mission_digest';
+  const e = s.ended;
+  if (!sameKeys(e, ['reason', 'record', 'state']) || !MISSION_OUTCOME_STATES.includes(e.state)) return 'ended is {state, reason, record}';
+  if ((e.state === 'cut_short') !== (e.record === null) || (e.record === null) !== (e.reason === null)
+    || (e.reason !== null && !MISSION_OUTCOME_END_REASONS.includes(e.reason)) || !moDigest(e.record, true)
+    || (e.state === 'wrapped_up') !== (e.reason === 'wrap_up_reserve')) {
+    return 'a mission ends in a signed record with its reason, or was cut short with neither';
+  }
+  const c = s.chains;
+  if (!sameKeys(c, ['answered', 'closed_negative', 'hit', 'not_tried', 'offered', 'open', 'rows'])) return 'chains';
+  if (!['answered', 'closed_negative', 'hit', 'open'].every((k) => moInt(c[k])) || !moInt(c.offered, true)
+    || !moInt(c.not_tried, true) || (c.offered === null) !== (c.not_tried === null)) {
+    return 'chain counts are whole numbers; offered and not_tried are unknown (null) together';
+  }
+  const rows = c.rows;
+  if (!Array.isArray(rows) || !rows.every((r) => sameKeys(r, ['chain_id', 'records', 'state'])
+    && typeof r.chain_id === 'string' && MISSION_OUTCOME_CHAIN_ID.test(r.chain_id)
+    && MISSION_OUTCOME_CHAIN_STATES.includes(r.state) && Array.isArray(r.records) && r.records.every((x) => moDigest(x))
+    && moAscending(r.records) && (r.state === 'not_tried') === (r.records.length === 0))
+    || !moAscending(rows.map((r) => r.chain_id))) {
+    return 'chain rows are {chain_id, state, records}, sorted by chain_id';
+  }
+  const count = (states) => rows.filter((r) => states.includes(r.state)).length;
+  if (c.answered !== rows.length - count(['not_tried']) || c.closed_negative !== count(['tried_nothing', 'not_applicable'])
+    || c.hit !== count(['verified']) || c.open !== count(['hypothesis'])
+    || (c.offered !== null && (c.offered !== rows.length || c.not_tried !== c.offered - c.answered))) {
+    return 'chain counts do not add up';
+  }
+  const n = s.native_checks;
+  if (!sameKeys(n, ['passed', 'ran', 'rows']) || !Array.isArray(n.rows)
+    || !n.rows.every((r) => sameKeys(r, ['chain_id', 'exit_code', 'record']) && moDigest(r.record)
+      && typeof r.chain_id === 'string' && MISSION_OUTCOME_CHAIN_ID.test(r.chain_id) && studyInt(r.exit_code, 255))
+    || n.ran !== n.rows.length || n.passed !== n.rows.filter((r) => r.exit_code === 0).length) {
+    return 'native checks';
+  }
+  const g = s.registered;
+  if (g !== null) {
+    if (!sameKeys(g, ['after', 'before', 'target_id']) || typeof g.target_id !== 'string' || !STUDY_ID.test(g.target_id)) {
+      return 'registered is null or {target_id, before, after}';
+    }
+    for (const part of ['before', 'after']) {
+      const v = g[part];
+      if (!((part === 'after' && v === null) || (sameKeys(v, ['record', 'verdict']) && CHECK_VERDICTS.includes(v.verdict)
+        && moDigest(v.record)))) return 'registered.' + part;
+    }
+  }
+  const rp = s.repairs;
+  if (!sameKeys(rp, ['repaired', 'rows', 'tried']) || !Array.isArray(rp.rows)
+    || !rp.rows.every((r) => sameKeys(r, ['chain_id', 'outcome', 'reason', 'record']) && moDigest(r.record)
+      && MISSION_OUTCOME_REPAIR_OUTCOMES.includes(r.outcome) && (r.reason === null) === (r.outcome === 'repaired')
+      && (r.reason === null || MISSION_OUTCOME_REPAIR_REASONS.includes(r.reason)))
+    || rp.tried !== rp.rows.length || rp.repaired !== rp.rows.filter((r) => r.outcome === 'repaired').length) {
+    return 'repairs';
+  }
+  if (g === null && rp.rows.length) return "a repair needs the mission's registered check";
+  const h = s.holds;
+  const keys = ['asked', 'operator', 'standing_rule', 'lapse', 'undecided'];
+  if (!sameKeys(h, [...keys, 'read', 'why_not', 'rows'].sort()) || typeof h.read !== 'boolean') return 'holds';
+  if (!h.read) {
+    if (h.why_not !== MISSION_OUTCOME_NO_INBOX || keys.some((k) => h[k] !== null) || !Array.isArray(h.rows) || h.rows.length) {
+      return 'holds not read are null, never zero';
+    }
+  } else {
+    if (h.why_not !== null || !keys.every((k) => moInt(h[k])) || !Array.isArray(h.rows)) return 'hold counts';
+    for (const r of h.rows) {
+      const undecided = isPlainObject(r) ? ['lapse', 'undecided'].includes(r.decided_by) : true;
+      if (!(sameKeys(r, ['answer', 'at_ms', 'card_digest', 'decided_by', 'kind', 'record'])
+        && ['card', 'standing-use'].includes(r.kind) && MISSION_OUTCOME_DECIDERS.includes(r.decided_by)
+        && moDigest(r.record, true) && moDigest(r.card_digest, true) && moInt(r.at_ms, true)
+        && [null, 'approve', 'deny'].includes(r.answer) && (r.record === null) === undecided
+        && (r.answer === null) === undecided && (r.kind === 'standing-use') === (r.decided_by === 'standing rule')
+        && (r.card_digest === null) === (r.kind === 'standing-use'))) return 'hold rows';
+    }
+    const by = (d) => h.rows.filter((r) => r.decided_by === d).length;
+    if (h.asked !== h.rows.length || h.operator !== by('operator') || h.standing_rule !== by('standing rule')
+      || h.lapse !== by('lapse') || h.undecided !== by('undecided')) return 'hold counts do not add up';
+  }
+  const k = s.cost;
+  if (!sameKeys(k, ['drivers', 'not_answered', 'settled_usd', 'spent_usd', 'unknown']) || !moUsd(k.spent_usd, true)
+    || !moUsd(k.settled_usd, true) || !moInt(k.not_answered) || ![null, MISSION_OUTCOME_NOT_BOUND].includes(k.unknown)
+    || (k.unknown === null) !== (k.settled_usd !== null) || (k.spent_usd !== null && k.spent_usd !== k.settled_usd)) {
+    return 'cost: an unknown cost is null with the reason, never zero';
+  }
+  if ((k.spent_usd === null) !== (e.state === 'cut_short')) return 'spent comes from the signed mission end only';
+  const ds = k.drivers;
+  if (!Array.isArray(ds) || !ds.every((r) => sameKeys(r, ['calls', 'driver_id', 'model_id', 'records_digest', 'settled_usd',
+    'unsettled_calls']) && typeof r.driver_id === 'string' && STUDY_ID.test(r.driver_id)
+    && (r.model_id === null || (typeof r.model_id === 'string' && MISSION_OUTCOME_CHAIN_ID.test(r.model_id)))
+    && moInt(r.calls) && r.calls > 0 && moInt(r.unsettled_calls) && r.unsettled_calls <= r.calls
+    && moUsd(r.settled_usd, true) && (r.settled_usd === null) === (k.settled_usd === null)
+    && moDigest(r.records_digest, true) && (r.records_digest === null) === (r.model_id === null))) {
+    return 'cost per driver and model';
+  }
+  if (!moAscending(ds.map((r) => [r.driver_id, r.model_id || '']))) return 'cost per driver and model';
+  if (k.settled_usd !== null && ds.reduce((a, r) => a + moMicro(r.settled_usd), 0) > moMicro(k.settled_usd)) {
+    return 'settled per driver exceeds the total';
+  }
+  const w = s.wall;
+  if (!sameKeys(w, ['ended_at_ms', 'ms', 'started_at_ms']) || !Object.values(w).every((x) => moInt(x, true))
+    || (w.ms === null) !== (w.started_at_ms === null || w.ended_at_ms === null)
+    || (w.ms !== null && w.ms !== w.ended_at_ms - w.started_at_ms)) return 'wall time';
+  const src = s.sources;
+  if (!sameKeys(src, ['chain', 'driver_runs', 'inbox', 'journal'])) return 'sources';
+  const ch = src.chain;
+  if (!sameKeys(ch, ['head', 'links']) || !moInt(ch.links) || ch.links < 1 || !moDigest(ch.head)) return 'sources.chain';
+  const j = src.journal;
+  if (!sameKeys(j, ['bound', 'head', 'lines']) || !moInt(j.lines) || !moDigest(j.head, true) || typeof j.bound !== 'boolean'
+    || j.bound !== (k.settled_usd !== null)) return 'sources.journal';
+  if (!Array.isArray(src.driver_runs) || !src.driver_runs.every((r) => sameKeys(r, ['head', 'records', 'run'])
+    && typeof r.run === 'string' && MISSION_OUTCOME_RUN.test(r.run) && moInt(r.records) && moDigest(r.head, true)
+    && (r.head === null) === (r.records === 0))) return 'sources.driver_runs';
+  const i = src.inbox;
+  if ((i === null) !== (!h.read) || (i !== null && (!sameKeys(i, ['answers', 'cards', 'uses'])
+    || !Object.values(i).every((x) => moInt(x))))) return 'sources.inbox';
+  if (canonicalJson(s).length > MISSION_OUTCOME_MAX) return 'over ' + MISSION_OUTCOME_MAX + ' bytes';
+  return null;
+}
+
+function checkMissionOutcome(s) {
+  const why = missionOutcomeProblem(s);
+  if (why) refuse('not a valid ' + MISSION_OUTCOME + ': ' + why);
+}
+
+function missionOutcomeFromChain(results, records) {
+  const mission = isPlainObject(records[0]) && isPlainObject(records[0].statement) ? records[0].statement : {};
+  const last = results[results.length - 1].statement;
+  const end = last.subject === 'mission-end' ? records[records.length - 1] : null;
+  const ended = end === null ? { state: 'cut_short', reason: null, record: null }
+    : { state: end.final ? 'finished' : 'wrapped_up', reason: end.ended ?? null, record: last.payload_digest };
+  const natives = new Map(); const resultsBy = []; const regs = []; const reps = [];
+  results.slice(1).forEach((r, idx) => {
+    const v = records[idx + 1];
+    const schema = isPlainObject(v) ? v.schema : null;
+    const d = r.statement.payload_digest;
+    if (schema === 'predator.native-check/v1') natives.set(d, v);
+    else if (schema === 'predator.chain-result/v1') resultsBy.push([d, v]);
+    else if (schema === REGISTERED_CHECK) regs.push([d, v]);
+    else if (schema === REPAIR) reps.push([d, v]);
+  });
+  const passed = (x, cid) => natives.has(x) && natives.get(x).exit_code === 0 && natives.get(x).chain_id === cid;
+  const state = new Map(); const behind = new Map();
+  for (const [d, v] of resultsBy) {
+    const cid = v.chain_id;
+    let st = v.outcome;
+    const cites = Array.isArray(v.native_checks) ? v.native_checks : [];
+    if (st === 'hypothesis' && cites.some((x) => passed(x, cid))) st = 'verified';
+    if (!Object.prototype.hasOwnProperty.call(MISSION_OUTCOME_RANK, st) || typeof cid !== 'string') continue;
+    if (!behind.has(cid)) behind.set(cid, new Set());
+    behind.get(cid).add(d);
+    if (st === 'verified') cites.filter((x) => natives.has(x) && natives.get(x).exit_code === 0).forEach((x) => behind.get(cid).add(x));
+    if (MISSION_OUTCOME_RANK[st] > MISSION_OUTCOME_RANK[state.get(cid) || 'not_tried']) state.set(cid, st);
+  }
+  const what = isPlainObject(mission.what) ? mission.what : {};
+  const offered = ['picked', 'suggested'].includes(what.mode) ? [...(what.chain_ids || [])] : null;
+  const nativeRows = [...natives].map(([d, v]) => ({ chain_id: v.chain_id ?? null, record: d, exit_code: v.exit_code ?? null }))
+    .sort((a, b) => moCmp([String(a.chain_id), a.record], [String(b.chain_id), b.record]));
+  let registered = null;
+  if (regs.length === 1) {
+    let after = null;
+    for (const [d, v] of reps) if (isPlainObject(v.check_after)) after = { verdict: v.check_after.verdict ?? null, record: d };
+    const result = isPlainObject(regs[0][1].result) ? regs[0][1].result : {};
+    registered = { target_id: regs[0][1].target_id ?? null, before: { verdict: result.verdict ?? null, record: regs[0][0] }, after };
+  }
+  return {
+    mission_digest: results[0].statement.payload_digest, mission_id: mission.mission_id ?? null, ended, state, behind,
+    offered, native_rows: nativeRows, registered,
+    repairs: reps.map(([d, v]) => ({ chain_id: v.chain_id ?? null, record: d, outcome: v.outcome ?? null, reason: v.reason ?? null })),
+    spent: end !== null ? end.spent_usd ?? null : null, links: results.length, head: results[results.length - 1].digest,
+  };
+}
+
+function missionOutcomeDisagreement(s, got) {
+  if (s.mission_digest !== got.mission_digest || s.mission_id !== got.mission_id) return 'it names another mission than link 0';
+  if (!moSame(s.sources.chain, { links: got.links, head: got.head })) {
+    return 'sources.chain names ' + s.sources.chain.links + ' links and head ' + s.sources.chain.head + '; the chain has '
+      + got.links + ' and ' + got.head;
+  }
+  if (!moSame(s.ended, got.ended)) return 'ended says ' + s.ended.state + "; the chain's last link gives " + got.ended.state;
+  const rows = new Map(s.chains.rows.map((r) => [r.chain_id, r]));
+  for (const cid of [...new Set([...rows.keys(), ...got.state.keys()])].sort()) {
+    const want = got.state.get(cid) || 'not_tried';
+    const have = rows.has(cid) ? rows.get(cid).state : 'not_tried';
+    if (have !== want) return 'chain ' + quote(cid) + ' says ' + have + "; the chain's records give " + want;
+    if (rows.has(cid) && !moSame(rows.get(cid).records, [...(got.behind.get(cid) || [])].sort())) {
+      return 'chain ' + quote(cid) + " names other records than the chain's own";
+    }
+  }
+  if (got.offered !== null && s.chains.offered !== got.offered.length) {
+    return 'offered says ' + (s.chains.offered === null ? 'not read' : s.chains.offered) + '; the mission record offers '
+      + got.offered.length;
+  }
+  if (got.offered !== null && !moSame([...rows.keys()].sort(), [...new Set(got.offered)].sort())) {
+    return 'its chain rows are not the chains the mission record offers';
+  }
+  if (!moSame(s.native_checks.rows, got.native_rows)) return "native checks differ from the chain's native-check records";
+  if (!moSame(s.registered, got.registered)) return "registered check differs from the chain's registered-check and repair records";
+  if (!moSame(s.repairs.rows, got.repairs)) return "repairs differ from the chain's repair records";
+  if (s.cost.spent_usd !== got.spent) {
+    return 'spent says ' + (s.cost.spent_usd || 'not read') + '; the mission end signed ' + (got.spent || 'nothing');
+  }
+  return null;
+}
+
+function missionOutcomeLine(s) {
+  const c = s.chains; const k = s.cost;
+  const ended = s.ended.state + (s.ended.reason ? ', ' + s.ended.reason : '');
+  const offered = c.offered === null ? '?' : String(c.offered);
+  const holds = !s.holds.read ? 'holds not read' : 'holds ' + s.holds.asked;
+  const spent = k.spent_usd === null ? 'spent not read' : 'spent $' + k.spent_usd;
+  return 'Outcome PASS | ' + quote(s.mission_id) + ' | ' + ended + ' | ' + c.hit + ' hit, ' + c.open + ' open, '
+    + c.closed_negative + ' closed negative of ' + offered + ' offered | ' + s.native_checks.passed + ' of '
+    + s.native_checks.ran + ' native checks passed | ' + s.repairs.repaired + ' of ' + s.repairs.tried
+    + ' repairs repaired | ' + holds + ' | ' + spent;
+}
+
+function missionOutcomeAgreesLine(s) {
+  return 'Agrees PASS | ' + s.chains.rows.length + ' chain rows, ' + s.native_checks.ran + ' native checks, '
+    + s.repairs.tried + " repairs and how it ended match the chain's records";
+}
+
+SCHEMAS[MISSION_OUTCOME] = checkMissionOutcome;
+
 function cmdChain(opts, cwd) {
   const out = [];
   const trust = loadTrust(opts, cwd);
@@ -2950,6 +3220,51 @@ function cmdChain(opts, cwd) {
   out.push('Chain PASS | ' + quote(first.chain_id) + ' | ' + results.length +
     (results.length === 1 ? ' link' : ' links') + ' | head ' + results.at(-1).digest);
   out.push(PASS_NOTE);
+  return { code: 0, out };
+}
+
+function cmdOutcome(opts, cwd) {
+  const trust = loadTrust(opts, cwd);
+  const out = ['Trusted ' + trust.source + ' (' + trust.keys.length + (trust.keys.length === 1 ? ' key)' : ' keys)')];
+  const name = opts.positional[0];
+  let bytes = null;
+  try {
+    bytes = readFileSync(resolve(cwd, name));
+  } catch (error) {
+    if (error && error.code === undefined) throw error;
+  }
+  let r;
+  if (bytes !== null && bytes.length > MISSION_OUTCOME_MAX + 512) {
+    r = { ok: false, reason: 'an outcome file is at most ' + (MISSION_OUTCOME_MAX + 512) + ' bytes' };
+  } else {
+    r = bytes !== null ? verifyReceiptBytes(bytes, trust, { legacy: false }) : { ok: false, reason: 'cannot read file' };
+  }
+  if (r.ok && r.schema !== MISSION_OUTCOME) r = { ok: false, reason: 'not a ' + MISSION_OUTCOME + ' (schema ' + r.schema + ')' };
+  if (!r.ok) {
+    out.push(name + ' FAIL | ' + r.reason, 'Verdict FAIL');
+    return { code: 1, out };
+  }
+  const s = r.statement;
+  out.push(passLine(name, r), missionOutcomeLine(s));
+  const links = opts.positional.slice(1);
+  if (!links.length) {
+    out.push(MISSION_OUTCOME_PASS);
+    return { code: 0, out };
+  }
+  const chained = cmdChain({ ...opts, positional: links }, cwd);
+  out.push(...chained.out.slice(1).filter((line) => !line.startsWith('Verdict ')));
+  if (chained.code !== 0) {
+    out.push('Agrees FAIL | the chain does not verify, so no figure is checked against it', 'Verdict FAIL');
+    return { code: 1, out };
+  }
+  const results = links.map((link) => verifyReceiptBytes(readFileSync(resolve(cwd, link)), trust, { legacy: false }));
+  const records = links.map((link) => parseStrict(decodeUtf8(readFileSync(resolve(cwd, link.slice(0, -LINK_SUFFIX.length) + '.json')))));
+  const why = missionOutcomeDisagreement(s, missionOutcomeFromChain(results, records));
+  if (why) {
+    out.push('Agrees FAIL | ' + why, 'Verdict FAIL');
+    return { code: 1, out };
+  }
+  out.push(missionOutcomeAgreesLine(s), MISSION_OUTCOME_PASS_CHAIN);
   return { code: 0, out };
 }
 
@@ -3506,7 +3821,7 @@ function cmdMissionPack(opts, cwd) {
 // ---------- argument parsing ----------
 
 const COMMANDS = ['receipt', 'chain', 'repo', 'fixtures', 'blu4', 'blu4-why', 'blu4-incident', 'catalog', 'delivery',
-  'mission-pack'];
+  'mission-pack', 'outcome'];
 
 function usageError(message) {
   return { code: 2, out: [], err: ['Usage error: ' + message, ...USAGE] };
@@ -3577,7 +3892,13 @@ export function run(argv, { cwd = process.cwd() } = {}) {
       return usageError('delivery needs one package, at most an arrival receipt and a retest record, --trust and --trusted-key');
     }
   }
-  if ((c === 'receipt' || c === 'chain') && !hasTrust) return usageError(c + ' needs --trusted-key or --trusted');
+  if (c === 'outcome' && opts.positional.length < 1) {
+    return usageError("outcome takes one outcome file, then its mission's chain links oldest first");
+  }
+  if (c === 'outcome' && (opts.legacy || opts.staged)) {
+    return usageError('outcome takes --trusted-key or --trusted, not --legacy-ed25519 or --staged');
+  }
+  if ((c === 'receipt' || c === 'chain' || c === 'outcome') && !hasTrust) return usageError(c + ' needs --trusted-key or --trusted');
   if (opts.trust !== undefined && !['blu4', 'blu4-why', 'blu4-incident', 'catalog', 'delivery', 'mission-pack'].includes(c)) {
     return usageError('--trust applies to blu4, blu4-why, blu4-incident, catalog, delivery and mission-pack only');
   }
@@ -3614,6 +3935,7 @@ export function run(argv, { cwd = process.cwd() } = {}) {
     if (c === 'catalog') return cmdCatalog(opts, cwd, Date.now());
     if (c === 'delivery') return cmdDelivery(opts, cwd, Date.now());
     if (c === 'mission-pack') return cmdMissionPack(opts, cwd);
+    if (c === 'outcome') return cmdOutcome(opts, cwd);
     return cmdFixtures();
   } catch (error) {
     if (error instanceof Refusal) return { code: 1, out: ['Verdict FAIL (' + error.message + ')'] };

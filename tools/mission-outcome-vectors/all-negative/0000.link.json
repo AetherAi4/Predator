@@ -1,0 +1,1 @@
+{"alg":"ed25519","signature":"cffed6a24a2307d0bc4feb8f75ec76877c89ac6d11aaf02b97dc2984f9d0ea95190ca53fb9cd0ee8a667cc8a46ce3972009b649d16a026d6bad56044a37b600b","statement":{"chain_id":"predator-mission/m-negative-1","payload_digest":"sha256:04b0b9c589fd5a26117bdb3a82f7543ffbe7395b7583bd5f723d9770b2a3b07f","prev":null,"schema":"predator.chain-link/v1","seq":0,"subject":"mission"}}

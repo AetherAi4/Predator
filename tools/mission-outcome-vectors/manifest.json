@@ -1,0 +1,112 @@
+{
+  "cases": [
+    {
+      "dir": "hit-repair",
+      "name": "hit-repair"
+    },
+    {
+      "dir": "all-negative",
+      "name": "all-negative"
+    },
+    {
+      "dir": "cut-short",
+      "name": "cut-short"
+    },
+    {
+      "dir": "two-drivers",
+      "name": "two-drivers"
+    },
+    {
+      "dir": "tampered",
+      "name": "tampered"
+    },
+    {
+      "dir": "edited-after-signing",
+      "name": "edited-after-signing"
+    },
+    {
+      "dir": "resigned-claims-hit",
+      "name": "resigned-claims-hit"
+    }
+  ],
+  "digests": {
+    "tools/mission-outcome-vectors/all-negative/0000.json": "sha256:f59e7a00e38671901ead9fc3eac8600ab78a0c1a6f24813de3609159d6531f81",
+    "tools/mission-outcome-vectors/all-negative/0000.link.json": "sha256:2e89b4b7dc0ee5b0248c7e11998956a6dd04acab9fa06e9998d5b20cb414284d",
+    "tools/mission-outcome-vectors/all-negative/0001.json": "sha256:5fba92834bb2c6f01d84e54ad13c74ebf469f44651a81b1b280cb390a15c9d76",
+    "tools/mission-outcome-vectors/all-negative/0001.link.json": "sha256:0ed17f877eeb775eeed9a163301c45c1746a1849a1031d4ee0fe930e379c4c15",
+    "tools/mission-outcome-vectors/all-negative/0002.json": "sha256:65b71deac240ea856c5b4a08230f9fdbc846f6610908742f285392a8ca36893a",
+    "tools/mission-outcome-vectors/all-negative/0002.link.json": "sha256:ecb7454b00abf14d941df80547c03273db1a806ed1bcfa26ab4a857685d388a1",
+    "tools/mission-outcome-vectors/all-negative/0003.json": "sha256:fb06f79388e0b85e393ebf01ed89743646ad11ad5c105850a6a6b9a1b3199ca3",
+    "tools/mission-outcome-vectors/all-negative/0003.link.json": "sha256:3de74f94774b1d02cb5e6dac9930336fafe8f2e95ff03a3350c1dbff744b0db7",
+    "tools/mission-outcome-vectors/all-negative/0004.json": "sha256:999b39a848d836f88269949b709dd369b9aaa2d9234557c3b3dbf0c955d06f11",
+    "tools/mission-outcome-vectors/all-negative/0004.link.json": "sha256:ce848021d7518716f8f6fddb854c4ff1b9a777a740047df770c62dd9db26f2e4",
+    "tools/mission-outcome-vectors/all-negative/outcome.json": "sha256:08fcbaca7a878943d7a0668aa1bf6c64373f09bf068a66aff609574d4b57b9e2",
+    "tools/mission-outcome-vectors/cut-short/0000.json": "sha256:29c15c693796b3dc8415e9e1b576e63a6c0f6605928da8bff1b7165a0989b435",
+    "tools/mission-outcome-vectors/cut-short/0000.link.json": "sha256:b7134af49504301cb0d7b2f08c58f01a80c6a9f55815ca1b63c9555b3294bd15",
+    "tools/mission-outcome-vectors/cut-short/0001.json": "sha256:4b3a44fd1a3c3df4270ed955ca9fef1a04e6ca0bb296f090c140f7a4c378c654",
+    "tools/mission-outcome-vectors/cut-short/0001.link.json": "sha256:128481149f2cb4dcc563f2b8d49079e39a4ae0a1b4af07038adf31c5726eecb1",
+    "tools/mission-outcome-vectors/cut-short/outcome.json": "sha256:7eb8c0d4d754752a395c160a6287e7c0dc002ba685895f1a2b7620e2d6df2ce7",
+    "tools/mission-outcome-vectors/edited-after-signing/0000.json": "sha256:467d1a42ac0a3a4ae13e338db7370e81833596f3d6fbcc0c93f625c8aa8150bc",
+    "tools/mission-outcome-vectors/edited-after-signing/0000.link.json": "sha256:26fcf82c25c6d4b900251cb03a6f81345eece088334939a8c616a49dc2c49a20",
+    "tools/mission-outcome-vectors/edited-after-signing/0001.json": "sha256:30591946280554f52f2750fe80d56d780183bfe201d2f6bbe34681e5160c230e",
+    "tools/mission-outcome-vectors/edited-after-signing/0001.link.json": "sha256:d08a3b165c318851558fcc226d456c6d8f84fff12e2bed2fa6d8f7c7e8097500",
+    "tools/mission-outcome-vectors/edited-after-signing/0002.json": "sha256:8f008499271d5fbfaa947ac736dc6d4e2a0013aa85ff7b0fde3b8120e4dbe623",
+    "tools/mission-outcome-vectors/edited-after-signing/0002.link.json": "sha256:bb0504a235f69f672a59f4a4e3106f959817f59881730cc4ecac3b4b8ced5d8f",
+    "tools/mission-outcome-vectors/edited-after-signing/0003.json": "sha256:6bdf9cab0a9bdf8bdb96959fd4b0119a2cde35c51875511e95372523945a428e",
+    "tools/mission-outcome-vectors/edited-after-signing/0003.link.json": "sha256:6e822ad381f705afd5d02b27370032fbce1da1361762e848f018df19383103f5",
+    "tools/mission-outcome-vectors/edited-after-signing/0004.json": "sha256:c3b2940fa9951bd2cf10ac81c576c7aa55a0984442f92960d035dba89ff98abd",
+    "tools/mission-outcome-vectors/edited-after-signing/0004.link.json": "sha256:611f016d4b8e507646ba58a691c7b2d6abaa248fa806b8b89d2421e801a7ab98",
+    "tools/mission-outcome-vectors/edited-after-signing/0005.json": "sha256:2933ae4ba862e7d12f6d1d877599faf9726d2925787ac5ccfaffe8dfa68c1461",
+    "tools/mission-outcome-vectors/edited-after-signing/0005.link.json": "sha256:5928daf739fae5626101a829c7581c7afa4918ce1be2f111a2713729cb941b9b",
+    "tools/mission-outcome-vectors/edited-after-signing/outcome.json": "sha256:361f26120e803f9550742a10172e96bcaba95813477fffd72a7619b26c6bd960",
+    "tools/mission-outcome-vectors/hit-repair/0000.json": "sha256:467d1a42ac0a3a4ae13e338db7370e81833596f3d6fbcc0c93f625c8aa8150bc",
+    "tools/mission-outcome-vectors/hit-repair/0000.link.json": "sha256:26fcf82c25c6d4b900251cb03a6f81345eece088334939a8c616a49dc2c49a20",
+    "tools/mission-outcome-vectors/hit-repair/0001.json": "sha256:30591946280554f52f2750fe80d56d780183bfe201d2f6bbe34681e5160c230e",
+    "tools/mission-outcome-vectors/hit-repair/0001.link.json": "sha256:d08a3b165c318851558fcc226d456c6d8f84fff12e2bed2fa6d8f7c7e8097500",
+    "tools/mission-outcome-vectors/hit-repair/0002.json": "sha256:8f008499271d5fbfaa947ac736dc6d4e2a0013aa85ff7b0fde3b8120e4dbe623",
+    "tools/mission-outcome-vectors/hit-repair/0002.link.json": "sha256:bb0504a235f69f672a59f4a4e3106f959817f59881730cc4ecac3b4b8ced5d8f",
+    "tools/mission-outcome-vectors/hit-repair/0003.json": "sha256:6bdf9cab0a9bdf8bdb96959fd4b0119a2cde35c51875511e95372523945a428e",
+    "tools/mission-outcome-vectors/hit-repair/0003.link.json": "sha256:6e822ad381f705afd5d02b27370032fbce1da1361762e848f018df19383103f5",
+    "tools/mission-outcome-vectors/hit-repair/0004.json": "sha256:c3b2940fa9951bd2cf10ac81c576c7aa55a0984442f92960d035dba89ff98abd",
+    "tools/mission-outcome-vectors/hit-repair/0004.link.json": "sha256:611f016d4b8e507646ba58a691c7b2d6abaa248fa806b8b89d2421e801a7ab98",
+    "tools/mission-outcome-vectors/hit-repair/0005.json": "sha256:2933ae4ba862e7d12f6d1d877599faf9726d2925787ac5ccfaffe8dfa68c1461",
+    "tools/mission-outcome-vectors/hit-repair/0005.link.json": "sha256:5928daf739fae5626101a829c7581c7afa4918ce1be2f111a2713729cb941b9b",
+    "tools/mission-outcome-vectors/hit-repair/outcome.json": "sha256:89deca577804030f9499f8b5748920b42dbdd624e47d99a94d0d08a15ff5652e",
+    "tools/mission-outcome-vectors/resigned-claims-hit/0000.json": "sha256:467d1a42ac0a3a4ae13e338db7370e81833596f3d6fbcc0c93f625c8aa8150bc",
+    "tools/mission-outcome-vectors/resigned-claims-hit/0000.link.json": "sha256:26fcf82c25c6d4b900251cb03a6f81345eece088334939a8c616a49dc2c49a20",
+    "tools/mission-outcome-vectors/resigned-claims-hit/0001.json": "sha256:30591946280554f52f2750fe80d56d780183bfe201d2f6bbe34681e5160c230e",
+    "tools/mission-outcome-vectors/resigned-claims-hit/0001.link.json": "sha256:d08a3b165c318851558fcc226d456c6d8f84fff12e2bed2fa6d8f7c7e8097500",
+    "tools/mission-outcome-vectors/resigned-claims-hit/0002.json": "sha256:8f008499271d5fbfaa947ac736dc6d4e2a0013aa85ff7b0fde3b8120e4dbe623",
+    "tools/mission-outcome-vectors/resigned-claims-hit/0002.link.json": "sha256:bb0504a235f69f672a59f4a4e3106f959817f59881730cc4ecac3b4b8ced5d8f",
+    "tools/mission-outcome-vectors/resigned-claims-hit/0003.json": "sha256:6bdf9cab0a9bdf8bdb96959fd4b0119a2cde35c51875511e95372523945a428e",
+    "tools/mission-outcome-vectors/resigned-claims-hit/0003.link.json": "sha256:6e822ad381f705afd5d02b27370032fbce1da1361762e848f018df19383103f5",
+    "tools/mission-outcome-vectors/resigned-claims-hit/0004.json": "sha256:c3b2940fa9951bd2cf10ac81c576c7aa55a0984442f92960d035dba89ff98abd",
+    "tools/mission-outcome-vectors/resigned-claims-hit/0004.link.json": "sha256:611f016d4b8e507646ba58a691c7b2d6abaa248fa806b8b89d2421e801a7ab98",
+    "tools/mission-outcome-vectors/resigned-claims-hit/0005.json": "sha256:2933ae4ba862e7d12f6d1d877599faf9726d2925787ac5ccfaffe8dfa68c1461",
+    "tools/mission-outcome-vectors/resigned-claims-hit/0005.link.json": "sha256:5928daf739fae5626101a829c7581c7afa4918ce1be2f111a2713729cb941b9b",
+    "tools/mission-outcome-vectors/resigned-claims-hit/outcome.json": "sha256:e14b747221706ecf659d8d9f1aa391a3efe20ec2c8709823bc1e388981cd7cf9",
+    "tools/mission-outcome-vectors/runner-keys.json": "sha256:5fe65f6bec22ffd5c8eb7715e600db5beb7e6a0c1da431a94fea100e118f47bf",
+    "tools/mission-outcome-vectors/tampered/0000.json": "sha256:a60b74a84112a5155119b437b4f2aa793afa602932e03b4f8e7c125a62c3bcb6",
+    "tools/mission-outcome-vectors/tampered/0000.link.json": "sha256:db3b1f9f963428f1e90855f3cd2fcb394e6d28f42015a7c391b0658457d5ae2f",
+    "tools/mission-outcome-vectors/tampered/0001.json": "sha256:d84e483bd3b1b377ca7bde20c30393c6f98549799a87a287543cb3ee47ca2c34",
+    "tools/mission-outcome-vectors/tampered/0001.link.json": "sha256:5e8eb4a36e0260b535c5ea84d6b177c0f275a04d1b6c3a1254b74b2a3fe1c55a",
+    "tools/mission-outcome-vectors/tampered/0002.json": "sha256:12b9bccdbc1dba9e1c4ee63ab2ba8ae0742633974b39836d2ea03a7de4496135",
+    "tools/mission-outcome-vectors/tampered/0002.link.json": "sha256:a0873bbd31662c22fc3a7618633191800a9f0b501812d8b1c1a25ed9a30567e5",
+    "tools/mission-outcome-vectors/tampered/0003.json": "sha256:a8885ca72611cf7695efb687dc6467f16ecb6d54b1e5558069ed33ebe7d66021",
+    "tools/mission-outcome-vectors/tampered/0003.link.json": "sha256:d9634a812e98c06f5ac32e065c0c06395f5f4d6fd820407e27570b04f12cd3e7",
+    "tools/mission-outcome-vectors/tampered/0004.json": "sha256:84b8c1c9988e28dcf17328e769000069ac59771b93f992e5538ff1aaade5e467",
+    "tools/mission-outcome-vectors/tampered/0004.link.json": "sha256:f26a4570892324635d3ec032710d04800313b4a192e9574b7b9e954dc9aa99a4",
+    "tools/mission-outcome-vectors/tampered/outcome.json": "sha256:ce3b43c893ed708e887c4e246bcf04e541534aa0dac54f8eb628702d21acc1eb",
+    "tools/mission-outcome-vectors/two-drivers/0000.json": "sha256:44fde387528d5bbde237f6dd5b47ae7fb10698b439ec1a4e6c01dd9c5e388f0d",
+    "tools/mission-outcome-vectors/two-drivers/0000.link.json": "sha256:e9d32a96d56397b6ac5b729bb5d5606c89d09f2c7835cbeff6d080a26dca4b52",
+    "tools/mission-outcome-vectors/two-drivers/0001.json": "sha256:70507efaa708224f47009965330e03d897ab98994d4a957a5a6d3bb970835554",
+    "tools/mission-outcome-vectors/two-drivers/0001.link.json": "sha256:e8ab5f3de68534f3999f5794a42597827f958878b4ebe5079ae69fdfc14d929f",
+    "tools/mission-outcome-vectors/two-drivers/0002.json": "sha256:378963888b196a6e4bec1698209104b3470e089f18f7fbbe7c12eab0db5d3a54",
+    "tools/mission-outcome-vectors/two-drivers/0002.link.json": "sha256:3dd880ab24c7ed85c3a8aac1bd1eae46966d6c0e8bf904684cb730cc36739869",
+    "tools/mission-outcome-vectors/two-drivers/0003.json": "sha256:0fe8e338c4ad677d8c4146d226310c1f65f4ccfb04ebe50460590631668c9862",
+    "tools/mission-outcome-vectors/two-drivers/0003.link.json": "sha256:7b3b37fc10f9581f5946b70d9af29e4dc70731e80ac97559d20cdd3a6d9105b8",
+    "tools/mission-outcome-vectors/two-drivers/outcome.json": "sha256:4de860c292fe38b8470e8b0bd978fd2a76d3b5f6c8e0ff4054b4af3b2575b6dc"
+  },
+  "producer": "AETHER-PREDATOR-M scripts/mission_outcome_vectors.py",
+  "schema": "predator.mission-outcome-vectors-manifest/v1"
+}
