@@ -10,18 +10,22 @@ Aether AI LLC develops and maintains Predator and its tools, including UCL, Nano
 
 ## Predator subsystem map
 
-| System | Role |
-| :--- | :--- |
-| [R4D](#r4d--authorized-offensive-security) | Runs authorized security investigations. [UCL](#ucl) carries source-backed context across sessions and models. |
-| [Operator tools](#engineering-and-operator-tools) | P-BOX provides a disposable guest. Agent Browser and HTTP expose browser and service observations. |
-| [Nano](#nano-language-and-its-search-mechanics) | Represents rules, searches bounded candidates, and replays results. |
-| [Quantum Comm Ops](#quantum-comm-ops) | Delivers verifiable briefings that point workers to records in a shared evidence bank. |
-| [BLU4](#defensive-swarm-and-watchdog) | Evaluates signed observations against owner policy. AntiFlock observes network routes and Scrambler provides moving target defense. |
-| [ATL4S](#atlas-delivery) | Delivers approved repairs offline and records application, rollback, and revocation. |
-| [Model 1](#model-1-and-self-improvement-research) | Studies how training and replay affect decisions on held-out cases. |
-| [Quantum Oracle and QOTC](#quantum-oracle-and-qotc) | Support candidate evaluation and next-step selection across Predator workflows. |
+**Operations**
 
-The map follows operator tools, mission control, compute, defense, and verification. Solid lines show documented handoffs. Dashed lines mark proposed or optional paths.
+- **[R4D](#r4d--authorized-offensive-security)** runs authorized security tests. [UCL](#ucl) keeps the evidence available across sessions and models.
+- **[P-BOX](#p-box)** gives operators a disposable Linux desktop on a private server or local workstation.
+- **[Operator tools](#engineering-and-operator-tools)** let a reviewer follow a browser session or check a service response directly.
+- **[BLU4](#defensive-swarm-and-watchdog)** checks signed observations against the owner’s rules. AntiFlock checks network routes. Scrambler can redirect traffic.
+- **[ATL4S](#atlas-delivery)** delivers approved repairs offline and records each installation, rollback and revocation.
+
+**Evidence and research**
+
+- **[Quantum Comm Ops](#quantum-comm-ops)** sends briefings that link each claim to a record the recipient can verify.
+- **[Nano](#nano-language-and-its-search-mechanics)** tests rules within a fixed budget and replays the results.
+- **[Model 1](#model-1-and-self-improvement-research)** is a locally hosted research model. Studies measure its decisions on previously unseen cases.
+- **[Quantum Oracle and QOTC](#quantum-oracle-and-qotc)** score possible next steps and rank them for review.
+
+In the map below, solid lines show documented handoffs. Dashed lines show proposed or optional connections.
 
 <p align="center">
   <a href="docs/assets/predator-subsystem-map.svg"><img src="docs/assets/predator-subsystem-map.gif" width="960" alt="Predator subsystem map highlights operator tools, mission control, Nano and Atlas research, BLU4 defense, and verification and reuse in sequence."></a><br>
@@ -102,28 +106,28 @@ A typed "yes" in chat approves nothing, and a hold nobody answers lapses closed.
 
 <a id="the-private-cli-around-it"></a>
 
-**Predator CLI and RC.** The private CLI binds work to a mission, source revision, worktree, and memory pool. RC lets an operator observe an approved session, take control, and hand it back. RC is in controlled private preview.
+- **Predator’s private CLI** ties each task to an approved mission, source revision, workspace and evidence pool.
+- **Predator RC** lets an operator watch an approved session, take over and hand it back. RC is in private preview.
 
 <a id="codepro-and-system-2"></a>
 <a id="the-operator-workspace"></a>
 <a id="predator-features"></a>
 
-**CodePro and System-2.** CodePro dispatches scoped work. System-2 brings the returned claims, source references, and open questions into a shared record. UCL supplies the relevant mission context to each model. [Evidence accounting](docs/research/quantum-comm-ops.md#system2-evidence-accounting)
+- **CodePro** assigns work within the approved scope. UCL gives each model the relevant mission records.
+- **System-2** brings workers’ claims, sources and open questions into [one shared record](docs/research/quantum-comm-ops.md#system2-evidence-accounting).
 
 <a id="agentpool-circuitpool-and-protocol-1"></a><a id="genpool"></a>
 
-| Component | Responsibility |
-| :--- | :--- |
-| **AgentPool** | Coordinates scoped workers and collects their evidence under the owner’s approved mission. |
-| **CircuitPool** | Retains verified procedures with their provenance and rechecks preconditions before admitting a replay. |
-| **GenPool** | Plans learning cycles from pinned evidence and reserves independent evaluation in the plan. The published v0 runs in opt-in, plan-only mode. |
-| **Protocol 1** | Defines an optional advisory handoff to JEV for structured triage. Native verification supplies the result. |
+- **AgentPool** coordinates workers and collects evidence for the approved mission.
+- **CircuitPool** saves verified procedures with their sources and checks that the conditions still hold before replay.
+- **GenPool** plans training and independent evaluation from a fixed set of evidence. The current version is opt-in and produces plans only.
+- **Protocol 1** can send a case to JEV for an advisory review. A test on the software determines the result.
 
 <a id="ucl"></a>
 
 #### UCL · Model-agnostic context and memory
 
-R4D supports multiple model providers and self-hosted models. Unlimited Context (UCL), Aether AI LLC’s open-source context and memory layer, keeps source-backed mission evidence in named pools. A later session or a different model can retrieve the relevant records and continue from the same investigation. The operator binds each run to its approved scope.
+Unlimited Context (UCL) is Aether’s open-source memory system. It saves mission records with their sources so another session or model can continue the investigation. R4D supports multiple providers and self-hosted models. Each run stays within its approved scope.
 
 [Unlimited Context and local setup](https://github.com/AetherAi4/Unlimited-Context-LLM) · [Memory handling and safety](https://github.com/AetherAi4/Unlimited-Context-LLM/blob/main/SAFETY.md)
 
@@ -135,12 +139,8 @@ R4D supports multiple model providers and self-hosted models. Unlimited Context 
   <a href="https://github.com/AetherAi4/agent-browser"><img src="docs/assets/agent-browser-readme-badge.png" height="144" alt="Open the Agent Browser repository"></a>
 </p>
 
-Agent Browser is an open-source, self-hosted browser tool maintained by Aether AI LLC. In Predator, it gives the operator and agent a shared view of the same Chrome session during an authorized workflow. Predator’s HTTP integration checks service responses directly.
-
-| Integration | When to use it | Public reference |
-| :--- | :--- | :--- |
-| **Agent Browser** | In the recorded demo, the operator takes over at a two-factor prompt, completes it in the shared session, and hands control back. | [Repository and recorded demo](https://github.com/AetherAi4/agent-browser#readme) · [MCP integration](https://github.com/AetherAi4/agent-browser/blob/main/docs/MCP.md) |
-| **HTTP** | Read a status code or service response directly. In the recorded route pilot, an independent HTTPS probe checked application health while AntiFlock checked the route. | [HTTPS health-check walkthrough](docs/research/blu4-route-hold-demo.md) |
+- **Shared browser.** Agent Browser is Aether’s open-source, self-hosted tool for sharing a Chrome session. In the [recorded demo](https://github.com/AetherAi4/agent-browser#readme), the operator takes over for two-factor authentication and returns control. [MCP integration](https://github.com/AetherAi4/agent-browser/blob/main/docs/MCP.md)
+- **Direct service checks.** HTTP shows how a service responds. In the [route pilot](docs/research/blu4-route-hold-demo.md), an independent HTTPS check confirmed application health while AntiFlock checked the network route.
 
 <a id="p-box-htb-training"></a>
 
@@ -184,67 +184,65 @@ On a configured Linux/KVM workstation, choose **Systems → Launch P-BOX**. A se
 
 ##### Defensive verification for national security programs
 
-For a repair at a disconnected site, a customer needs to know who approved the work, what changed, how the result was independently checked and whether rollback succeeded. Predator separates these questions so a reviewer can follow the evidence after the VM is gone.
+A repair at a disconnected site should leave a record that outlasts the VM. Retain the signed approval, a description of the change, independent test results and any rollback record.
 
-| Feature | What it supports |
-| :--- | :--- |
-| **Signed authorization and environment broker** | Define the approved environment, schedule defensive checks and account for total CPU and memory use. |
-| **12 defensive lab profiles** | Rehearse tasks such as audit logging, service recovery and rollback. |
-| **R4D and Tasks** | Compare the mission plan with the recorded environment and work performed. |
-| **Crucible and Memory** | Revisit a decision checkpoint, test whether one observation changed the conclusion and trace the original records. |
-| **Nano and CFC research** | Benchmark which evidence to collect next and evaluate candidate policies independently. |
-| **Disconnected deployment** | Plan offline installation, verification, rollback and evidence handoff under customer control. |
+- **Signed approvals.** See who authorized the work, which environment they approved and when permission expires.
+- **Resource limits.** The environment broker schedules checks within the approved CPU and memory limits.
+- **12 defensive lab profiles.** Rehearse audit logging, service recovery and rollback before a field exercise.
+- **Mission review.** Use R4D and Tasks to compare the approved plan with what ran and where.
+- **Decision replay.** In Crucible, replay a decision without one observation. Follow the original evidence in Memory.
+- **Offline deployment.** Plan installation and rollback without network access. The customer decides who holds and reviews the evidence.
+- **Evidence selection.** Nano and CFC research compares ways to choose the next check. Independent evaluation is pending.
 
-**Public evidence.** Review [three live service cutovers in an Aether-owned P-BOX](docs/research/blu3-watchdog-validation.md#live-scrambler-rotation-in-p-box) and the [separate ATL4S offline repair and rollback trial](#atlas-delivery). The integrated automated workflow has been tested with simulated environments. Real-guest qualification and independent customer replay remain pending. [Discuss a defensive evaluation](#access-and-participation).
+**What has been tested.** Review [three live service cutovers in an Aether-owned P-BOX](docs/research/blu3-watchdog-validation.md#live-scrambler-rotation-in-p-box) and a [separate ATL4S offline repair and rollback trial](#atlas-delivery). The integrated workflow has run with simulated environments. Testing on a real guest and independent customer replay are still pending.
+
+[Discuss a defensive evaluation](#access-and-participation)
 
 <a id="the-cli-crucible-and-the-research-loop"></a>
 <a id="crucible-adaptive-modeling-and-quantum-depth"></a>
 
 #### Crucible: adaptive quantum threat modeling
 
-**Think of a lockpick. Hold tension, test one pin at a time, keep every pin that sets.** Crucible starts from a pinned source revision, a defined question and fixed acceptance checks; nothing already verified can slip while the next candidate is tested.
+Crucible helps reviewers decide which check to run next. It records the source revision, the question under review and the tests that must keep passing as new evidence comes in.
 
 <p align="center">
   <img src="docs/assets/crucible-lockpick.gif" width="960" alt="Illustrative Crucible lockpick diagram. A checkpoint holds verified evidence while candidate chains fan out. Modeled energy ranks tests; a native software receipt is required before a candidate can become a HIT. If configured, JEV gives advisory triage. Supported evidence and open obligations feed the next checkpoint, while the repair is validated separately. The four pins are schematic, not four executed workers."><br>
   <sub>One depth step of the loop, drawn as a lockpick. <a href="docs/assets/crucible-lockpick.svg">View the static diagram</a>.</sub>
 </p>
 
-The four pins show a **research design**, not four measured workers or native checks in every run. The [execution and evidence guide](docs/research/crucible-evidence-contract.md) separates the CFC selector, an admitted exploit ratchet and manual research, and defines the minimum candidate record and the native effect a zero-click claim needs. A model score, a worker proposal and a native result are different records.
+The four pins illustrate the design. The number of checks varies by run. The [execution and evidence guide](docs/research/crucible-evidence-contract.md) explains how to distinguish a model recommendation, a manual review and a result verified on the software.
 
 <a id="crucible-fan-out-depth"></a>
 ![A task page in the console: the Crucible fan-out depth grid with one column per admitted step and seven roles in each, then the exploration graph of steps, facts and findings, with an unverified record drawn dashed.](docs/media/predator-console/r4d-crucible.gif)
 
-The console rebuilds two graphs from a task's own records. **Fan-out depth** has one column per admitted step and one cell per role, with the settled cost against its cap; held and over-budget roles are named at the top. **Exploration** links each step to the facts it yielded and the findings those facts prove. A record that fails verification is drawn dashed and listed, never dropped. The clip uses sample records: no task on the public record has been drawn this way yet.
+- **Fan-out depth** shows the roles assigned to each step, what each role cost and which roles were paused or exceeded budget.
+- **Exploration** connects each step to the observations behind a finding. Dashed lines flag records that failed verification.
+
+The clip uses sample records. A live task has yet to be demonstrated in this view.
 
 <details>
 <summary><strong>The lock, part by part</strong></summary>
 
-##### The lock, part by part
+<a id="the-lock-part-by-part"></a>
 
-| In the lock | In Crucible | What it does |
-| :--- | :--- | :--- |
-| **Tension wrench** | **Master checkpoint (C)** | Holds verified evidence with provenance, signatures where present, passes that must not be lost, and open obligations. A manual checkpoint is not signed merely because it has a C label. |
-| **Pins** | **Candidate chains** | Fanout proposes alternatives from a checkpoint. A proposal and its QUBO ranking do not imply a native check ran. |
-| **The click** | **Native check** | The software itself says whether a pin set. No native receipt, no click. |
-| **A set pin** | **HIT** | Banked only with a native receipt. Misses, refutations and inconclusive results stay in the record with their limits. |
-| **Choosing the next pin** | **QUBO selection and evidence gate** | Modeled energy ranks a test; native outcomes decide. JEV participates only when an admitted stage records a typed call and its usage; its decision is advisory. |
-| **Working the set pin** | **Repair lane** | Pair a supported attack observation with a repair hypothesis and regression plan. A fix counts only after its own check. |
+- **Checkpoint.** The tension wrench represents the evidence already collected, its sources, any signatures, passing tests and open questions. A manual checkpoint can be unsigned.
+- **Candidates.** Each pin represents a possible explanation to test. The scoring model ranks the options. JEV can advise only when the run records its participation and cost.
+- **Verification.** The click represents a test on the software itself. A confirmed result (HIT) requires a receipt. The record also keeps misses, contradictory evidence and inconclusive results.
+- **Repair.** A confirmed issue needs a proposed fix and a regression test. The fix must pass its own check.
 
 </details>
 
 <details>
 <summary><strong>What happens in one cycle</strong></summary>
 
-##### What happens in one cycle
+<a id="what-happens-in-one-cycle"></a>
 
-| Step | What happens |
-| :--- | :--- |
-| **Pin** | Freeze the source revision, scope, evidence and acceptance checks. The tension. |
-| **Fan out** | Open several small candidate chains; each proposes a threat path or repair. |
-| **Model** | State target facts, choices, constraints and provenance. A bounded QUBO can rank tests; not every library chain has a populated energy profile. |
-| **Search** | Record the solver actually used. A classical minimum is valid; a simulator or quantum device is a separate, evidenced run. |
-| **Validate** | Run the admitted native check and keep its receipt. A proposal without that check remains a hypothesis. Record HIT, miss, refutation or inconclusive accurately. |
-| **Select and carry** | Carry supported evidence and open obligations into the next checkpoint. Verify any repair separately. |
+1. **Set the scope.** Fix the source revision, evidence and acceptance criteria.
+2. **Propose alternatives.** Identify possible explanations or repairs.
+3. **Rank the checks.** Record assumptions and constraints. Use a scoring model where one is available.
+4. **Record the method.** Identify the solver used. Keep separate records for classical, simulated and quantum hardware runs.
+5. **Verify the result.** Run the approved check on the software and retain its receipt, including negative or inconclusive outcomes.
+6. **Update the record.** Carry verified evidence and open questions into the next checkpoint. Test repairs separately.
 
 </details>
 
@@ -256,17 +254,15 @@ The console rebuilds two graphs from a task's own records. **Fan-out depth** has
 
 ##### Quantum depth
 
-Each cycle leaves a checkpoint; each checkpoint seeds the next intervention. A failed check can reveal a missing constraint or a repair obligation that shapes the next pin.
+Each checkpoint records what the team learned and what the next step must address.
 
 **C0 → Q1 → C1 → Q2 → C2 → Q3 → C3**
 
-| Label | Meaning |
-| :--- | :--- |
-| **C** | A saved evidence checkpoint. The tension at that depth. |
-| **Q** | A dependent quantum-method intervention when one actually ran. Manual C/Q shorthand can label research stages; the label alone is not an execution receipt. |
-| **Quantum depth** | How many evidenced, dependent quantum-method interventions ran in one chain. Circuit depth is a different number: the size of the circuit inside one intervention. |
+- **C** marks a saved evidence checkpoint.
+- **Q** marks a quantum-method step. Only steps with execution records count toward depth.
+- **Quantum depth** counts verified quantum-method steps that depend on earlier results. Circuit depth measures the circuit within a single step.
 
-The **ratchet** keeps verified earlier results and negative evidence visible while the next candidate is checked; it does not guarantee the next candidate passes. In the [CharLS case](docs/research/charls-q3.md), Q3 used C2's remaining repair obligation to move from **16/24 to 24/24** protected test passes, keeping all 16 earlier passes.
+Crucible keeps earlier successes and failures visible. In the [CharLS study](docs/research/charls-q3.md), the third step addressed a repair left open at the second checkpoint. Protected tests improved from **16/24 to 24/24** with all earlier passes preserved.
 
 [Product generations, research triggers and sources →](docs/research/generations.md)
 
@@ -275,7 +271,7 @@ The **ratchet** keeps verified earlier results and negative evidence visible whi
 <details>
 <summary><strong>Methods, evidence, and current limits</strong></summary>
 
-QUBO stands for quadratic unconstrained binary optimization; its energy is the modeled cost to minimize. Low energy is a reason to test a candidate, not proof it works; only the native check sets a pin.
+**QUBO** stands for quadratic unconstrained binary optimization. Its score helps prioritize checks. Only a test on the software can confirm the result.
 
 The public CharLS and QPACK studies used quantum-circuit simulation; the [joint5 pilot](docs/research/ibm-fez-pilot.md) is a separate hardware record. [Jev](https://docs.typesafe.ai/introduction) can provide structured triage only after the stage path is enabled, qualified and deployed; a `NOT_CONFIGURED` field, an adapter in source, or an offline preflight is not a provider call. A participating run records its typed decision, call count and spend; JEV never terminates a chain on its own.
 
@@ -304,15 +300,13 @@ V17 catalogs **426 research chains in 18 categories**. Each entry records a hypo
 <details>
 <summary><strong>What a chain contains, research mode, and the AX family</strong></summary>
 
-| What a chain contains | Why it helps |
-| :--- | :--- |
-| **Connected steps** | Show how a proposed path depends on earlier conditions. |
-| **Prerequisites and references** | Keep the model tied to stated assumptions and cited sources. |
-| **Routing category** | Organize the review around the relevant research surface. |
+- **Dependencies** show which earlier conditions each step requires.
+- **Sources** let reviewers check the assumptions behind a proposed explanation.
+- **Categories** group related cases for review.
 
 <a id="research-mode-start-with-a-chain-follow-the-cves"></a>
 
-**Research mode** follows chain and CVE references to develop cited hypotheses, counterexamples and proposed extensions; it is the c-stage of a pin. Source review and checks on the software must establish observed behavior before a modeled path becomes a finding.
+**Research mode** uses these sources and CVE records to propose explanations and look for counterexamples. Reviewers must check the source and confirm the behavior on the software before recording a finding.
 
 ##### AX · Anthropic SDK
 
@@ -324,17 +318,13 @@ AX001, AX002 and AX003 mark conditional local research paths with **Collection**
 
 #### CVE catalog and database
 
-The CVE library connects chain references to vulnerability records by CVE ID. The source record describes affected products and links to advisories. Enrichment adds context for review.
-
-| Part of the catalog | What it contributes |
-| :--- | :--- |
-| **CVE source records** | [CVE JSON 5.x](https://github.com/CVEProject/cvelistV5) imports and affected-product information. |
-| **Enrichment** | NVD adds vulnerability information. CISA’s Known Exploited Vulnerabilities (KEV) catalog flags documented exploitation. FIRST EPSS estimates the probability of exploitation. |
-| **Research review** | Deep-cycle integration reads shortlisted full CVE cards before ranking and records what was reviewed. |
+- **Affected products.** Look up a CVE ID to see affected products and advisories from [CVE JSON 5.x](https://github.com/CVEProject/cvelistV5) records.
+- **Risk context.** NVD adds technical detail. CISA’s Known Exploited Vulnerabilities catalog flags documented exploitation. FIRST’s EPSS estimates the likelihood of exploitation.
+- **Review history.** Predator reads the shortlisted records before ranking them and logs which ones it reviewed.
 
 <a id="cross-reference-in-research-mode-and-drive"></a>
 
-**Drive** uses the approved mission's pinned evidence for investigation and validation. Coverage and freshness depend on completed imports and pinned snapshots.
+**Drive** uses the evidence saved for the approved mission. Coverage depends on which records were imported and when.
 
 <a id="gen3-private-security"></a>
 
