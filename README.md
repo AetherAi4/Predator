@@ -249,7 +249,7 @@ A repair at a disconnected site should leave a record that outlasts the VM. Reta
 **Evidence and limits**
 
 - Aether recorded [three live service cutovers in P-BOX](docs/research/blu3-watchdog-validation.md#live-scrambler-rotation-in-p-box) and a [separate ATL4S offline repair trial](#atlas-delivery).
-- The integrated workflow used simulated environments. Qualification on a real guest and independent customer replay remain pending.
+- Wave 4 exercised the defensive runner and broker with simulated environments. Native Linux/KVM qualification and independent customer replay remain pending.
 
 [Discuss a defensive evaluation](#access-and-participation)
 
@@ -556,7 +556,7 @@ ATL4S delivers signed repairs to disconnected systems. The operator approves the
 
 - **Installation preflight.** Check the offline repair inputs and replay earlier installation and rollback receipts against the pinned verifier.
 - **Effective state.** Compare a separate observation of the audit setting with the approved repair and rollback history. All 22 test cases matched the expected outcome.
-- **Customer verification kit.** An offline reviewer checked the evidence against a trust record and inventory retained before the exercise. The same-machine trial caught all three missing inventories. Independent verification on a second machine is pending.
+- **Customer verification kit.** The offline verifier compares the package with separately held trust records and expected file hashes. In a same-machine simulation, it detected missing evidence in all three omission tests. Independent verification on a second machine is pending.
 
 <a id="atl4s-deliver-preview"></a>
 
