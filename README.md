@@ -57,7 +57,7 @@ In the map below, solid lines show documented handoffs. Dashed lines show propos
 
 R4D is Predator’s red team for authorized security testing. Its private research case files identify the approved environment, the checks performed, and what Aether has disclosed publicly.
 
-[Console](#r4d-console) · [Operator tools](#engineering-and-operator-tools) · [UCL](#ucl) · [Agent Browser and HTTP](#agent-browser-and-http) · [P-BOX](#p-box) · [Crucible](#crucible-adaptive-quantum-threat-modeling) · [Nano × R4D](#nano-language-and-its-search-mechanics) · [Gen3 and HTB](#gen3-private-security)
+[Console](#r4d-console) · [Operator tools](#engineering-and-operator-tools) · [UCL](#ucl) · [Agent Browser × R4D & HTTP](#agent-browser-and-http) · [P-BOX](#p-box) · [Crucible](#crucible-adaptive-quantum-threat-modeling) · [Nano × R4D](#nano-language-and-its-search-mechanics) · [Gen3 and HTB](#gen3-private-security)
 
 <a id="r4d-console"></a><a id="contract-walkthrough"></a>
 
@@ -153,14 +153,19 @@ Unlimited Context (UCL) is Aether’s open-source memory system. It saves missio
 
 <a id="agent-browser-and-http"></a>
 
-### [Agent Browser](https://github.com/AetherAi4/agent-browser) and HTTP
+### [Agent Browser](https://github.com/AetherAi4/agent-browser) × R4D & HTTP
 
 <p align="center">
   <a href="https://github.com/AetherAi4/agent-browser"><img src="docs/assets/agent-browser-readme-badge.png" height="144" alt="Open the Agent Browser repository"></a>
 </p>
 
-- **Shared browser.** Agent Browser is Aether’s open-source, self-hosted tool for sharing a Chrome session. In the [recorded demo](https://github.com/AetherAi4/agent-browser#readme), the operator takes over for two-factor authentication and returns control. [MCP integration](https://github.com/AetherAi4/agent-browser/blob/main/docs/MCP.md)
-- **Direct service checks.** HTTP shows how a service responds. In the [route pilot](docs/research/blu4-route-hold-demo.md), an independent HTTPS check confirmed application health while AntiFlock checked the network route.
+- **Shared Chrome session.** Watch the agent navigate, click and type in a self-hosted browser. [Nine MCP tools](https://github.com/AetherAi4/agent-browser/blob/main/docs/MCP.md) expose the controls to compatible clients.
+- **Operator takeover.** Pause the agent for [two-factor authentication](https://github.com/AetherAi4/agent-browser#readme). R4D checks session ownership and blocks handback when it detects a sign-in prompt.
+- **Controlled navigation.** R4D checks model-requested destinations against the operator’s request and the current host. Page content cannot expand that scope.
+- **Browser evidence.** Inspect page text, accessibility data and [PNG snapshots](https://github.com/AetherAi4/agent-browser/blob/main/docs/API.md). R4D’s CLI keeps screenshots and browser credentials out of the planning model.
+- **HTTP evidence.** Record response status and a SHA-256 hash of the body. Review component fingerprints and redacted counts of sensitive data matches.
+- **Endpoint review.** R4D flags same-origin links and forms for review. New paths require separate scope approval.
+- **Route verification.** In the [AntiFlock pilot](docs/research/blu4-route-hold-demo.md), HTTPS returned 204. Predator held the protected operation because the observed gateway differed from the one the owner approved.
 
 <a id="p-box-htb-training"></a><a id="p-box"></a>
 <a id="disposable-pwnbox-for-autonomous-missions"></a>
