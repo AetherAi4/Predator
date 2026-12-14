@@ -121,7 +121,7 @@ R4D is Predator’s red team for authorized security testing. Its private resear
 
 ### Enterprise security
 
-Wave 5 adds offline checks for owner-approved exports and software artifacts. Aether tested these checks with synthetic records. Native execution and automatic integration across Predator remain unverified.
+R4D checks owner-approved exports and software artifacts offline. Aether tested these checks with synthetic records. Native execution and automatic integration across Predator remain unverified.
 
 - **Active Directory.** Compare directory settings with the owner’s approved baseline.
   - Identify changes to privileged group membership, permissions and delegated access.
@@ -266,7 +266,7 @@ A repair at a disconnected site should leave a record that outlasts the VM. Reta
 **Evidence and limits**
 
 - Aether recorded [three live service cutovers in P-BOX](docs/research/blu3-watchdog-validation.md#live-scrambler-rotation-in-p-box) and a [separate ATL4S offline repair trial](#atlas-delivery).
-- Wave 4 exercised the defensive runner and broker with simulated environments. Native Linux/KVM qualification and independent customer replay remain pending.
+- P-BOX tests exercised the defensive runner and broker in simulated environments. Native Linux/KVM qualification and independent customer replay remain pending.
 
 [Discuss a defensive evaluation](#access-and-participation)
 
@@ -548,7 +548,7 @@ BLU4 combines signed observations to decide whether an owner-approved response i
 - **402 of 402 requests completed** in a Linux container rehearsal. Twenty needed one retry.
 - **Test conditions.** NGINX and Scrambler ran with local clients and a simulated route sensor. Production enrollment and rule promotion are pending. [Transcript](docs/media/blu4-suite/README.md)
 
-**Wave 4 service recovery tests** used a simulated service and signed client observations.
+**BLU4 service recovery tests** used a simulated service and signed client observations.
 
 - **Customer-visible recovery.** A client opens the service, retrieves an item summary and checks the returned value over time. A healthy front page alone cannot establish recovery.
 - **Neighbor health.** Paired runs compare the same fault with response enabled and disabled while monitoring a second service.
@@ -590,13 +590,13 @@ ATL4S delivers signed repairs to disconnected systems. The operator approves the
 - **Roll back and revoke.** Rollback restored the original settings. A signed revocation blocked a fresh installation. [Verify the receipts](docs/research/atlas-receipt-verification.md)
 - **Check the signature format.** The trial used Ed25519. The [dual-signature format](docs/research/atlas-receipt-v2.md) adds ML-DSA-65 and has separate fixture evidence.
 
-**Wave 4 offline recovery tests** used recorded receipts and simulated customer custody.
+**ATL4S offline recovery tests** used recorded receipts and simulated customer custody.
 
 - **Installation preflight.** Check the offline repair inputs and replay earlier installation and rollback receipts against the pinned verifier.
 - **Effective state.** Compare a separate observation of the audit setting with the approved repair and rollback history. All 22 test cases matched the expected outcome.
 - **Customer verification kit.** The offline verifier compares the package with separately held trust records and expected file hashes. In a same-machine simulation, it detected missing evidence in all three omission tests. Independent verification on a second machine is pending.
 
-**Wave 5 offline repair tests** use synthetic evidence.
+**Offline repair tests** use synthetic evidence.
 
 - **SQL auditing.** Verify that a repair enabled SQL Server auditing.
   - Match the signed repair receipt to the approved plan, installation and database.
@@ -762,7 +762,7 @@ Quantum Comm Ops sends short briefings that point recipients to verifiable evide
 
 Gen3 records document the research missions, training fixtures, and hardware experiments. Gen4 qualification focuses on what a reviewer can check for a specific system, revision, and environment. [Generation history and qualification goals](docs/research/generations.md) · [Documentation and evidence index](docs/README.md)
 
-- **Wave 4 release checks.** The qualification workflow pins one revision for Windows and Linux, checks the release manifests and stages an offline installation kit.
+- **Release checks.** The qualification workflow pins one revision for Windows and Linux, checks the release manifests and stages an offline installation kit.
 - **Integrated review.** A shared test harness records results, failures and blocked cases against predefined criteria. Full release qualification and a disconnected customer demonstration remain pending.
 
 <a id="gen3-private-security"></a>
