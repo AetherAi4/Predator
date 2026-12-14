@@ -119,6 +119,15 @@ R4D is Predator’s red team for authorized security testing. Its private resear
 - **Missing approvals.** In a trial, a re-signed [mission pack](docs/research/mission-pack-v1.md) passed its integrity check. Comparing it with a separately retained list of required records exposed the missing approval.
 - **Next steps.** The [Next tab](docs/media/predator-console/r4d-next.gif) suggests up to five registered runs and starts none automatically. Its ranking has been tested on samples.
 
+### Enterprise security
+
+Wave 5 adds offline checks for owner-approved exports and software artifacts. Aether tested these checks with synthetic records. Native execution and automatic integration across Predator remain unverified.
+
+- **Active Directory.** Compare privileged groups, permissions, Kerberos settings, domain trusts and Group Policy against an approved baseline.
+- **Azure DevOps.** Check repository protections, pipeline approvals and service accounts. Match each build to its approved source revision.
+- **SQL Server.** Review authentication, auditing, encryption, linked servers and SCCM roles. Missing evidence leaves the assessment open.
+- **Linux binaries.** Inspect little-endian ELF64 files without running them. Compare sections, dependencies, build IDs and file hashes across releases.
+
 <a id="engineering-and-operator-tools"></a>
 
 ### Operator tools and coordination
@@ -253,6 +262,11 @@ A repair at a disconnected site should leave a record that outlasts the VM. Reta
 
 [Discuss a defensive evaluation](#access-and-participation)
 
+#### Research Grounds
+
+- **Eight offline exercises** cover Linux applications, Windows policy records, source code and compiled artifacts.
+- **Repair checks** compare proposed fixes with independent observations. Replay preserves the first result, flags regressions and leaves conflicting evidence unresolved.
+
 <a id="the-cli-crucible-and-the-research-loop"></a>
 <a id="crucible-adaptive-modeling-and-quantum-depth"></a>
 
@@ -378,6 +392,7 @@ The [Anthropic research card](docs/assets/anthropic-sdk-crucible-private.svg) ma
 - **Affected products.** Look up a CVE ID to see affected products and advisories from [CVE JSON 5.x](https://github.com/CVEProject/cvelistV5) records.
 - **Risk context.** NVD adds technical detail. CISA’s Known Exploited Vulnerabilities catalog flags documented exploitation. FIRST’s EPSS estimates the likelihood of exploitation.
 - **Review history.** Predator reads the shortlisted records before ranking them and logs which ones it reviewed.
+- **Dependency review.** Compare CycloneDX 1.5 software inventories with pinned OSV advisories for PyPI and npm. A version match flags a component for review. Java coverage is limited to an offline Log4Shell exercise.
 
 <a id="cross-reference-in-research-mode-and-drive"></a>
 
@@ -466,6 +481,11 @@ BLU4 combines signed observations to decide whether an owner-approved response i
 - **Coverage.** [Sensors](docs/research/blu4-sensor-kit-v1.md) report on routes, web traffic, hosts and tool calls. A silent sensor leaves a visible gap.
 - **Approval.** New rules start in observation mode. The owner [sets the scope and duration](docs/research/blu4-promotion-ladder-v1.md) of any action.
 - **Corroboration.** A [service-wide hold](docs/research/blu4-contract-v1.md) requires agreement from two independent types of sensor.
+
+**Windows security review** uses sanitized records and signed reports offline.
+
+- **Authentication and services.** Review legacy authentication, WebDAV policy, service startup settings and approved exceptions.
+- **Runtime integrity.** Compare reported application components and instrumentation with the approved software revision. Flag missing or stale observations for review.
 
 [AntiFlock × BLU4](#antiflock) · [Scrambler × BLU4](#scrambler) · [Recovery demo](#blu4-suite-demonstration) · [Check a record](#checking-a-blu4-record-yourself)
 
@@ -558,6 +578,12 @@ ATL4S delivers signed repairs to disconnected systems. The operator approves the
 - **Effective state.** Compare a separate observation of the audit setting with the approved repair and rollback history. All 22 test cases matched the expected outcome.
 - **Customer verification kit.** The offline verifier compares the package with separately held trust records and expected file hashes. In a same-machine simulation, it detected missing evidence in all three omission tests. Independent verification on a second machine is pending.
 
+**Wave 5 offline repair tests** use synthetic evidence.
+
+- **SQL auditing.** Use an independent observer’s signed before-and-after records to confirm that a repair enabled SQL Server auditing.
+- **Windows recovery.** Check patch records, pending reboots and service state after restart. Verify application recovery against a fresh runtime report.
+- **Software replacement.** Compare signed records of Linux binaries and dependency inventories before an update, after replacement and after rollback.
+
 <a id="atl4s-deliver-preview"></a>
 
 ### Deliver workspace · Design preview
@@ -591,6 +617,7 @@ Follow a package from signing to arrival, installation and retest. The preview s
 - **Local model.** Aether runs Qwen3.5-9B locally and trains a small adapter while keeping the base model fixed.
 - **Decision accuracy.** In one study, accuracy rose from **49% to 91%** on 400 held-out synthetic cases.
 - **Harder cases.** When the model had to follow evidence across functions, an independent checker confirmed **18 of 46** findings. [Training and evaluation](docs/research/quantum-comm-ops.md#model-1-phase-a)
+- **[Research Grounds](#research-grounds).** Across 43 offline control records, the evaluator accepted five correct repairs, rejected ten incorrect or unchanged submissions and caught one regression. Independent model comparisons remain unscored.
 
 <a id="3-reconstruction-and-replay"></a>
 
