@@ -123,10 +123,18 @@ R4D is Predator’s red team for authorized security testing. Its private resear
 
 Wave 5 adds offline checks for owner-approved exports and software artifacts. Aether tested these checks with synthetic records. Native execution and automatic integration across Predator remain unverified.
 
-- **Active Directory.** Compare privileged groups, permissions, Kerberos settings, domain trusts and Group Policy against an approved baseline.
-- **Azure DevOps.** Check repository protections, pipeline approvals and service accounts. Match each build to its approved source revision.
-- **SQL Server.** Review authentication, auditing, encryption, linked servers and SCCM roles. Missing evidence leaves the assessment open.
-- **Linux binaries.** Inspect little-endian ELF64 files without running them. Compare sections, dependencies, build IDs and file hashes across releases.
+- **Active Directory.** Compare directory settings with the owner’s approved baseline.
+  - Identify changes to privileged group membership, permissions and delegated access.
+  - Check Kerberos policy, domain trusts and Group Policy hashes. Flag incomplete or stale exports.
+- **Azure DevOps.** Trace an approved source revision through build and deployment records.
+  - Check branch protections, required reviewers and pipeline approvals.
+  - Review service account roles, service connection owners and variable protection settings without recording secret values.
+- **SQL Server.** Review sanitized configuration exports without connecting to the database.
+  - Compare administrator privileges, linked-server relationships and scoped SCCM roles.
+  - Check authentication, auditing, database encryption and encrypted connections. Missing audit evidence leaves the result open.
+- **Linux binaries.** Inspect little-endian ELF64 files without running them.
+  - Read the target architecture, GNU build ID, declared dependencies and embedded resources.
+  - Compare whole-file and section hashes to locate changes between approved builds.
 
 <a id="engineering-and-operator-tools"></a>
 
@@ -264,8 +272,12 @@ A repair at a disconnected site should leave a record that outlasts the VM. Reta
 
 #### Research Grounds
 
-- **Eight offline exercises** cover Linux applications, Windows policy records, source code and compiled artifacts.
-- **Repair checks** compare proposed fixes with independent observations. Replay preserves the first result, flags regressions and leaves conflicting evidence unresolved.
+- **Eight offline exercises** cover Linux applications, Windows policy records and software behavior.
+  - Compare source code with a compiled Python artifact and check configuration consistency across platforms.
+  - Each exercise fixes the input files, permitted evidence and time limits so reviewers can repeat the same task.
+- **Repair checks** test whether a proposed fix restored the expected behavior.
+  - Preserve the first diagnosis and repair proposal, then check the outcome using independent observations and regression tests.
+  - Keep the case open when the fault persists. Record uncertainty when observations disagree.
 
 <a id="the-cli-crucible-and-the-research-loop"></a>
 <a id="crucible-adaptive-modeling-and-quantum-depth"></a>
@@ -392,7 +404,9 @@ The [Anthropic research card](docs/assets/anthropic-sdk-crucible-private.svg) ma
 - **Affected products.** Look up a CVE ID to see affected products and advisories from [CVE JSON 5.x](https://github.com/CVEProject/cvelistV5) records.
 - **Risk context.** NVD adds technical detail. CISA’s Known Exploited Vulnerabilities catalog flags documented exploitation. FIRST’s EPSS estimates the likelihood of exploitation.
 - **Review history.** Predator reads the shortlisted records before ranking them and logs which ones it reviewed.
-- **Dependency review.** Compare CycloneDX 1.5 software inventories with pinned OSV advisories for PyPI and npm. A version match flags a component for review. Java coverage is limited to an offline Log4Shell exercise.
+- **Dependency review.** Compare CycloneDX 1.5 inventories with pinned OSV advisories for PyPI and npm.
+  - Flag matching versions for review and retain signed exceptions or conflicting evidence alongside each finding.
+  - Java coverage is limited to an offline Log4Shell exercise that distinguishes Log4j Core from API-only inventories.
 
 <a id="cross-reference-in-research-mode-and-drive"></a>
 
@@ -484,8 +498,12 @@ BLU4 combines signed observations to decide whether an owner-approved response i
 
 **Windows security review** uses sanitized records and signed reports offline.
 
-- **Authentication and services.** Review legacy authentication, WebDAV policy, service startup settings and approved exceptions.
-- **Runtime integrity.** Compare reported application components and instrumentation with the approved software revision. Flag missing or stale observations for review.
+- **Authentication and services.** Review Windows authentication and service records against owner policy.
+  - Check legacy NTLM use, DCOM settings and whether an approved exception still applies.
+  - Compare WebClient startup and running states with policy. Review WebDAV policy separately.
+- **Runtime integrity.** Compare signed application reports with the approved software revision.
+  - Check the installed file hash, loaded components and authorized instrumentation for the same application.
+  - Flag stale reports and missing observations so reviewers can see which checks remain unresolved.
 
 [AntiFlock × BLU4](#antiflock) · [Scrambler × BLU4](#scrambler) · [Recovery demo](#blu4-suite-demonstration) · [Check a record](#checking-a-blu4-record-yourself)
 
@@ -580,9 +598,15 @@ ATL4S delivers signed repairs to disconnected systems. The operator approves the
 
 **Wave 5 offline repair tests** use synthetic evidence.
 
-- **SQL auditing.** Use an independent observer’s signed before-and-after records to confirm that a repair enabled SQL Server auditing.
-- **Windows recovery.** Check patch records, pending reboots and service state after restart. Verify application recovery against a fresh runtime report.
-- **Software replacement.** Compare signed records of Linux binaries and dependency inventories before an update, after replacement and after rollback.
+- **SQL auditing.** Verify that a repair enabled SQL Server auditing.
+  - Match the signed repair receipt to the approved plan, installation and database.
+  - Require an independent observer’s signed before-and-after evidence before confirming the change.
+- **Windows recovery.** Check whether an approved change took effect after restart.
+  - Review update records and pending reboots, then compare the service’s startup setting with its observed running state.
+  - Require a fresh runtime report from the expected application instance before confirming recovery.
+- **Software replacement.** Verify updates and rollbacks against signed evidence.
+  - Compare Linux file and component hashes before and after an approved replacement.
+  - Check a fresh dependency inventory after an update or rollback to verify which versions are present.
 
 <a id="atl4s-deliver-preview"></a>
 
@@ -617,7 +641,9 @@ Follow a package from signing to arrival, installation and retest. The preview s
 - **Local model.** Aether runs Qwen3.5-9B locally and trains a small adapter while keeping the base model fixed.
 - **Decision accuracy.** In one study, accuracy rose from **49% to 91%** on 400 held-out synthetic cases.
 - **Harder cases.** When the model had to follow evidence across functions, an independent checker confirmed **18 of 46** findings. [Training and evaluation](docs/research/quantum-comm-ops.md#model-1-phase-a)
-- **[Research Grounds](#research-grounds).** Across 43 offline control records, the evaluator accepted five correct repairs, rejected ten incorrect or unchanged submissions and caught one regression. Independent model comparisons remain unscored.
+- **[Research Grounds](#research-grounds).** The evaluator preserved 43 first results from offline controls.
+  - It accepted five correct repairs, rejected ten incorrect or unchanged submissions and caught one regression.
+  - It preserved uncertainty when observations conflicted. Independent model comparisons remain unscored.
 
 <a id="3-reconstruction-and-replay"></a>
 
