@@ -115,6 +115,8 @@ R4D is Predator’s red team for authorized security testing. Its private resear
 
 - **Operator control.** The Console shows the operator, scope and permitted actions across R4D, BLU4 and ATL4S. Changes require a local signature.
 - **Approval checks.** In a scripted trial, only the approved request wrote a file. Denial, timeout and signer failure blocked the write. Live model chat remains untested. [Trial records](docs/research/console-approvals-v1.md)
+- **Decision history.** Trace a decision to the signed observation and journal entries available at the time. Later evidence stays visible without changing the original record.
+- **Missing approvals.** In a trial, a re-signed [mission pack](docs/research/mission-pack-v1.md) passed its integrity check. Comparing it with a separately retained list of required records exposed the missing approval.
 - **Next steps.** The [Next tab](docs/media/predator-console/r4d-next.gif) suggests up to five registered runs and starts none automatically. Its ranking has been tested on samples.
 
 <a id="engineering-and-operator-tools"></a>
@@ -236,6 +238,8 @@ A repair at a disconnected site should leave a record that outlasts the VM. Reta
 
 - **Signed approvals.** See who authorized the work, which environment they approved and when permission expires.
 - **Resource limits.** The environment broker schedules checks within the approved CPU and memory limits.
+- **Signed R4D checks.** The defensive runner binds an approved audit-logging check to one environment request. It rechecks permission during the run and requests shutdown if authority expires.
+- **Linux/KVM isolation.** The opt-in provider separates supervision from observation. The broker keeps resources reserved until it can verify disposal of the exact VM.
 - **12 defensive lab profiles.** Rehearse audit logging, service recovery and rollback before a field exercise.
 - **Mission review.** Use R4D and Tasks to compare the approved plan with what ran and where.
 - **Decision replay.** In Crucible, replay a decision without one observation. Follow the original evidence in Memory.
@@ -245,7 +249,7 @@ A repair at a disconnected site should leave a record that outlasts the VM. Reta
 **Evidence and limits**
 
 - Aether recorded [three live service cutovers in P-BOX](docs/research/blu3-watchdog-validation.md#live-scrambler-rotation-in-p-box) and a [separate ATL4S offline repair trial](#atlas-delivery).
-- The integrated workflow used simulated environments. Qualification on a real guest and independent customer replay remain pending.
+- Wave 4 exercised the defensive runner and broker with simulated environments. Native Linux/KVM qualification and independent customer replay remain pending.
 
 [Discuss a defensive evaluation](#access-and-participation)
 
@@ -270,6 +274,7 @@ The four pins illustrate the design. The number of checks varies by run. The [ex
 
 - **Fan-out depth** shows the roles assigned to each step, what each role cost and which roles were paused or exceeded budget.
 - **Exploration** connects each step to the observations behind a finding. Dashed lines flag records that failed verification.
+- **Evidence review.** Follow the same checkpoint across Tasks, Crucible and Memory to see which observation supported a decision and whether a later rollback changed the current state.
 
 The clip uses sample records. A live task has yet to be demonstrated in this view.
 
@@ -392,6 +397,9 @@ The [Anthropic research card](docs/assets/anthropic-sdk-crucible-private.svg) ma
 
 Nano helps R4D choose what to check next. An independent verifier checks the results before the team reuses them.
 
+- **Repeatable comparisons.** Two runs of 19 public examples produced identical records across five approaches to selecting evidence.
+- **Candidate checks.** The evaluator rejects incomplete or incompatible selection rules before scoring. The reserved evaluation remains unscored and the current policy stays in place.
+
 <a id="three-engines"></a><a id="the-three-engines-in-plain-words"></a><a id="how-nano-represents-a-stalled-case"></a>
 
 [Engine 1 · Rank](#1-adaptive-energy-tokenizer) · [Engine 2 · Test](#2-classical-brute-force-engine) · [Engine 3 · Replay with Model 1](#3-reconstruction-and-replay)
@@ -502,6 +510,12 @@ BLU4 combines signed observations to decide whether an owner-approved response i
 - **402 of 402 requests completed** in a Linux container rehearsal. Twenty needed one retry.
 - **Test conditions.** NGINX and Scrambler ran with local clients and a simulated route sensor. Production enrollment and rule promotion are pending. [Transcript](docs/media/blu4-suite/README.md)
 
+**Wave 4 service recovery tests** used a simulated service and signed client observations.
+
+- **Customer-visible recovery.** A client opens the service, retrieves an item summary and checks the returned value over time. A healthy front page alone cannot establish recovery.
+- **Neighbor health.** Paired runs compare the same fault with response enabled and disabled while monitoring a second service.
+- **Rollback and recurrence.** All 30 pairs matched the expected outcomes, including a later outage and a failed rollback. Native service qualification is pending.
+
 <a id="what-an-operator-sees"></a>
 <a id="the-blu4-console"></a>
 <a id="blu4-console"></a>
@@ -537,6 +551,12 @@ ATL4S delivers signed repairs to disconnected systems. The operator approves the
 - **Install and restart.** A synthetic audit-logging repair survived reboot on an Aether-owned Linux guest with no network adapter. Repeating the request produced one change. [Qualification report](docs/research/atlas-delivery-qualification.md)
 - **Roll back and revoke.** Rollback restored the original settings. A signed revocation blocked a fresh installation. [Verify the receipts](docs/research/atlas-receipt-verification.md)
 - **Check the signature format.** The trial used Ed25519. The [dual-signature format](docs/research/atlas-receipt-v2.md) adds ML-DSA-65 and has separate fixture evidence.
+
+**Wave 4 offline recovery tests** used recorded receipts and simulated customer custody.
+
+- **Installation preflight.** Check the offline repair inputs and replay earlier installation and rollback receipts against the pinned verifier.
+- **Effective state.** Compare a separate observation of the audit setting with the approved repair and rollback history. All 22 test cases matched the expected outcome.
+- **Customer verification kit.** The offline verifier compares the package with separately held trust records and expected file hashes. In a same-machine simulation, it detected missing evidence in all three omission tests. Independent verification on a second machine is pending.
 
 <a id="atl4s-deliver-preview"></a>
 
@@ -688,6 +708,9 @@ Quantum Comm Ops sends short briefings that point recipients to verifiable evide
 ### Project history and qualification
 
 Gen3 records document the research missions, training fixtures, and hardware experiments. Gen4 qualification focuses on what a reviewer can check for a specific system, revision, and environment. [Generation history and qualification goals](docs/research/generations.md) · [Documentation and evidence index](docs/README.md)
+
+- **Wave 4 release checks.** The qualification workflow pins one revision for Windows and Linux, checks the release manifests and stages an offline installation kit.
+- **Integrated review.** A shared test harness records results, failures and blocked cases against predefined criteria. Full release qualification and a disconnected customer demonstration remain pending.
 
 <a id="gen3-private-security"></a>
 
