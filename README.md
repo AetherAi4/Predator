@@ -24,6 +24,7 @@ Aether AI LLC publishes the verification tools, sample evidence, demonstrations 
 - **Defense contractors.** Compare a supplier’s software release with the approved build in [Enterprise security](#enterprise-security). Follow changes through retest and prepare a [signed report](#investigations-and-reports) for your customer.
 - **National security programs.** Review who can approve work in the [Console](#r4d-console). [Rehearse a repair](#p-box-verification), follow [delivery to a disconnected site](#atlas-delivery) and [verify the incident record offline](#checking-a-blu4-record-yourself).
 - **New to Predator.** If your website loads but customers can’t finish checkout, see how [browser checks](#agent-browser-and-http) and a [lab rehearsal](#web-policy-review) help narrow down what changed. The [subsystem map](#predator-subsystem-map) and [glossary](#glossary) explain the tools.
+- **Instructors and researchers.** [Build a lab](#build-your-own-lab), turn it into a [private lesson](#creator-studio) or explore how [GenPool tests a proposed improvement](#genpool-research).
 - **Security engineers.** Explore [application security testing](#agent-browser-and-http), [software supply chain checks](#enterprise-security) and [CVE and dependency review](#cve-catalog-and-database). See how [BLU4 uses findings to check defenses](#defensive-swarm-and-watchdog).
 
 <a id="how-it-works"></a>
@@ -284,7 +285,7 @@ The Console groups software and application evidence into 11 sections. Aether te
 - **CircuitPool** saves verified procedures with their sources and checks that the conditions still hold before replay.
   - Keep successful recoveries alongside failed attempts. Give less weight to procedures that caused regressions.
   - Check that a procedure fits the current application, remains qualified and has current authorization. Each new repair needs its own approval.
-- **GenPool** plans training and independent evaluation from a fixed set of evidence. The current version is opt-in and produces plans only.
+- **GenPool** plans training and independent evaluation from a fixed set of evidence. The planner is opt-in. [Training Studio](#training-studio) handles separately approved local training.
 - **Protocol 1** can send a case to JEV for an advisory review. A test on the software determines the result.
 
 <a id="ucl"></a>
@@ -382,13 +383,39 @@ On a configured Linux/KVM workstation, choose **Systems → Launch P-BOX**. A se
 
 #### Build your own lab
 
-- **Visual Lab Builder.** Choose from 12 templates and 36 defensive exercises. Save the setup as a blueprint another reviewer can inspect.
-  - Define the expected behavior, record the starting configuration and compare a proposed change with the original.
-  - Rehearse a service restart or [web policy change](#web-policy-review). Check that other services stay available and restore the original settings.
-- **Experiment controls.** Pause at a checkpoint, resume an approved session or cancel the exercise.
+Start with a question your team needs to answer. Can customers still check out after a policy change? Is the supplier’s approved build running after a restart? Can you restore every required record from a backup?
+
+- **Environment Studio.** Choose from 12 templates and 36 defensive exercises, or design a custom lab.
+  - Connect components, review permissions and resource needs, then save a versioned blueprint.
+  - Reopen a saved setup, restore an earlier configuration or replay an exercise.
+- **Experiment Studio.** Define what must keep working and review the checks before a run.
+  - Compare the original setup with a proposed change. Check the browser journey, HTTP responses and neighboring services separately.
+  - Schedule a repeat check, suppress duplicate requests and reopen signed evidence. An interrupted run stays unresolved until the outcome can be verified.
+- **Session controls.** Pause at a checkpoint, resume an approved session or cancel the exercise.
   - In simulated sessions, the lab stopped and released its reservation when approval expired, the owner revoked access or the operator stopped the run.
 
-Aether tested the builder in Chromium with a local application and simulated resource reservations. Multi-machine setup and independent cleanup verification on customer equipment remain unverified.
+Aether tested these workflows with local applications and simulated resources. Multi-machine setup and independent cleanup verification on customer equipment remain unverified.
+
+#### Creator Studio
+
+Turn a saved lab into a private lesson. For example, ask a learner to explain why a website passes its health check while checkout fails, then identify the evidence that supports their answer.
+
+- **Lesson authoring.** Choose from 14 original defensive exercises or write a guided lesson. Preview the learner’s view, recover earlier drafts and freeze a revision for use in a course.
+- **Assignments and assessment.** Organize lessons in a private catalog, set practice windows and review scores. The instructor can compare a learner’s first decision with later attempts and the evidence they cited.
+- **Offline practice.** Prepare signed lesson exports, offline workbooks and printable PDFs. Sending reviewed practice to [Training Studio](#training-studio) requires separate consent.
+
+The local preview uses one operator and simulated participants. Authenticated multi-user classrooms and external learning platform imports remain unverified.
+
+#### Portable labs
+
+**In review.** The portable lab preview lets a team move a saved exercise between local workspaces.
+
+- **Package a lab.** Choose from five package profiles. Review the components and intended recipient, then sign and download a `.pbox` file.
+  - Prepare a Git directory, an OCI artifact or a restricted container export. Review what each format can preserve.
+- **Inspect before import.** Check the publisher, signature, recipient and expected revision before opening the package as a new design. Running, sharing and training each require separate approval.
+- **Manage transfers.** Keep packages in a private registry, recover interrupted transfers and revoke future access. Revocation cannot recall copies already downloaded.
+
+Aether tested local transfers with synthetic data. Native VM and container execution and disconnected delivery under customer-controlled keys remain unverified.
 
 <a id="p-box-verification"></a>
 
@@ -966,6 +993,25 @@ These tests use synthetic evidence.
 </p>
 
 In a 60-case study, partial replay recovered **13–14 of 32** findings. Replay through the decision recovered **27**. False alarms remained high, and sustained improvement across model generations is unproven. [Results and limitations](#model-1-experiments)
+
+### Training Studio
+
+- **Choose how to use a lab.** Practice a task, evaluate a model or separately approve local training. Training is off by default.
+- **Control the evidence.** Check signed lab records, permitted use and consent before building a course. Keep evaluation examples separate from training material.
+- **Compare models.** Resume from a checkpoint, reload a trained adapter and compare its decisions with the current model. Keep the current model when the candidate shows no verified improvement.
+
+In a local CPU exercise, a small trained adapter matched the current model on six examples and took longer. The exercise tested the workflow. Independent evaluation of Model 1, Model 2 and Nano on these tasks remains open.
+
+### GenPool research
+
+**Local research prototype.** GenPool rehearses one bounded experiment at a time in a synthetic P-BOX lab. The Console’s Research tab records the question, trial results and decision.
+
+- **Propose.** Use prior evidence to suggest research questions, group duplicates and rank experiments.
+- **Test.** Create isolated labs, run trials in parallel and repeat the experiment in a fresh environment. Sign the results and verify cleanup.
+- **Deploy and verify in the lab.** Temporarily activate a candidate and check a small set of cases before accepting the change. Roll back a failed trial or keep the current version when the gain is too small.
+- **Replay.** Review the evidence behind each decision, including unsuccessful attempts and recovery checks.
+
+Across three synthetic campaigns, the prototype verified cleanup for all 66 cases. One candidate reduced evidence reads from 12 to 9 while preserving every expected decision. GenPool rolled back a second candidate. A third showed too little improvement to replace the current version. Continuous unattended research and persistent deployment remain unverified.
 
 <a id="research-and-results"></a>
 
