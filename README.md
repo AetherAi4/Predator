@@ -827,6 +827,8 @@ The exercise used a local website and simulated authorization. Live firewall int
 
 - **[Regression checks](docs/research/r4d-findings-v1.md).** BLU4 can use R4D findings to measure detection and false holds on clean traffic. [Range scorecard](docs/research/blu4-range-scoreboard-format.md)
 
+[BLU4 and AntiFlock backend benchmarks](#blu4-and-antiflock-backend-benchmarks) compare evidence ordering, repeated Console reads and decision recording.
+
 ### Checking a BLU4 record yourself
 
 1. Download the [offline HTML verifier](packages/predator-verify-web/predator-verify.html) and open it locally.
@@ -1026,6 +1028,23 @@ Across three synthetic campaigns, the prototype verified cleanup for all 66 case
 <a id="how-to-read-our-numbers"></a>
 
 A fixture has a known answer. Simulations run on classical hardware. Hardware studies name the device and workload. Modeled costs are estimates.
+
+### BLU4 and AntiFlock backend benchmarks
+
+BLU4 ordered a synthetic chain of **4,000 evidence records 31.3× faster** after it started checking dependencies directly in the existing record index. Every run produced the expected order.
+
+| Local workload | Before (median) | After (median) |
+| --- | ---: | ---: |
+| BLU4 · Order 500 records | 5.64 ms | 1.46 ms |
+| BLU4 · Order 2,000 records | 94.53 ms | 6.66 ms |
+| BLU4 · Order 4,000 records | 408.99 ms | 13.06 ms |
+| BLU4 · Reopen the same 128-record view in memory | 1,244.76 µs | 0.84 µs |
+| AntiFlock · Freeze 256 decisions into a reproducible record | 42.04 ms | 28.22 ms |
+| AntiFlock · Evaluate, freeze and write the same study | 549.65 ms | 528.00 ms |
+
+The AntiFlock study used **one signed capture and 255 declared gaps**. Reusing each review’s data when computing receipt hashes cut freeze time by **32.9%** and preserved the output byte for byte. Timings for the full command handler overlapped across runs.
+
+[Timing samples and methods](docs/research/blu4-backend-benchmarks.json) · December 15, 2026 · CPython 3.13.5 on Windows. The warm view measurement excludes snapshot creation and HTTP. These local tests did not measure production latency or live Scrambler switch time.
 
 <a id="gen3-oss"></a>
 <a id="what-the-public-research-found"></a>
