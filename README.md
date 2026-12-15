@@ -241,6 +241,11 @@ The directory, release, database, cloud and smart-card checks each give one of t
 
 The Console groups software and application evidence into 11 sections. Aether tested the workspace with sample records in desktop and mobile browser layouts.
 
+<p align="center">
+  <a href="docs/media/predator-console/binary-diagnostics.mp4"><img src="docs/media/predator-console/binary-diagnostics.gif" width="960" alt="A 47-second walkthrough on sample records. The Binary and Diagnostics panel lists its 11 sections. One build is described from its records without being run: format, architecture, version and hashes, with headers and advisories marked as not included. Five readings of one application follow in order: a healthy baseline, a first failure where the configuration changed, the same failure again, a corrected version and a restart. The link to the change is marked suspected. A structured record is read field by field with a profile while the original is kept. Then one fix with three endings: verified recovery when an observer sees the fixed version running, and unconfirmed when the old version is still running or two observers disagree. The panel has no authority to close a case."></a><br>
+  <sub>Sample records, read through the panel’s own review code on a development build. One frame is the panel itself; the rest redraws its output. No deployed sensors, and nothing was executed.</sub>
+</p>
+
 - **Software details.** Review the build, security settings and dependencies alongside the approved release.
   - Use seven profiles to read structured records field by field. Keep the original evidence available for comparison.
 - **Application history.** Compare the last healthy observation with the first failure and the state after restart.
