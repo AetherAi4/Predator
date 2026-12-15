@@ -570,6 +570,11 @@ flowchart LR
 
 BLU4 combines signed observations to decide whether an owner-approved response is warranted. Each incident records the trigger, action and recovery checks for offline review.
 
+<p align="center">
+  <a href="docs/media/blu4-console/blu4-one-incident.mp4"><img src="docs/media/blu4-console/blu4-one-incident.gif" width="960" alt="A 58-second walkthrough of the published sample incident on web-01. The owner first signs what BLU4 may do alone and for how long. One sensor fires and one source is slowed, then tarpitted, each confirmed by independent evidence, while a route sensor that goes blind for 50 seconds is recorded as a gap. Scrambler moves the service to a clean backend and freezes the old one. The service-wide hold comes only when edge and host sensors both report. Every action expires and the service returns to its original backend. The public offline verifier returns 28 of 28 lines verified and Verdict PASS, and all 15 altered copies fail. Three Console screens on fixture data show lost visibility, what may act without a person, and an unknown status."></a><br>
+  <sub>Timeline rows are the public verifier's output on the <a href="tools/blu4-incident-vectors/valid/bundle.json">sample incident</a>, shortened to fit. Console screens show fixture data. The Active Directory watchdog was not run for this recording.</sub>
+</p>
+
 <a id="the-blu4-loop"></a>
 <a id="how-blu4-makes-a-decision"></a>
 <a id="what-blu4-can-watch"></a>
