@@ -401,6 +401,11 @@ Crucible keeps earlier successes and failures visible. In the [CharLS study](doc
 
 #### Investigations and reports
 
+<p align="center">
+  <a href="docs/media/predator-console/r4d-case-notebook.mp4"><img src="docs/media/predator-console/r4d-case-notebook.gif" width="960" alt="A 49-second walkthrough of one synthetic case. Notes, a question and a hypothesis are saved as revisions with their evidence, and a model suggestion stays marked unverified. A finding with a conflicting observation cannot be confirmed. It moves from draft to awaiting retest, is refused resolution without recovery evidence, resolves once independent retest evidence is attached, and is later reopened while revision 20 still reads resolved. A signed archive opens read-only at that revision and flags evidence that has since expired. Twelve report designs are shown, with PDF, HTML, Markdown and JSON exports and the checks that hold a release. The signed report verifies offline, then fails after a byte, the expected revision, the policy, an original or the signer is changed."></a><br>
+  <sub>Drawn from the review modules' output on a synthetic case with a lab key. It is not a recording of the Console.</sub>
+</p>
+
 - **Case notebook.** Keep notes, questions and hypotheses with the evidence available at each revision.
   - Link supporting and conflicting observations to a finding. Keep model suggestions marked as unverified.
   - Compare revisions or open a signed, read-only archive at an earlier cutoff. Flag evidence that is no longer available.
