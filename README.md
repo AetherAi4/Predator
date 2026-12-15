@@ -1,17 +1,30 @@
 <h1 align="center"><a href="https://aethersystems.net/"><img src="docs/assets/pr4dator-gen4-banner.png" width="960" alt="PR4DATOR, the Predator Gen4 console by Aether AI, shown as a terminal window with the Predator ASCII figure."></a></h1>
 
+**Predator Gen4** is Aether AI’s self-hosted cybersecurity platform for authorized penetration testing, incident response and offline recovery. Its AI agents work within limits set by the system owner. Reviewers can trace a finding from the first test to the signed record of a repair.
 
-Predator is Aether AI LLC’s cybersecurity platform for authorized testing, incident response, and offline repair delivery. This repository publishes the architecture, recorded demonstrations, and verification tools.
+[Watch the Console demo](#r4d-console) · [Try the offline verifier](#try-predator-verify) · [Explore security labs](#build-your-own-lab) · [Read the research](#public-studies-and-results) · [Contribute](CONTRIBUTING.md)
 
-Aether AI LLC develops and maintains Predator and its tools, including UCL, Nano, Agent Browser, AntiFlock, Scrambler, and Aether Agent. Aether maintains the operator software privately.
+## Try Predator Verify
 
-Aether dates Predator Gen4 from November 30, 2026. [How Aether counts generations](#cybersecurity-generations)
+**Can you tell whether an incident record was changed?** [Check a signed sample in your browser](#checking-a-blu4-record-yourself), then try an altered copy. The original should show 28 verified records and `Verdict PASS`. The altered copy should return `FAIL` and identify the affected record.
 
-**Where to start**
+You can also run the built-in self-test with Python 3.10+ and [pipx](https://pipx.pypa.io/). After installation the check runs offline.
+
+```sh
+pipx install "git+https://github.com/AetherAi4/Predator#subdirectory=packages/predator-verify-py"
+predator-verify fixtures
+```
+
+Expect `Verdict PASS`. [Browser, Node.js and Python options](packages/README.md) · [Ask a question](https://github.com/AetherAi4/Predator/discussions)
+
+Aether AI LLC publishes the verification tools, sample evidence, demonstrations and research here. The operator software is private.
+
+## Where to start
 
 - **Defense contractors.** Compare a supplier’s software release with the approved build in [Enterprise security](#enterprise-security). Follow changes through retest and prepare a [signed report](#investigations-and-reports) for your customer.
 - **National security programs.** Review who can approve work in the [Console](#r4d-console). [Rehearse a repair](#p-box-verification), follow [delivery to a disconnected site](#atlas-delivery) and [verify the incident record offline](#checking-a-blu4-record-yourself).
-- **New to Predator.** Start with the [70-second Console walkthrough](#r4d-console). If your website loads but customers can’t finish checkout, see how [browser checks](#agent-browser-and-http) and a [lab rehearsal](#web-policy-review) help narrow down what changed. The [subsystem map](#predator-subsystem-map) and [glossary](#glossary) explain the tools.
+- **New to Predator.** If your website loads but customers can’t finish checkout, see how [browser checks](#agent-browser-and-http) and a [lab rehearsal](#web-policy-review) help narrow down what changed. The [subsystem map](#predator-subsystem-map) and [glossary](#glossary) explain the tools.
+- **Security engineers.** Explore [application security testing](#agent-browser-and-http), [software supply chain checks](#enterprise-security) and [CVE and dependency review](#cve-catalog-and-database). See how [BLU4 uses findings to check defenses](#defensive-swarm-and-watchdog).
 
 <a id="how-it-works"></a>
 
@@ -41,6 +54,8 @@ Each section below says what has been tested and what is still pending.
 [Subsystems](#predator-subsystem-map) · [Testing (R4D)](#security-workflows) · [Defense (BLU4)](#defensive-swarm-and-watchdog) · [Offline repair (ATL4S)](#atlas-delivery) · [Research model (Model 1)](#model-1-and-self-improvement-research) · [Public studies](#research-and-results) · [Gen3 and HTB](#gen3-private-security) · [Access](#access-and-participation)
 
 ## Predator subsystem map
+
+Aether AI LLC develops and maintains Predator and its tools, including UCL, Nano, Agent Browser, AntiFlock, Scrambler and Aether Agent. [How Aether counts cybersecurity generations](#cybersecurity-generations)
 
 **Operations**
 
