@@ -1,0 +1,188 @@
+{
+  "title": "BLU4 and AntiFlock backend benchmarks",
+  "date": "2026-12-15",
+  "environment": "CPython 3.13.5 on a shared Windows workstation",
+  "method": "Sequential local runs before and after the backend changes. Each median uses the unrounded samples in its row. Timing units are milliseconds (ms) or microseconds (us).",
+  "limits": "Synthetic workloads. No live Scrambler switch, production request or network timing. The command handler samples overlap.",
+  "checks": {
+    "same_decision_digest": true,
+    "same_output_file_sha256": true,
+    "matching_receipt_and_review_hashes": true
+  },
+  "results": [
+    {
+      "id": "order_500",
+      "workload": "Order a synthetic linear chain of 500 evidence records, with one warm-up and seven timed runs. Each run checked the full order.",
+      "unit": "ms",
+      "before_median": 5.638400092720985,
+      "after_median": 1.460100058466196,
+      "before_samples": [
+        7.865200052037835,
+        5.858400138095021,
+        5.638400092720985,
+        5.520300008356571,
+        5.512500181794167,
+        7.1622000541538,
+        5.432399921119213
+      ],
+      "after_samples": [
+        1.460100058466196,
+        1.4087001327425241,
+        1.4063999988138676,
+        1.564099919050932,
+        1.4181002043187618,
+        1.6512000001966953,
+        1.719099935144186
+      ]
+    },
+    {
+      "id": "order_2000",
+      "workload": "Order a synthetic linear chain of 2000 evidence records, with one warm-up and seven timed runs. Each run checked the full order.",
+      "unit": "ms",
+      "before_median": 94.52749998308718,
+      "after_median": 6.658300058916211,
+      "before_samples": [
+        93.86119991540909,
+        93.55340013280511,
+        96.14869998767972,
+        94.52749998308718,
+        92.42619993165135,
+        95.02530004829168,
+        98.54709985665977
+      ],
+      "after_samples": [
+        7.561499951407313,
+        8.008999982848763,
+        5.7564000599086285,
+        6.61499984562397,
+        5.926600191742182,
+        7.429300108924508,
+        6.658300058916211
+      ]
+    },
+    {
+      "id": "order_4000",
+      "workload": "Order a synthetic linear chain of 4000 evidence records, with one warm-up and seven timed runs. Each run checked the full order.",
+      "unit": "ms",
+      "before_median": 408.9907000306994,
+      "after_median": 13.059900142252445,
+      "before_samples": [
+        422.3792999982834,
+        408.9907000306994,
+        407.38940006121993,
+        406.79039992392063,
+        430.16639980487525,
+        406.1944999266416,
+        445.1104002073407
+      ],
+      "after_samples": [
+        13.065200066193938,
+        12.03479990363121,
+        12.119699968025088,
+        14.056199928745627,
+        12.544900178909302,
+        14.15090006776154,
+        13.059900142252445
+      ]
+    },
+    {
+      "id": "warm_view",
+      "workload": "Fetch the same 128-record view after its first render. Each sample averages 25 in-process calls. Excludes snapshot construction, HTTP and transfer.",
+      "unit": "us",
+      "before_median": 1244.764,
+      "after_median": 0.84,
+      "before_samples": [
+        1161.004,
+        1264.372,
+        1485.076,
+        1520.464,
+        1330.396,
+        1244.764,
+        1155.288,
+        1199.772,
+        1321.428,
+        1048.26,
+        1073.108
+      ],
+      "after_samples": [
+        1.068,
+        0.864,
+        0.84,
+        0.836,
+        0.836,
+        1.448,
+        0.792,
+        1.548,
+        0.832,
+        0.84,
+        2.132
+      ]
+    },
+    {
+      "id": "freeze",
+      "workload": "Freeze 256 precomputed AntiFlock decisions. One signed capture and 255 declared gaps. One warm-up and eleven timed runs.",
+      "unit": "ms",
+      "before_median": 42.0449,
+      "after_median": 28.2246,
+      "before_samples": [
+        46.2345,
+        44.6186,
+        59.7945,
+        44.0498,
+        40.3616,
+        40.1984,
+        38.4477,
+        43.2284,
+        38.9226,
+        42.0449,
+        39.1484
+      ],
+      "after_samples": [
+        31.3682,
+        27.6638,
+        27.7534,
+        36.0566,
+        28.1574,
+        28.7107,
+        28.2246,
+        26.6482,
+        28.0197,
+        29.4163,
+        28.8285
+      ]
+    },
+    {
+      "id": "cli_handler",
+      "workload": "Run the AntiFlock freeze command handler in process on the same inputs, including evaluation and writing the output. Excludes process startup. One warm-up and eleven timed runs.",
+      "unit": "ms",
+      "before_median": 549.6521,
+      "after_median": 528.0021,
+      "before_samples": [
+        662.6352,
+        627.6535,
+        549.6521,
+        696.8535,
+        509.4719,
+        544.4204,
+        495.3898,
+        536.378,
+        554.2784,
+        531.3505,
+        678.4562
+      ],
+      "after_samples": [
+        468.7518,
+        528.0021,
+        578.8955,
+        522.9075,
+        505.154,
+        523.6129,
+        569.8586,
+        533.0474,
+        521.3802,
+        557.4023,
+        589.6048
+      ]
+    }
+  ]
+}
