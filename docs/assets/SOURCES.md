@@ -138,7 +138,8 @@ Both assets come from Predator M revision `b02492146d7f7cf5eb1ee3c8b27362dfedbab
 
 ## README branding and animations
 
-- **predator-gen4-banner.png**, **r4d-banner.png**, and **blu4-banner.png** are the owner-supplied banners for the platform and its red and blue teams.
+- **pr4dator-gen4-banner.png** is the README's top banner, 1200 × 560; SHA-256 `264d19ff0c76596948f017d8d9fb3f122de30bedbbbf03f94cc4bf6eed919db7`. It is a wider recomposition of the owner-supplied `predator-cli-console-preview.png`: the ASCII figure, window frame, context labels and progress-bar pixels are copied from that file, and the PR4DATOR wordmark, the three text lines, the GEN4 tag and the prompt label are redrawn in Cascadia Code. The chain count, token counters, model label and sample engagement are illustrative; the current registry snapshot and published records remain the sources for measured claims.
+- **predator-gen4-banner.png** is the owner-supplied platform banner that the README showed at the top before `pr4dator-gen4-banner.png` replaced it. The file is kept. **r4d-banner.png** and **blu4-banner.png** are the owner-supplied banners for the red and blue teams.
 - **predator-subsystem-map.gif** highlights the sections of `predator-subsystem-map.svg` in reading order. `scripts/build_map_gif.py` rebuilds it from the SVG with headless Chromium (`scripts/render_svg.py`). The animation leaves the source labels and documented versus proposed paths visible.
 - **engine-nano-tokenizer.gif** is the owner-supplied Nano tokenizer animation, sized for the README.
 - **engine-classical-search.gif**, **engine-aqrc-reconstruction.gif**, and **model1-rsi-loop.gif** animate the matching static diagrams above. The highlights show how to read the figures. The underlying results and status labels come from the source diagrams.
