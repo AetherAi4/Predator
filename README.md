@@ -1,4 +1,6 @@
-<h1 align="center"><a href="https://aethersystems.net/"><img src="docs/assets/predator-gen4-banner.png" width="960" alt="Predator Gen4 by Aether AI"></a></h1>
+<h1 align="center"><a href="https://aethersystems.net/"><img src="docs/assets/pr4dator-gen4-banner.png" width="960" alt="PR4DATOR, the Predator Gen4 console by Aether AI, shown as a terminal window with the Predator ASCII figure."></a></h1>
+
+<p align="center"><sub>Illustrative console layout, counters and sample engagement</sub></p>
 
 Predator is Aether AI LLC’s cybersecurity platform for authorized testing, incident response, and offline repair delivery. This repository publishes the architecture, recorded demonstrations, and verification tools.
 
