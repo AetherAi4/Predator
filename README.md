@@ -168,6 +168,10 @@ Keep one case from the first note to a signed report that a reviewer can check w
   - Export PDF, DOCX, HTML, Markdown or JSON. Check required sections, duplicate findings, unresolved placeholders and evidence references before release.
   - Verify a signed report offline against the expected case revision, disclosure policy, exported files and retained originals.
   - The check fails if one byte of a file changes, or if the expected revision, the policy, a retained original or the signer differs.
+- **Control references.** Each finding and each passed check in a mission report names the NIST SP 800-171 requirement it is evidence for.
+  - Requirements use Rev 2 numbers, the revision CMMC Level 2 assesses against, with the Rev 3 number alongside where one exists.
+  - An item with no matching requirement is listed as unmapped. The report gives no score and does not state that a requirement is met.
+  - Aether drafted the mapping and tested it on synthetic reports. An assessor has not reviewed it.
 
 <a id="enterprise-security"></a>
 
@@ -374,6 +378,7 @@ A repair at a disconnected site should leave a record that outlasts the VM. Reta
 - **Signed approvals.** See who authorized the work, which environment they approved and when permission expires.
 - **Resource limits.** The environment broker schedules checks within the approved CPU and memory limits.
 - **Signed R4D checks.** The defensive runner binds an approved audit-logging check to one environment request. It rechecks permission during the run and requests shutdown if authority expires.
+- **Repair tests under owner authority.** The owner signs for the exact repair plan a test environment will exercise. The broker stops the test if that grant is revoked or no independent observer is present.
 - **Linux/KVM isolation.** The opt-in provider separates supervision from observation. The broker keeps resources reserved until it can verify disposal of the exact VM.
 - **Defensive lab profiles.** Use the [Lab Builder](#build-your-own-lab) to rehearse audit logging, service recovery and rollback before a field exercise.
 - **Mission review.** Use R4D and Tasks to compare the approved plan with what ran and where.
@@ -596,6 +601,8 @@ Nano helps R4D choose what to check next. An independent verifier checks the res
 - **Evidence selection.** Compare how well each strategy diagnoses an incident with up to four observations.
   - Replay the first decision across 60 synthetic cases covering identity, releases, SQL, Linux and Windows.
   - The candidate diagnosed 50 cases correctly versus 47 for the incumbent, but closed five cases incorrectly versus two. Predator kept the incumbent.
+  - A larger replay used 546 cases across 14 fault types in identity, Entra ID, releases, SQL, Linux, Windows and dependencies. Each case took its verdict from the watchdog that would report it.
+  - Both strategies diagnosed all 546 cases and closed none incorrectly. Every case kept its evidence within the first four observations, so the replay did not separate the two. Predator kept the incumbent.
 - **Independent evaluation.** The evaluator preserves first results and skipped cases for replay. Reserved cases remain unscored.
 - **Diagnostic research.** Compare a model’s choice of evidence with a fixed checklist and the current selection method.
   - Track correct diagnoses, cases closed in error and the cost of each observation. The development exercises included hints, so independent testing is still needed before changing the default.
@@ -661,6 +668,10 @@ BLU4 can reassess approved records on a schedule or after an event. Aether teste
 - **Active Directory.** Trace changes to privileged access and directory policy.
   - Match group membership and delegation changes to approved maintenance and flag expired exceptions.
   - Track changes to Kerberos, Group Policy, domain trusts and certificate authority settings.
+- **Microsoft Entra ID and Microsoft 365.** Compare a sanitized tenant export with the baseline the owner approved.
+  - Review privileged role assignments, conditional access policies, app registrations, consent grants and guest access.
+  - Recognize a change made inside an approved maintenance window and flag it once the window lapses.
+  - The reader refuses an export that carries a mail name, a domain or an address. It connects to no tenant.
 - **Software supply chain.** Follow an Azure DevOps release from source revision to deployment approval.
   - Flag weaker branch protections and changes to reviewer requirements, service connection owners or variable protections.
   - Check the build against its release manifest and request independent confirmation of its origin.
@@ -670,12 +681,18 @@ BLU4 can reassess approved records on a schedule or after an event. Aether teste
 - **Linux software integrity.** Compare an installed executable with its approved release.
   - Locate changed sections and check the build ID and declared dependencies.
   - Compare the file with signed runtime observations to see which version loaded after restart.
+  - Take one read-only export from a host. The check compares the installed program with the binary inside the vendor package the owner confirmed and never runs it.
+  - The export leaves out configuration, logs, credentials and addresses. It includes a CycloneDX 1.5 inventory of the Predator install.
+  - The signed result verifies offline in the Python, Node and browser verifiers. Aether rehearsed this on a recorded export and on an NGINX package in a container. A run on an owned host is pending.
 - **Application health.** Match signed reports to the application and version under review.
   - Flag a pending restart or a mismatch between installed and running versions. Flag conflicting reports for review and reopen the incident if the failure returns.
 - **Cloud monitoring.** Schedule AWS export reviews and follow changes within the same account and region.
   - Review administrative events alongside policy differences and request independent confirmation of a correction.
 - **Source and release monitoring.** Connect a repository revision to its build, dependency inventory, deployed artifact and publication records.
   - Track redacted scanner findings and check for independent removal and rotation evidence when credentials are affected.
+- **Dependency review.** Check a software inventory against pinned vulnerability advisories.
+  - Cover Maven and Go modules alongside Python and npm packages. A match is a candidate for review, not a verdict.
+  - Keep Log4j Core apart from the API-only package. A version the comparison cannot order stays unknown.
 - **Windows policy monitoring.** Compare PowerShell and Windows configuration snapshots after maintenance or restart.
   - Correlate sanitized activity with approved changes and flag unresolved differences in services, permissions and startup settings.
 - **Incident history.** Connect related observations across enterprise checks and Windows runtime reports.
@@ -834,6 +851,10 @@ Repair planning turns a verified discrepancy into a proposal for owner review.
   - Specify when to stop, restart, verify the result or roll back. The planner cannot approve or execute its own proposal.
 - **Prevent repeat actions.** The simulated SQL recovery workflow requires independent qualification and signed owner approval.
   - Record each approval’s one-time use across retries and restarts. Rollback requires prior authorization.
+- **Follow one incident from detection to rollback.** A synthetic SQL audit incident runs through detection, a repair plan, an independent test, owner approval, one apply, verification and rollback in one journal.
+  - The same reviewed plan is carried through every step. A changed plan, a reused approval, a revoked grant, an operator stop, a missing observer or a duplicate delivery each stop the process at a named step.
+  - Earlier records stay intact after a stop, and the original fault stays on record after a rollback.
+  - This ran on synthetic evidence. No database or repair tool was connected.
 
 #### Offline repair tests
 
