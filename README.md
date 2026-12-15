@@ -4,43 +4,57 @@ Predator is Aether AI LLC’s cybersecurity platform for authorized testing, inc
 
 Aether AI LLC develops and maintains Predator and its tools, including UCL, Nano, Agent Browser, AntiFlock, Scrambler, and Aether Agent. Aether maintains the operator software privately.
 
+Aether dates Predator Gen4 from November 30, 2026. [How Aether counts generations](#cybersecurity-generations)
+
 **Where to start**
 
 - **Defense contractors.** Compare a supplier’s software release with the approved build in [Enterprise security](#enterprise-security). Follow changes through retest and prepare a [signed report](#investigations-and-reports) for your customer.
 - **National security programs.** Review who can approve work in the [Console](#r4d-console). [Rehearse a repair](#p-box-verification), follow [delivery to a disconnected site](#atlas-delivery) and [verify the incident record offline](#checking-a-blu4-record-yourself).
 - **New to Predator.** Start with the [70-second Console walkthrough](#r4d-console). If your website loads but customers can’t finish checkout, see how [browser checks](#agent-browser-and-http) and a [lab rehearsal](#web-policy-review) help narrow down what changed. The [subsystem map](#predator-subsystem-map) and [glossary](#glossary) explain the tools.
 
-**How Aether tracks cybersecurity generations**
+<a id="how-it-works"></a>
 
-Aether’s generation labels describe shifts across the security industry and how Predator has evolved alongside them.
+## How it works
 
-- **Gen2 · AI-assisted work.** Security teams began using AI to help analyze software and evidence. Aether started here with conventional AI workflows.
-- **Gen3 · Autonomous workflows.** Agents began carrying out multi-step work across tools. From roughly March through November 2026, Aether added autonomous workflows, combined AI and quantum research, and built shared context and system management.
-- **Gen4 · Post-quantum security / superintelligence era.** The industry is accelerating its migration to post-quantum standards as frontier AI advances cryptographic research. Aether continues its AI and quantum work in Predator alongside policy-bound automated response, signed offline repairs, and research on recursive self-improvement (RSI) through verification and replay.
-- **Gen5 · A practical break in post-quantum cryptography.** Aether would mark the next generation when a practical break undermines a deployed post-quantum standard. The pace of frontier AI makes Gen4’s duration uncertain.
+1. **The owner signs the scope.** Which systems, which actions and until when. The [Console](#r4d-console) shows that scope to whoever is operating.
+2. **Testing stays inside it.** [R4D](#security-workflows) runs authorized tests and keeps a case file of the environment and the checks performed. [P-BOX](#p-box) gives the operator a disposable Linux desktop to work in.
+3. **A finding keeps its evidence.** It moves from draft through review, repair and retest, and it needs independent recovery evidence before it can be resolved. [Investigations and reports](#investigations-and-reports)
+4. **Defense acts inside the owner’s policy.** [BLU4](#defensive-swarm-and-watchdog) compares signed sensor observations with the owner’s rules. It can pace traffic or switch a service to safe mode, and it records the trigger, the action and the recovery checks.
+5. **Repairs travel offline.** [ATL4S](#atlas-delivery) delivers an approved repair to a disconnected site and records each installation, rollback and revocation.
+6. **Anyone can check the record.** The [public verifier](packages/README.md) reads reports, incidents and receipts with no network access.
 
-Aether marks the start of Gen4 on **November 30, 2026**, when Anthropic published Claude’s quasi-polynomial quantum algorithm for certain lattice problems. Its resource costs make it impractical for standard parameters such as the degree-256 ring used by ML-KEM. On December 2, the NSA urged U.S. National Security Systems to accelerate their post-quantum transition. [Anthropic research](https://github.com/anthropics/formal-math/blob/main/lattices/README.md) · [Cloudflare analysis](https://blog.cloudflare.com/pq-is-still-safe/) · [NSA guidance](https://www.nsa.gov/Press-Room/News-Highlights/Article/Article/4662430/nsa-advises-immediate-transition-to-post-quantum-cryptography-to-protect-nation/)
+Each section below says what has been tested and what is still pending.
+
+<a id="what-you-get"></a>
+
+## What you get
+
+- **Records anyone can check offline.** Reports, incidents and repair receipts are signed. A reviewer can check them without contacting Aether. [Check an incident](#checking-a-blu4-record-yourself) · [Signed reports](#investigations-and-reports) · [Repair receipts](docs/research/atlas-receipt-verification.md) · [Verifier packages](packages/README.md)
+- **Nothing acts without a signed limit.** The owner sets what may run, on which systems and for how long. Console changes need a local signature, and a service-wide hold needs two independent kinds of sensor. [Console](#r4d-console) · [What the Console shows](#console-features) · [BLU4 approval and corroboration](#defensive-swarm-and-watchdog)
+- **Defense as well as testing.** One platform tests a system, watches it and responds within the owner’s policy. BLU4 can use R4D findings as regression checks. [Testing](#security-workflows) · [Defense](#defensive-swarm-and-watchdog) · [Enterprise watchdogs](#enterprise-watchdogs)
+- **Works disconnected.** Checks read owner-approved exports offline, and approved repairs reach sites with no network. [Enterprise security](#enterprise-security) · [Offline repair delivery](#atlas-delivery) · [Defensive verification](#p-box-verification)
 
 <a id="what-has-been-validated"></a><a id="platform-capabilities"></a><a id="start-here"></a>
 
-[Subsystems](#predator-subsystem-map) · [R4D](#security-workflows) · [BLU4](#defensive-swarm-and-watchdog) · [ATL4S](#atlas-delivery) · [Model 1](#model-1-and-self-improvement-research) · [Public studies](#research-and-results) · [Gen3 and HTB](#gen3-private-security) · [Access](#access-and-participation)
+
+[Subsystems](#predator-subsystem-map) · [Testing (R4D)](#security-workflows) · [Defense (BLU4)](#defensive-swarm-and-watchdog) · [Offline repair (ATL4S)](#atlas-delivery) · [Research model (Model 1)](#model-1-and-self-improvement-research) · [Public studies](#research-and-results) · [Gen3 and HTB](#gen3-private-security) · [Access](#access-and-participation)
 
 ## Predator subsystem map
 
 **Operations**
 
-- **[R4D](#r4d--authorized-offensive-security)** runs authorized security tests. [UCL](#ucl) keeps the evidence available across sessions and models.
-- **[P-BOX](#p-box)** gives operators a disposable Linux desktop on a private server or local workstation.
+- **Authorized testing · [R4D](#r4d--authorized-offensive-security)** runs authorized security tests. [UCL](#ucl) keeps the evidence available across sessions and models.
+- **Disposable Linux desktop · [P-BOX](#p-box)** gives operators a disposable Linux desktop on a private server or local workstation.
 - **[Operator tools](#engineering-and-operator-tools)** let a reviewer follow a browser session or check a service response directly.
-- **[BLU4](#defensive-swarm-and-watchdog)** checks signed observations against the owner’s rules. AntiFlock checks network routes. Scrambler can redirect traffic.
-- **[ATL4S](#atlas-delivery)** delivers approved repairs offline and records each installation, rollback and revocation.
+- **Defense and incident response · [BLU4](#defensive-swarm-and-watchdog)** checks signed observations against the owner’s rules. AntiFlock checks network routes. Scrambler can redirect traffic.
+- **Offline repair delivery · [ATL4S](#atlas-delivery)** delivers approved repairs offline and records each installation, rollback and revocation.
 
 **Evidence and research**
 
-- **[Quantum Comm Ops](#quantum-comm-ops-studies)** sends briefings that link each claim to a record the recipient can verify.
-- **[Nano](#three-engines)** tests rules within a fixed budget and replays the results.
-- **[Model 1](#model-1-and-self-improvement-research)** is a locally hosted research model. Studies measure its decisions on previously unseen cases.
-- **[Quantum Oracle and QOTC](#quantum-oracle-and-qotc)** score possible next steps and rank them for review.
+- **Verifiable briefings · [Quantum Comm Ops](#quantum-comm-ops-studies)** sends briefings that link each claim to a record the recipient can verify.
+- **Rule search and replay · [Nano](#three-engines)** tests rules within a fixed budget and replays the results.
+- **Research model · [Model 1](#model-1-and-self-improvement-research)** is a locally hosted research model. Studies measure its decisions on previously unseen cases.
+- **Next-step ranking · [Quantum Oracle and QOTC](#quantum-oracle-and-qotc)** score possible next steps and rank them for review.
 
 In the map below, solid lines show documented handoffs. Dashed lines show proposed or optional connections.
 
@@ -57,7 +71,7 @@ In the map below, solid lines show documented handoffs. Dashed lines show propos
 
 <a id="live-predator-red-team"></a><a id="r4d--authorized-offensive-security"></a><a id="r4d--authorized-security-testing-in-p-box-and-htb"></a>
 
-## R4D · Authorized offensive security
+## Authorized security testing · R4D
 
 <p align="center"><img src="docs/assets/r4d-banner.png" width="960" alt=""></p>
 
@@ -148,15 +162,19 @@ Keep one case from the first note to a signed report that a reviewer can check w
 - **Finding review.** Track a finding from draft through review, remediation and retest.
   - Record the affected asset, expected and observed behavior, impact, severity, owner and recommended action.
   - Require independent recovery evidence before resolution. Reopen a finding without losing the original decision.
+  - The states are draft, review, confirmed, proposed, applied, awaiting retest and resolved. A finding with a conflicting observation linked cannot be confirmed.
 - **Report drafts.** Choose from 12 designs covering executive summaries, technical assessments, incident response, retests and evidence appendices.
   - Export PDF, DOCX, HTML, Markdown or JSON. Check required sections, duplicate findings, unresolved placeholders and evidence references before release.
   - Verify a signed report offline against the expected case revision, disclosure policy, exported files and retained originals.
+  - The check fails if one byte of a file changes, or if the expected revision, the policy, a retained original or the signer differs.
 
 <a id="enterprise-security"></a>
 
 ### Enterprise security
 
 R4D checks owner-approved exports and software artifacts offline. Aether tested these checks with synthetic records. Native execution and automatic integration across Predator remain unverified.
+
+The directory, release, database, cloud and smart-card checks each give one of three answers: it matches, it differs, or the check cannot tell. A stale or incomplete export always gives the third and is never reported as healthy.
 
 <p align="center">
   <a href="docs/media/predator-console/enterprise-checks.mp4"><img src="docs/media/predator-console/enterprise-checks.gif" width="960" alt="A 52-second walkthrough. Five Console screens on fixture data show the operator, scope and permitted actions, a hold answered with the operator's key, a decision page, the Next runs tab and one system's activity timeline. Then offline checks on synthetic records: Active Directory, smart cards and AWS each show a clean result, drift, and a stale or partial export reading unknown; Azure DevOps, source code and Linux binaries follow one approved revision and locate a changed binary to its section; SQL Server leaves the result open when audit evidence is missing. Evidence tools decode values locally, compare artifacts with a signed manifest and show which guidance is current."></a><br>
@@ -175,6 +193,7 @@ R4D checks owner-approved exports and software artifacts offline. Aether tested 
 - **Linux binaries.** Inspect 32-bit and 64-bit ELF files in either byte order without running them.
   - Identify x86, x86-64, ARM, ARM64, RISC-V, MIPS and PowerPC builds. Read the GNU build ID, declared dependencies and embedded resources.
   - Compare file and section hashes with a signed inventory. Flag changes that weaken the security settings required for an approved release.
+  - In the synthetic sample, a changed embedded resource was located to the `.rodata` section.
 - **AWS.** Review sanitized cloud inventories one account and region at a time.
   - Compare IAM grants, trust relationships and resource dependencies with owner policy. Review administrative changes alongside CloudTrail coverage.
   - Check storage, encryption, logging and backup settings. Compare S3 public access controls with literal values in Terraform or CloudFormation exports.
@@ -244,7 +263,9 @@ The Console groups software and application evidence into 11 sections. Aether te
 
 <a id="ucl"></a>
 
-### UCL · Model-agnostic context and memory
+<a id="ucl--model-agnostic-context-and-memory"></a>
+
+### Model-agnostic context and memory · UCL
 
 Unlimited Context (UCL) is Aether’s open-source memory system. It saves mission records with their sources so another session or model can continue the investigation. R4D supports multiple providers and self-hosted models. Each run stays within its approved scope.
 
@@ -269,7 +290,9 @@ Unlimited Context (UCL) is Aether’s open-source memory system. It saves missio
 <a id="disposable-pwnbox-for-autonomous-missions"></a>
 <a id="p-box-predators-disposable-linux-vm"></a>
 
-### P-BOX and Local P-BOX · Disposable Linux VMs
+<a id="p-box-and-local-p-box--disposable-linux-vms"></a>
+
+### Disposable Linux VMs · P-BOX and Local P-BOX
 
 <p align="center">
   <a href="docs/assets/predator-pbox-logo.jpg"><img src="docs/assets/predator-pbox-logo.jpg" width="300" alt="Predator P-BOX"></a>
@@ -385,7 +408,9 @@ A repair at a disconnected site should leave a record that outlasts the VM. Reta
 
 <a id="crucible-adaptive-quantum-threat-modeling"></a>
 
-### Crucible · Adaptive quantum threat modeling
+<a id="crucible--adaptive-quantum-threat-modeling"></a>
+
+### Adaptive quantum threat modeling · Crucible
 
 Crucible helps reviewers decide which check to run next. It records the source revision, the question under review and the tests that must keep passing as new evidence comes in.
 
@@ -600,7 +625,7 @@ flowchart LR
 <a id="blu4--autonomous-defense-and-incident-response"></a>
 <a id="blu4--defense-and-incident-response"></a>
 
-## BLU4 · Defense and incident response
+## Defense and incident response · BLU4
 
 <p align="center"><img src="docs/assets/blu4-banner.png" width="960" alt=""></p>
 
@@ -616,8 +641,8 @@ BLU4 combines signed observations to decide whether an owner-approved response i
 <a id="what-blu4-can-watch"></a>
 
 - **Coverage.** [Sensors](docs/research/blu4-sensor-kit-v1.md) report on routes, web traffic, hosts and tool calls. A silent sensor leaves a visible gap.
-- **Approval.** New rules start in observation mode. The owner [sets the scope and duration](docs/research/blu4-promotion-ladder-v1.md) of any action.
-- **Corroboration.** A [service-wide hold](docs/research/blu4-contract-v1.md) requires agreement from two independent types of sensor.
+- **Approval.** New rules start in observation mode. The owner [sets the scope and duration](docs/research/blu4-promotion-ladder-v1.md) of any action. In the [sample incident](tools/blu4-incident-vectors/valid/bundle.json), each standing permission allows at most 20 uses a day, 900 seconds each.
+- **Corroboration.** A [service-wide hold](docs/research/blu4-contract-v1.md) requires agreement from two independent types of sensor. In the sample incident, the hold followed reports from an edge sensor and a host sensor.
 
 **Windows security review** uses sanitized records and signed reports offline.
 
@@ -671,7 +696,9 @@ The exercise used a local website and simulated authorization. Live firewall int
 
 <a id="antiflock"></a><a id="antiflock--signed-route-observations"></a>
 
-### AntiFlock × BLU4 · Signed route observations
+<a id="antiflock--blu4--signed-route-observations"></a>
+
+### Signed route observations · AntiFlock × BLU4
 
 <p align="center">
   <a href="https://github.com/AetherAi4/AntiFlock"><img src="docs/assets/antiflock-readme-badge.png" height="144" alt="Open the AntiFlock repository"></a>
@@ -687,7 +714,9 @@ The exercise used a local website and simulated authorization. Live firewall int
 
 <a id="scrambler--moving-target-defense"></a>
 
-### Scrambler × BLU4 · Moving target defense
+<a id="scrambler--blu4--moving-target-defense"></a>
+
+### Moving target defense · Scrambler × BLU4
 
 <p align="center">
   <a href="docs/assets/scrambler-logo.jpg"><img src="docs/assets/scrambler-logo.jpg" width="320" alt="Scrambler’s blue S formed from network nodes and terminal characters."></a>
@@ -731,14 +760,20 @@ The exercise used a local website and simulated authorization. Live firewall int
 
 1. Download the [offline HTML verifier](packages/predator-verify-web/predator-verify.html) and open it locally.
 2. Drop the synthetic [incident bundle](tools/blu4-incident-vectors/valid/bundle.json) and its published [test keys](tools/blu4-incident-vectors/trust.json) onto the page. The expected result is a timeline of 28 verified records and `Verdict PASS`.
-3. Replace the bundle with an [altered sample](tools/blu4-incident-vectors/refusals/). The verifier flags the affected record and returns `FAIL`.
+3. Replace the bundle with an [altered sample](tools/blu4-incident-vectors/refusals/). The verifier flags the affected record and returns `FAIL`. All 15 published altered samples fail.
+
+From a terminal, after [installing the verifier](packages/README.md):
+
+```sh
+predator-verify blu4-incident tools/blu4-incident-vectors/valid/bundle.json --trust tools/blu4-incident-vectors/trust.json
+```
 
 A pass verifies the signatures under the supplied keys, the chain of records, and each action's authorization. Classifying the underlying traffic requires independent evidence. [Verifier packages](packages/README.md) · [Incident bundle format](docs/research/blu4-incident-bundle-v1.md)
 
 <a id="atlas-delivery"></a>
 <a id="atl4s--offline-validation-and-delivery"></a>
 
-## ATL4S · Offline validation and delivery
+## Offline validation and repair delivery · ATL4S
 
 <p align="center">
   <a href="docs/assets/atl4s-logo.jpg"><img src="docs/assets/atl4s-logo.jpg" width="320" alt="ATL4S · Offline delivery"></a>
@@ -808,7 +843,9 @@ Follow a package from signing to arrival, installation and retest. The preview s
 <a id="gen3-adaptive-training"></a>
 <a id="model-1-and-self-improvement-research"></a>
 
-## Model 1 · Training and replay
+<a id="model-1--training-and-replay"></a>
+
+## Training and replay · Model 1
 
 <p align="center">
   <a href="docs/assets/predator-model-1-logo.jpg"><img src="docs/assets/predator-model-1-logo.jpg" width="420" alt="Predator Model 1, Aether’s locally hosted 9B security model, depicted in red terminal artwork."></a>
@@ -847,7 +884,9 @@ Follow a package from signing to arrival, installation and retest. The preview s
 
 <a id="self-improvement-loop"></a><a id="gen3--gen4-the-self-improvement-loop"></a>
 
-### RSI · Recursive self-improvement loop
+<a id="rsi--recursive-self-improvement-loop"></a>
+
+### Recursive self-improvement loop · RSI
 
 1. **Save the evidence** when Model 1 gets stuck.
 2. **Test and replay** a verified sequence of steps.
@@ -937,6 +976,19 @@ Quantum Comm Ops sends short briefings that point recipients to verifiable evide
 ### Project history and qualification
 
 Gen3 records document the research missions, training fixtures, and hardware experiments. Gen4 qualification focuses on what a reviewer can check for a specific system, revision, and environment. [Generation history and qualification goals](docs/research/generations.md) · [Documentation and evidence index](docs/README.md)
+
+<a id="cybersecurity-generations"></a>
+
+**How Aether tracks cybersecurity generations**
+
+Aether’s generation labels describe shifts across the security industry and how Predator has evolved alongside them.
+
+- **Gen2 · AI-assisted work.** Security teams began using AI to help analyze software and evidence. Aether started here with conventional AI workflows.
+- **Gen3 · Autonomous workflows.** Agents began carrying out multi-step work across tools. From roughly March through November 2026, Aether added autonomous workflows, combined AI and quantum research, and built shared context and system management.
+- **Gen4 · Post-quantum security / superintelligence era.** The industry is accelerating its migration to post-quantum standards as frontier AI advances cryptographic research. Aether continues its AI and quantum work in Predator alongside policy-bound automated response, signed offline repairs, and research on recursive self-improvement (RSI) through verification and replay.
+- **Gen5 · A practical break in post-quantum cryptography.** Aether would mark the next generation when a practical break undermines a deployed post-quantum standard. The pace of frontier AI makes Gen4’s duration uncertain.
+
+Aether marks the start of Gen4 on **November 30, 2026**, when Anthropic published Claude’s quasi-polynomial quantum algorithm for certain lattice problems. Its resource costs make it impractical for standard parameters such as the degree-256 ring used by ML-KEM. On December 2, the NSA urged U.S. National Security Systems to accelerate their post-quantum transition. [Anthropic research](https://github.com/anthropics/formal-math/blob/main/lattices/README.md) · [Cloudflare analysis](https://blog.cloudflare.com/pq-is-still-safe/) · [NSA guidance](https://www.nsa.gov/Press-Room/News-Highlights/Article/Article/4662430/nsa-advises-immediate-transition-to-post-quantum-cryptography-to-protect-nation/)
 
 - **Release checks.** The qualification workflow pins one revision for Windows and Linux, checks the release manifests and stages an offline installation kit.
 - **Integrated review.** A shared test harness records results, failures and blocked cases against predefined criteria. Full release qualification and a disconnected customer demonstration remain pending.
