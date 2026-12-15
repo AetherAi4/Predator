@@ -210,6 +210,12 @@ The directory, release, database, cloud and smart-card checks each give one of t
 - **SQL Server.** Review sanitized configuration exports without connecting to the database.
   - Compare administrator privileges, linked-server relationships and scoped SCCM roles.
   - Check authentication, auditing, database encryption and encrypted connections. Missing audit evidence leaves the result open.
+
+  <p align="center" id="sql-server-clip">
+    <a href="docs/media/predator-console/sql-audit-watch.mp4"><img src="docs/media/predator-console/sql-audit-watch.gif" width="960" alt="A 48-second walkthrough on synthetic exports. One sanitized SQL Server export is compared with the owner's baseline with no database connection, login test or query, and ten settings match. Eight kinds of change are each named as drift, and seven kinds of missing, stale or malformed export get no verdict. Then the watchdog sees audit logging switched off and offers one repair limited to auditing. An approval signed with the wrong key is refused, the owner signs, and reusing the approval makes no second change. An independent observer signs the before and after readings, both services are still healthy and the incident closes as confirmed. Ten cases with incomplete proof stay pending."></a><br>
+    <sub>Synthetic exports and test keys, run through the review and watchdog code: 24 review cases and 37 watchdog cases. The repair is simulated; no database or repair tool was connected. A settings export cannot show whether data was taken.</sub>
+  </p>
+
 - **Linux binaries.** Inspect 32-bit and 64-bit ELF files in either byte order without running them.
   - Identify x86, x86-64, ARM, ARM64, RISC-V, MIPS and PowerPC builds. Read the GNU build ID, declared dependencies and embedded resources.
   - Compare file and section hashes with a signed inventory. Flag changes that weaken the security settings required for an approved release.
@@ -693,6 +699,7 @@ BLU4 can reassess approved records on a schedule or after an event. Aether teste
 - **SQL Server.** Track changes to auditing, authentication, encryption and administrative access.
   - Compare role assignments, linked servers and SCCM permissions with approved changes.
   - Request a fresh export when evidence expires. If required auditing is disabled, prepare a restoration proposal for review.
+  - [Watch one audit setting go off, get corrected and be confirmed](#sql-server-clip) on synthetic exports.
 - **Linux software integrity.** Compare an installed executable with its approved release.
   - Locate changed sections and check the build ID and declared dependencies.
   - Compare the file with signed runtime observations to see which version loaded after restart.
@@ -878,6 +885,7 @@ These tests use synthetic evidence.
 - **SQL auditing.** Verify that a repair enabled SQL Server auditing.
   - Match the signed repair receipt to the approved plan, installation and database.
   - Require an independent observer’s signed before-and-after evidence before confirming the change.
+  - The [SQL Server clip](#sql-server-clip) shows this check closing one synthetic incident.
   - Confirm that the database and neighboring services remain healthy. Keep the original failure on record even after a successful rollback.
 - **Windows recovery.** Check whether an approved change took effect after restart.
   - Review update records and pending reboots, then compare the service’s startup setting with its observed running state.
