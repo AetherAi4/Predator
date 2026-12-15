@@ -118,6 +118,8 @@ R4D is Predator’s red team for authorized security testing. Its private resear
 - **Decision history.** Trace a decision to the signed observation and journal entries available at the time. Later evidence stays visible without changing the original record.
 - **Missing approvals.** In a trial, a re-signed [mission pack](docs/research/mission-pack-v1.md) passed its integrity check. Comparing it with a separately retained list of required records exposed the missing approval.
 - **Next steps.** The [Next tab](docs/media/predator-console/r4d-next.gif) suggests up to five registered runs and starts none automatically. Its ranking has been tested on samples.
+- **Systems timeline.** Review scheduled checks and follow an incident from the first observation through recovery review.
+  - Open the supporting record to check its source, scope and freshness. Viewing the timeline grants no approval.
 
 ### Enterprise security
 
@@ -135,6 +137,9 @@ R4D checks owner-approved exports and software artifacts offline. Aether tested 
 - **Linux binaries.** Inspect little-endian ELF64 files without running them.
   - Read the target architecture, GNU build ID, declared dependencies and embedded resources.
   - Compare whole-file and section hashes to locate changes between approved builds.
+- **Scheduled reassessment.** Opt in to periodic checks or repeat an assessment when new evidence arrives, maintenance ends or a repair is recorded.
+  - Combine duplicate triggers and resume pending work after restart. If publication is uncertain, check the journal before retrying.
+  - Recheck owner authorization before dispatch and honor revocation and operator stop requests.
 
 <a id="engineering-and-operator-tools"></a>
 
@@ -159,6 +164,8 @@ R4D checks owner-approved exports and software artifacts offline. Aether tested 
 
 - **AgentPool** coordinates workers and collects evidence for the approved mission.
 - **CircuitPool** saves verified procedures with their sources and checks that the conditions still hold before replay.
+  - Keep successful recoveries alongside failed attempts. Give less weight to procedures that caused regressions.
+  - Check compatibility, qualification and current authorization before reuse. Each new repair needs its own approval.
 - **GenPool** plans training and independent evaluation from a fixed set of evidence. The current version is opt-in and produces plans only.
 - **Protocol 1** can send a case to JEV for an advisory review. A test on the software determines the result.
 
@@ -262,6 +269,9 @@ A repair at a disconnected site should leave a record that outlasts the VM. Reta
 - **Decision replay.** In Crucible, replay a decision without one observation. Follow the original evidence in Memory.
 - **Offline deployment.** Plan installation and rollback without network access. The customer decides who holds and reviews the evidence.
 - **Evidence selection.** Nano and CFC research compares ways to choose the next check. Independent evaluation is pending.
+- **Repair rehearsals.** Test SQL audit changes and software replacements in simulated P-BOX sessions.
+  - Compare service health before and after each change, test rollback and verify signed cleanup records.
+  - Quarantine the test slot when cleanup remains unverified. A rehearsal report grants no delivery authority.
 
 **Evidence and limits**
 
@@ -456,6 +466,13 @@ Nano helps R4D choose what to check next. An independent verifier checks the res
   <a href="docs/assets/engine-classical-search.svg"><img src="docs/assets/engine-classical-search.gif" width="760" alt="Classical search tests a candidate, uses blind feedback to continue within budget, and stops on independent verification or when it runs out of attempts. Open the static diagram."></a>
 </p>
 
+#### Choosing the next defensive check
+
+- **Evidence selection.** Compare how well each strategy diagnoses an incident with up to four observations.
+  - Replay the first decision across 60 synthetic cases covering identity, releases, SQL, Linux and Windows.
+  - The candidate diagnosed 50 cases correctly versus 47 for the incumbent, but closed five cases incorrectly versus two. Predator kept the incumbent.
+- **Independent evaluation.** The evaluator preserves first results and skipped cases for replay. Reserved cases remain unscored.
+
 <details>
 <summary><strong>How Nano records and verifies a decision</strong></summary>
 
@@ -504,6 +521,26 @@ BLU4 combines signed observations to decide whether an owner-approved response i
 - **Runtime integrity.** Compare signed application reports with the approved software revision.
   - Check the installed file hash, loaded components and authorized instrumentation for the same application.
   - Flag stale reports and missing observations so reviewers can see which checks remain unresolved.
+
+### Enterprise watchdogs
+
+BLU4 can reassess approved records on a schedule or after an event. Aether tested these opt-in workflows offline with synthetic evidence. A configuration change alone cannot trigger containment.
+
+- **Active Directory.** Trace changes to privileged access and directory policy.
+  - Match group membership and delegation changes to approved maintenance and flag expired exceptions.
+  - Track changes to Kerberos, Group Policy, domain trusts and certificate authority settings.
+- **Software supply chain.** Follow an Azure DevOps release from source revision to deployment approval.
+  - Flag weaker branch protections and changes to reviewer requirements, service connection owners or variable protections.
+  - Check the build against its release manifest and request independent confirmation of its origin.
+- **SQL Server.** Track changes to auditing, authentication, encryption and administrative access.
+  - Compare role assignments, linked servers and SCCM permissions with approved changes.
+  - Request a fresh export when evidence expires. If required auditing is disabled, prepare a restoration proposal for review.
+- **Linux software integrity.** Compare an installed executable with its approved release.
+  - Locate changed sections and check the build ID and declared dependencies.
+  - Compare the file with signed runtime observations to see which version loaded after restart.
+- **Incident history.** Connect related observations across these four systems and Windows runtime reports.
+  - Match authenticated records to the same asset and revision. Repeated copies count as one source.
+  - Keep conflicting observations visible, request missing evidence within budget and reopen recurring incidents.
 
 [AntiFlock × BLU4](#antiflock) · [Scrambler × BLU4](#scrambler) · [Recovery demo](#blu4-suite-demonstration) · [Check a record](#checking-a-blu4-record-yourself)
 
@@ -596,11 +633,20 @@ ATL4S delivers signed repairs to disconnected systems. The operator approves the
 - **Effective state.** Compare a separate observation of the audit setting with the approved repair and rollback history. All 22 test cases matched the expected outcome.
 - **Customer verification kit.** The offline verifier compares the package with separately held trust records and expected file hashes. In a same-machine simulation, it detected missing evidence in all three omission tests. Independent verification on a second machine is pending.
 
+**Repair planning** turns a verified discrepancy into a proposal for owner review.
+
+- **Scope the change.** Prepare a SQL audit correction, Linux software replacement or Windows service repair. Identity and release policy changes remain recommendations.
+  - Bind the proposal to the owner, resource version, policy and supporting evidence.
+  - Specify when to stop, restart, verify the result or roll back. The planner cannot approve or execute its own proposal.
+- **Prevent repeat actions.** The simulated SQL recovery workflow requires independent qualification and signed owner approval.
+  - Record each approval’s one-time use across retries and restarts. Rollback requires prior authorization.
+
 **Offline repair tests** use synthetic evidence.
 
 - **SQL auditing.** Verify that a repair enabled SQL Server auditing.
   - Match the signed repair receipt to the approved plan, installation and database.
   - Require an independent observer’s signed before-and-after evidence before confirming the change.
+  - Confirm that the database and neighboring services remain healthy. Keep the original failure on record even after a successful rollback.
 - **Windows recovery.** Check whether an approved change took effect after restart.
   - Review update records and pending reboots, then compare the service’s startup setting with its observed running state.
   - Require a fresh runtime report from the expected application instance before confirming recovery.
