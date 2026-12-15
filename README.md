@@ -390,6 +390,11 @@ On a configured Linux/KVM workstation, choose **Systems → Launch P-BOX**. A se
 
 Start with a question your team needs to answer. Can customers still check out after a policy change? Is the supplier’s approved build running after a restart? Can you restore every required record from a backup?
 
+<p align="center">
+  <a href="docs/media/pbox-studio/build-your-own-lab.mp4"><img src="docs/media/pbox-studio/build-your-own-lab.gif" width="960" alt="A 64-second recording of the Studio on a local workstation. The home screen asks what you need to check. A small online shop is drawn in the Lab Builder as eight parts with their order and limits, then saved as a versioned blueprint. The Templates page shows starting points including a database restore, a supplier update, a restricted site ledger and a disconnected audit-logging repair, plus 36 exercises. Experiment Studio then rehearses three cases after a person approves: a good change passes with a browser checkout and a separate HTTP check agreeing, a bad change fails because checkout is blocked while the site still answers 200, and a run with no independent observer is marked missing evidence. Each lab is confirmed cleaned up and the evidence can be reopened."></a><br>
+  <sub>Recorded from the Studio paired with a local fixture manager: a sample shop on loopback with simulated parts. The red outlines and the caption strip were added afterwards.</sub>
+</p>
+
 - **Environment Studio.** Choose from 12 templates and 36 defensive exercises, or design a custom lab.
   - Connect components, review permissions and resource needs, then save a versioned blueprint.
   - Reopen a saved setup, restore an earlier configuration or replay an exercise.
