@@ -4,6 +4,12 @@ Predator is Aether AI LLC’s cybersecurity platform for authorized testing, inc
 
 Aether AI LLC develops and maintains Predator and its tools, including UCL, Nano, Agent Browser, AntiFlock, Scrambler, and Aether Agent. Aether maintains the operator software privately.
 
+**Where to start**
+
+- **Defense contractors.** Follow a finding from review through retest to a signed report in [Investigations and reports](#investigations-and-reports). See the offline checks of directory, build, database and cloud exports in [Enterprise security](#enterprise-security), and how an approved repair reaches a disconnected site in [ATL4S](#atlas-delivery).
+- **National security programs.** See who may act and what each approval covers in the [Console](#r4d-console). Read how a repair at a disconnected site keeps its record in [Defensive verification](#p-box-verification), then [check a signed incident yourself](#checking-a-blu4-record-yourself).
+- **New to Predator.** Watch the [70-second Console walkthrough](#r4d-console), look over the [subsystem map](#predator-subsystem-map), and keep the [glossary](#glossary) open for unfamiliar terms.
+
 **How Aether tracks cybersecurity generations**
 
 Aether’s generation labels describe shifts across the security industry and how Predator has evolved alongside them.
@@ -57,15 +63,9 @@ In the map below, solid lines show documented handoffs. Dashed lines show propos
 
 R4D is Predator’s red team for authorized security testing. Its private research case files identify the approved environment, the checks performed, and what Aether has disclosed publicly.
 
-**Where to start**
-
-- **Defense contractors.** Follow a finding from review through retest to a signed report in [Investigations and reports](#investigations-and-reports). Then see the offline checks of directory, build, database and cloud exports in [Enterprise security](#enterprise-security).
-- **National security programs.** See who may act and what each approval covers in the [Console](#r4d-console). Then read how a repair at a disconnected site keeps its record in [Defensive verification](#p-box-verification).
-- **New to Predator.** Watch [one working day on one screen](#one-working-day-on-one-screen). It follows the work from the morning review to an export an auditor can check offline.
-
 **Find a feature**
 
-- **Review and report.** [Console](#r4d-console) · [Investigations and reports](#investigations-and-reports) · [Enterprise security](#enterprise-security) · [Evidence tools](#evidence-tools)
+- **Review and report.** [Console](#r4d-console) · [What the Console shows](#console-features) · [Investigations and reports](#investigations-and-reports) · [Enterprise security](#enterprise-security) · [Evidence tools](#evidence-tools)
 - **Run a test.** [Operator tools](#engineering-and-operator-tools) · [UCL](#ucl) · [Agent Browser and HTTP](#agent-browser-and-http) · [P-BOX](#p-box)
 - **Research.** [Crucible](#crucible-adaptive-quantum-threat-modeling) · [Attack-chain library](#attack-chain-coverage) · [CVE catalog](#cve-research-catalog) · [Nano × R4D](#nano-language-and-its-search-mechanics) · [Gen3 and HTB](#gen3-private-security)
 
@@ -116,14 +116,9 @@ R4D is Predator’s red team for authorized security testing. Its private resear
 
 </details>
 
-<a id="one-working-day-on-one-screen"></a>
+<a id="one-working-day-on-one-screen"></a><a id="console-features"></a>
 
-#### One working day, on one screen
-
-<p align="center">
-  <img src="docs/media/predator-console/console-working-day.gif" width="960" alt="One working day in the Predator console on sample records: the morning review puts what needs a person first and shows a sensor gone quiet as Blind; an authorized test is planned and its one-sentence plan signed; a run is rebuilt from its records; a finding shows its history and a rolled-back repair is not called fixed; a release gate names what to fix first; and the day ends with a record search and an export auditors can verify offline."><br>
-  <sub>Recorded from the console on sample records. No live system is shown.</sub>
-</p>
+#### What the Console shows
 
 - **Operator control.** The Console shows the operator, scope and permitted actions across R4D, BLU4 and ATL4S. Changes require a local signature.
 - **Approval checks.** In a scripted trial, only the approved request wrote a file. Denial, timeout and signer failure blocked the write. Live model chat remains untested. [Trial records](docs/research/console-approvals-v1.md) · [Approvals clip](docs/media/predator-console/r4d-approvals.gif)
@@ -414,7 +409,7 @@ The clip uses sample records. A live task has yet to be demonstrated in this vie
 <details>
 <summary><strong>Quantum depth: how cycles chain together</strong></summary>
 
-##### Quantum depth
+#### Quantum depth
 
 Each checkpoint records what the team learned and what the next step must address.
 
@@ -469,7 +464,7 @@ Crucible keeps earlier successes and failures visible. In the [CharLS study](doc
 
 **Research mode** uses these sources and CVE records to propose explanations and look for counterexamples. Reviewers must check the source and confirm the behavior on the software before recording a finding.
 
-##### AX · Anthropic SDK
+#### AX · Anthropic SDK
 
 The [Anthropic research card](docs/assets/anthropic-sdk-crucible-private.svg) maps three local hypotheses to one trust boundary. The paths are independent. Vendor confirmation and deployed impact remain unestablished.
 
