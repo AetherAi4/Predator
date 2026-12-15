@@ -120,6 +120,9 @@ R4D is Predator’s red team for authorized security testing. Its private resear
 - **Next steps.** The [Next tab](docs/media/predator-console/r4d-next.gif) suggests up to five registered runs and starts none automatically. Its ranking has been tested on samples.
 - **Systems timeline.** Review scheduled checks and follow an incident from the first observation through recovery review.
   - Open the supporting record to check its source, scope and freshness. Viewing the timeline grants no approval.
+- **Review workbench.** Open the workbench with `Ctrl+K` or `Cmd+K`.
+  - Preview a local JSON draft to see counts of findings, evidence references, timeline entries and publication blockers.
+  - In the offline review environment, with an authorized session, inspect a recorded observation, attach the result to a case and preview a report.
 
 ### Enterprise security
 
@@ -137,9 +140,28 @@ R4D checks owner-approved exports and software artifacts offline. Aether tested 
 - **Linux binaries.** Inspect little-endian ELF64 files without running them.
   - Read the target architecture, GNU build ID, declared dependencies and embedded resources.
   - Compare whole-file and section hashes to locate changes between approved builds.
+- **AWS.** Review sanitized cloud inventories one account and region at a time.
+  - Compare IAM grants, trust relationships and resource dependencies with owner policy. Review administrative changes alongside CloudTrail coverage.
+  - Check storage, encryption, logging and backup settings. Compare S3 public access controls with literal values in Terraform or CloudFormation exports.
+- **Source code.** Search an approved repository snapshot at a specific commit.
+  - Find files by name or directory and trace Python definitions, calls and imports to individual lines.
+  - Compare revisions and flag changes outside the approved set. Reuse analysis for unchanged files.
+- **PowerShell.** Inspect a script’s syntax and structure without running it.
+  - Review declared functions, parameters and module references. Compare the script hash with the approved revision.
+- **Smart cards.** Review signed PIV and CAC observations from an enrolled reader offline.
+  - Check certificate validity, trust and revocation. Distinguish proof of key control from the reported origin of the key and evidence of a successful sign-in.
 - **Scheduled reassessment.** Opt in to periodic checks or repeat an assessment when new evidence arrives, maintenance ends or a repair is recorded.
   - Combine duplicate triggers and resume pending work after restart. If publication is uncertain, check the journal before retrying.
   - Recheck owner authorization before dispatch and honor revocation and operator stop requests.
+
+#### Evidence tools
+
+- **Recorded data.** Inspect JSON and XML, classify text and binary inputs, and normalize Unicode and timestamps.
+  - Decode Base64, hexadecimal and URL-encoded values locally. Keep the original evidence intact and raw decoded text out of previews.
+- **Integrity checks.** Compare SHA-256 and SHA-512 digests with a signed manifest.
+  - Identify missing, changed and duplicate artifacts. Trace each transformation to its input and output digests.
+- **Technical references.** Search signed offline guidance by topic and title.
+  - See which revisions are current, stale, superseded or in conflict.
 
 <a id="engineering-and-operator-tools"></a>
 
@@ -187,6 +209,8 @@ Unlimited Context (UCL) is Aether’s open-source memory system. It saves missio
 
 - **Shared browser.** Agent Browser is Aether’s open-source, self-hosted tool for sharing a Chrome session. In the [recorded demo](https://github.com/AetherAi4/agent-browser#readme), the operator takes over for two-factor authentication and returns control. [MCP integration](https://github.com/AetherAi4/agent-browser/blob/main/docs/MCP.md)
 - **Direct service checks.** HTTP shows how a service responds. In the [route pilot](docs/research/blu4-route-hold-demo.md), an independent HTTPS check confirmed application health while AntiFlock checked the network route.
+- **Publication review.** Compare a page’s recorded HTTP response and rendered browser view with the approved release.
+  - Track changes to scripts, assets and third-party integrations. Keep the two observations separate so reviewers can see where they disagree.
 
 <a id="p-box-htb-training"></a><a id="p-box"></a>
 <a id="disposable-pwnbox-for-autonomous-missions"></a>
@@ -285,6 +309,8 @@ A repair at a disconnected site should leave a record that outlasts the VM. Reta
 - **Eight offline exercises** cover Linux applications, Windows policy records and software behavior.
   - Compare source code with a compiled Python artifact and check configuration consistency across platforms.
   - Each exercise fixes the input files, permitted evidence and time limits so reviewers can repeat the same task.
+- **Ten PowerShell and Windows exercises** cover script comprehension, permissions, logging and service recovery.
+  - Compare diagnoses under the same evidence budget and check how each reviewer handles conflicting observations.
 - **Repair checks** test whether a proposed fix restored the expected behavior.
   - Preserve the first diagnosis and repair proposal, then check the outcome using independent observations and regression tests.
   - Keep the case open when the fault persists. Record uncertainty when observations disagree.
@@ -373,6 +399,18 @@ Crucible keeps earlier successes and failures visible. In the [CharLS study](doc
 
 </details>
 
+#### Investigations and reports
+
+- **Case notebook.** Keep notes, questions and hypotheses with the evidence available at each revision.
+  - Link supporting and conflicting observations to a finding. Keep model suggestions marked as unverified.
+  - Compare revisions or open a signed, read-only archive at an earlier cutoff. Flag evidence that is no longer available.
+- **Finding review.** Track a finding from draft through review, remediation and retest.
+  - Record the affected asset, expected and observed behavior, impact, severity, owner and recommended action.
+  - Require independent recovery evidence before resolution. Reopen a finding without losing the original decision.
+- **Report drafts.** Choose from 12 designs covering executive summaries, technical assessments, incident response, retests and evidence appendices.
+  - Export PDF, HTML, Markdown or JSON. Check required sections, duplicate findings, unresolved placeholders and evidence references before release.
+  - Verify a signed report offline against the expected case revision, disclosure policy, exported files and retained originals.
+
 <a id="research-sources"></a>
 <a id="attack-chain-coverage"></a>
 
@@ -417,6 +455,8 @@ The [Anthropic research card](docs/assets/anthropic-sdk-crucible-private.svg) ma
 - **Dependency review.** Compare CycloneDX 1.5 inventories with pinned OSV advisories for PyPI and npm.
   - Flag matching versions for review and retain signed exceptions or conflicting evidence alongside each finding.
   - Java coverage is limited to an offline Log4Shell exercise that distinguishes Log4j Core from API-only inventories.
+- **Advisory history.** Reassess an inventory against signed offline vendor, CVE and OSV records.
+  - Track revisions, withdrawals and superseded guidance. Flag conflicting assessments of the same advisory and request missing version evidence.
 
 <a id="cross-reference-in-research-mode-and-drive"></a>
 
@@ -538,7 +578,13 @@ BLU4 can reassess approved records on a schedule or after an event. Aether teste
 - **Linux software integrity.** Compare an installed executable with its approved release.
   - Locate changed sections and check the build ID and declared dependencies.
   - Compare the file with signed runtime observations to see which version loaded after restart.
-- **Incident history.** Connect related observations across these four systems and Windows runtime reports.
+- **Cloud monitoring.** Schedule AWS export reviews and follow changes within the same account and region.
+  - Review administrative events alongside policy differences and request independent confirmation of a correction.
+- **Source and release monitoring.** Connect a repository revision to its build, dependency inventory, deployed artifact and publication records.
+  - Track redacted scanner findings and check for independent removal and rotation evidence when credentials are affected.
+- **Windows policy monitoring.** Compare PowerShell and Windows configuration snapshots after maintenance or restart.
+  - Correlate sanitized activity with approved changes and flag unresolved differences in services, permissions and startup settings.
+- **Incident history.** Connect related observations across enterprise checks and Windows runtime reports.
   - Match authenticated records to the same asset and revision. Repeated copies count as one source.
   - Keep conflicting observations visible, request missing evidence within budget and reopen recurring incidents.
 
@@ -653,6 +699,8 @@ ATL4S delivers signed repairs to disconnected systems. The operator approves the
 - **Software replacement.** Verify updates and rollbacks against signed evidence.
   - Compare Linux file and component hashes before and after an approved replacement.
   - Check a fresh dependency inventory after an update or rollback to verify which versions are present.
+- **Hardware identity.** Match a smart-card configuration repair to the approved plan, enrolled site and resource.
+  - Verify that the independent observer’s signed readback covers the exact before-and-after observations for that repair.
 
 <a id="atl4s-deliver-preview"></a>
 
