@@ -441,9 +441,6 @@ A repair at a disconnected site should leave a record that outlasts the VM. Reta
 
 Crucible helps reviewers decide which check to run next. It records the source revision, the question under review and the tests that must keep passing as new evidence comes in.
 
-- **Investigation replay.** Attach software comparisons, browser observations and diagnostic records to the same case.
-  - Reopen a lab investigation after restart and check that the draft still matches the evidence available at the original review.
-
 <p align="center">
   <img src="docs/assets/crucible-lockpick.gif" width="960" alt="Illustrative Crucible lockpick diagram. A checkpoint holds verified evidence while candidate chains fan out. Modeled energy ranks tests; a native software receipt is required before a candidate can become a HIT. If configured, JEV gives advisory triage. Supported evidence and open obligations feed the next checkpoint, while the repair is validated separately. The four pins are schematic, not four executed workers."><br>
   <sub>One depth step of the loop, drawn as a lockpick. <a href="docs/assets/crucible-lockpick.svg">View the static diagram</a>.</sub>
@@ -451,14 +448,11 @@ Crucible helps reviewers decide which check to run next. It records the source r
 
 The four pins illustrate the design. The number of checks varies by run. The [execution and evidence guide](docs/research/crucible-evidence-contract.md) explains how to distinguish a model recommendation, a manual review and a result verified on the software.
 
-<a id="crucible-fan-out-depth"></a>
-![A task page in the console: the Crucible fan-out depth grid with one column per admitted step and seven roles in each, then the exploration graph of steps, facts and findings, with an unverified record drawn dashed.](docs/media/predator-console/r4d-crucible.gif)
-
-- **Fan-out depth** shows the roles assigned to each step, what each role cost and which roles were paused or exceeded budget.
-- **Exploration** connects each step to the observations behind a finding. Dashed lines flag records that failed verification.
+- **Investigation replay.** Attach software comparisons, browser observations and diagnostic records to the same case.
+  - Reopen a lab investigation after restart and check that the draft still matches the evidence available at the original review.
 - **Evidence review.** Follow the same checkpoint across Tasks, Crucible and Memory to see which observation supported a decision and whether a later rollback changed the current state.
 
-The clip uses sample records. A live task has yet to be demonstrated in this view.
+<a id="crucible-fan-out-depth"></a>
 
 <details>
 <summary><strong>The lock, part by part</strong></summary>
