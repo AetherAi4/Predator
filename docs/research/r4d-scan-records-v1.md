@@ -171,8 +171,11 @@ the same bytes. The smart card check is not in the vectors: its test certificate
 
 ## What ran
 
-- **measured**: the sixteen vector cases, identical in the Python shell, the Node shell and the browser core, on a
-  Linux cloud workspace on 15 December 2026 (Python 3.13, Node 24.22). The exact counts are in the pull request.
-- **built-not-run**: the hosted CI step for these vectors; the browser page was rebuilt but not opened in a
-  browser for this lane.
+All of it on one Linux cloud workspace, 15 December 2026, Python 3.13.
+
+- **measured**: the sixteen vector cases, identical in the Python shell, the Node shell (Node 22.23 and 24.22) and
+  the browser core run under Node. The browser page, rebuilt with this core, passes its own page test in Chromium
+  (fixtures, BLU4 vectors, zero network, refusals).
+- **built-not-run**: the hosted CI step for these vectors; the page test in Firefox; a scan chain dropped onto the
+  page by hand.
 - **not run**: any sweep over a real export. Every sweep so far read synthetic exports.

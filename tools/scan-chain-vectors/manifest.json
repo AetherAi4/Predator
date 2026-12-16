@@ -2,7 +2,7 @@
   "schema": "predator.scan-chain-vectors-manifest/v1",
   "producer": "AETHER-PREDATOR-M scripts/r4d_p1_scan_vectors.py",
   "digests": {
-    "docs/research/r4d-scan-records-v1.md": "sha256:8a1cb9c7fbdd60580bef831a01389a34eb634efe45d63faa71ad09922b2da3c0",
+    "docs/research/r4d-scan-records-v1.md": "sha256:6fc8da80da0adfe1e1ac6fe892df87959b7470a5bb3780d55e08f16c2242b276",
     "tools/scan-chain-vectors/cases.json": "sha256:356971ba17c6fc1883dc3c056839ca53bd6d1ffd77cd9f1790fdd922758e7eec",
     "tools/scan-chain-vectors/edited-result/0000.json": "sha256:22b33788bc9b5962edf138c09cf30e3887da3f461833334dc643f122c9594b5e",
     "tools/scan-chain-vectors/edited-result/0000.link.json": "sha256:9c8ab4201bde17d202e647ff7407a0349f1903996c2a348fd291bf0afb5f9ab4",
