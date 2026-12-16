@@ -2,7 +2,7 @@
 
 **Predator Gen4** is Aether AI’s self-hosted platform for authorized penetration testing, incident response and offline recovery. Its autonomous AI red team, **[R4D](#security-workflows)**, works within limits signed by the system owner.
 
-This repository contains **public verification tools, sample evidence and research**. The Console and operator software are private.
+**Aether AI LLC** maintains Predator and all of its open-source tools. This repository includes public verification tools, sample evidence and research. The Console and operator software are private.
 
 **Demos** · [Console](#console-demo) · [P-BOX](#ghostlink-p-box) · [BLU4](#blu4-demo) · [ATL4S](#atl4s-demo)
 
@@ -288,6 +288,10 @@ The **V17 catalog covers 426 research chains in 18 categories**. Each chain desc
 <a id="p-box--build-a-lab-and-compare-changes"></a>
 
 ## P-BOX · Linux desktops and labs
+
+<p align="center">
+  <a href="docs/assets/predator-pbox-logo.jpg"><img src="docs/assets/predator-pbox-logo.jpg" width="300" alt="Predator P-BOX"></a>
+</p>
 
 Open a disposable Linux desktop on a private server or a local workstation. Watch a session, take control or use a saved lab to compare two versions of an application.
 
