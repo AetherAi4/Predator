@@ -1,0 +1,9 @@
+{
+ "keys": [
+  {
+   "name": "engine-mission-run",
+   "public_key_pem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEA11l5O7wTooGagnx2rbb7qKSa7gB/SfLQmS2ZuCWtLEg=\n-----END PUBLIC KEY-----\n"
+  }
+ ],
+ "schema": "predator.trusted-keys/v1"
+}

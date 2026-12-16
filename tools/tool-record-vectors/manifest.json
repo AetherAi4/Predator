@@ -1,0 +1,248 @@
+{
+  "schema": "predator.tool-record-vectors-manifest/v1",
+  "producer": "AETHER-PREDATOR-M scripts/r4d_p5_tool_vectors.py",
+  "digests": {
+    "docs/research/r4d-tool-records-v1.md": "sha256:deacb074303e74a6e78bf7958566a6aaf6200227c1298a1b63eefa9a10bdbcf6",
+    "tools/tool-record-vectors/cases.json": "sha256:c9cadf8ab84762121d69d2d4bb5d138c7c23594fa02f78bf019a51a69615434d",
+    "tools/tool-record-vectors/edited-record/run.json": "sha256:f2b01fd40520c03b7ba312bc5a1380119e1e6b6909f6571ebfc54b85626ec45c",
+    "tools/tool-record-vectors/edited-record/tools.jsonl": "sha256:068908dc2158c9e17e3bfd5ba62ce7a5e8295fdb98f93734b5605fc605129809",
+    "tools/tool-record-vectors/extended/run.json": "sha256:f2b01fd40520c03b7ba312bc5a1380119e1e6b6909f6571ebfc54b85626ec45c",
+    "tools/tool-record-vectors/extended/tools.jsonl": "sha256:36e25276211e55eee6bbdc878877c49035b4b090d5a3e41bf81964c5f7232846",
+    "tools/tool-record-vectors/not-canonical/run.json": "sha256:f2b01fd40520c03b7ba312bc5a1380119e1e6b6909f6571ebfc54b85626ec45c",
+    "tools/tool-record-vectors/not-canonical/tools.jsonl": "sha256:a7d3e08ef1e17d5a94952ee66499d32164f66f36844c09a83296749b7b43e8b0",
+    "tools/tool-record-vectors/refusal-edited-to-ok/run.json": "sha256:f2b01fd40520c03b7ba312bc5a1380119e1e6b6909f6571ebfc54b85626ec45c",
+    "tools/tool-record-vectors/refusal-edited-to-ok/tools.jsonl": "sha256:e63818dc6ad00ae02236f370be496b81a41904801672c98d16a3864de55bb2fc",
+    "tools/tool-record-vectors/removed-first-record/run.json": "sha256:f2b01fd40520c03b7ba312bc5a1380119e1e6b6909f6571ebfc54b85626ec45c",
+    "tools/tool-record-vectors/removed-first-record/tools.jsonl": "sha256:61249163ddac699ba54d47dfe22818b2b393522436e17f679dd64b4e02317a43",
+    "tools/tool-record-vectors/removed-last-record/run.json": "sha256:f2b01fd40520c03b7ba312bc5a1380119e1e6b6909f6571ebfc54b85626ec45c",
+    "tools/tool-record-vectors/removed-last-record/tools.jsonl": "sha256:f7bb4f8295220057b4fc47d54f0a893679cec75a484abe5de774a4c529af1f4b",
+    "tools/tool-record-vectors/removed-middle-record/run.json": "sha256:f2b01fd40520c03b7ba312bc5a1380119e1e6b6909f6571ebfc54b85626ec45c",
+    "tools/tool-record-vectors/removed-middle-record/tools.jsonl": "sha256:8269358518659b829045d6c1e92300c895caaed310b965a8a83b87d4c4d86421",
+    "tools/tool-record-vectors/resigned-call-left-out/run.json": "sha256:f2b01fd40520c03b7ba312bc5a1380119e1e6b6909f6571ebfc54b85626ec45c",
+    "tools/tool-record-vectors/resigned-call-left-out/tools.jsonl": "sha256:43dc475fccb11b614a375dc58caf38c1dfa306b0560e26e4549929159c58f485",
+    "tools/tool-record-vectors/resigned-fifth-call-ran/run.json": "sha256:f2b01fd40520c03b7ba312bc5a1380119e1e6b6909f6571ebfc54b85626ec45c",
+    "tools/tool-record-vectors/resigned-fifth-call-ran/tools.jsonl": "sha256:68ef65f3e981d42809d0c9ec175a66d53e1284ca4683ed5361ce3c7463acc21f",
+    "tools/tool-record-vectors/resigned-inputs-unsorted/run.json": "sha256:f2b01fd40520c03b7ba312bc5a1380119e1e6b6909f6571ebfc54b85626ec45c",
+    "tools/tool-record-vectors/resigned-inputs-unsorted/tools.jsonl": "sha256:534a848149a0c486c79ecc9394b2e3bfc10228588164916e6aa186b027bc9d92",
+    "tools/tool-record-vectors/resigned-ok-without-a-result/run.json": "sha256:f2b01fd40520c03b7ba312bc5a1380119e1e6b6909f6571ebfc54b85626ec45c",
+    "tools/tool-record-vectors/resigned-ok-without-a-result/tools.jsonl": "sha256:7473b976fd8c72e8136db5f0f0f8a4d38c336f384f1d56279878d3c0be1ba9d9",
+    "tools/tool-record-vectors/resigned-other-mission/run.json": "sha256:f2b01fd40520c03b7ba312bc5a1380119e1e6b6909f6571ebfc54b85626ec45c",
+    "tools/tool-record-vectors/resigned-other-mission/tools.jsonl": "sha256:293c51455c8bae23ba767f1430dfd044518ae971b576d93251bd2ab5ba1f0705",
+    "tools/tool-record-vectors/resigned-refusal-in-free-text/run.json": "sha256:f2b01fd40520c03b7ba312bc5a1380119e1e6b6909f6571ebfc54b85626ec45c",
+    "tools/tool-record-vectors/resigned-refusal-in-free-text/tools.jsonl": "sha256:51a6449f8f2e8b757f5b53239c21808bce3b062640698c1308e596238d2ca302",
+    "tools/tool-record-vectors/resigned-refusal-with-a-result/run.json": "sha256:f2b01fd40520c03b7ba312bc5a1380119e1e6b6909f6571ebfc54b85626ec45c",
+    "tools/tool-record-vectors/resigned-refusal-with-a-result/tools.jsonl": "sha256:2113bfce0a4f6095c3fd9fe208ac2fcc7719a62ad19c4fb78d647d2dc9aa93e9",
+    "tools/tool-record-vectors/resigned-result-over-the-budget/run.json": "sha256:f2b01fd40520c03b7ba312bc5a1380119e1e6b6909f6571ebfc54b85626ec45c",
+    "tools/tool-record-vectors/resigned-result-over-the-budget/tools.jsonl": "sha256:04160378e810b29b90d044fd30a41805fd6b36e356405771e953ad77bb37dec3",
+    "tools/tool-record-vectors/resigned-tool-name-in-free-text/run.json": "sha256:f2b01fd40520c03b7ba312bc5a1380119e1e6b6909f6571ebfc54b85626ec45c",
+    "tools/tool-record-vectors/resigned-tool-name-in-free-text/tools.jsonl": "sha256:9a301e21ade34196a22e3cf350f2a78bde568ae6890ca266fb731f08319f716d",
+    "tools/tool-record-vectors/resigned-with-the-result-text/run.json": "sha256:f2b01fd40520c03b7ba312bc5a1380119e1e6b6909f6571ebfc54b85626ec45c",
+    "tools/tool-record-vectors/resigned-with-the-result-text/tools.jsonl": "sha256:238e253573edbb285844220cce952da3d082a382fc19967f65e22a59cd340d2b",
+    "tools/tool-record-vectors/run-keys.json": "sha256:4667797dc2717a563999e43aa49de213b47cfebc29225c09f259899b428b0f26",
+    "tools/tool-record-vectors/run/run.json": "sha256:f2b01fd40520c03b7ba312bc5a1380119e1e6b6909f6571ebfc54b85626ec45c",
+    "tools/tool-record-vectors/run/tools.jsonl": "sha256:f3b1d6c402736f33f722f6339a0c92a461e5be87603ba564356e965bad4694cf",
+    "tools/tool-record-vectors/stranger-keys.json": "sha256:d28ca24110c2b4a12fce6b3a86f671882a5e15b0e9fd69106aabf6cadd765b8b",
+    "tools/tool-record-vectors/swapped-records/run.json": "sha256:f2b01fd40520c03b7ba312bc5a1380119e1e6b6909f6571ebfc54b85626ec45c",
+    "tools/tool-record-vectors/swapped-records/tools.jsonl": "sha256:751df49d9604c0452cd1a7b58b4584004fa1d7f05bc836484560a6ee98dc23e7"
+  },
+  "matrix": [
+    {
+      "name": "run",
+      "expected": 0,
+      "python": 0,
+      "node": 0,
+      "web": 0,
+      "equal": true,
+      "last": "Verdict PASS (integrity only: signatures and chain links verify under the trusted keys)"
+    },
+    {
+      "name": "run-with-summary",
+      "expected": 0,
+      "python": 0,
+      "node": 0,
+      "web": 0,
+      "equal": true,
+      "last": "Verdict PASS (integrity only: signatures and chain links verify under the trusted keys)"
+    },
+    {
+      "name": "edited-record",
+      "expected": 1,
+      "python": 1,
+      "node": 1,
+      "web": 1,
+      "equal": true,
+      "last": "Verdict FAIL"
+    },
+    {
+      "name": "refusal-edited-to-ok",
+      "expected": 1,
+      "python": 1,
+      "node": 1,
+      "web": 1,
+      "equal": true,
+      "last": "Verdict FAIL"
+    },
+    {
+      "name": "removed-first-record",
+      "expected": 1,
+      "python": 1,
+      "node": 1,
+      "web": 1,
+      "equal": true,
+      "last": "Verdict FAIL"
+    },
+    {
+      "name": "removed-middle-record",
+      "expected": 1,
+      "python": 1,
+      "node": 1,
+      "web": 1,
+      "equal": true,
+      "last": "Verdict FAIL"
+    },
+    {
+      "name": "removed-last-record",
+      "expected": 1,
+      "python": 1,
+      "node": 1,
+      "web": 1,
+      "equal": true,
+      "last": "Verdict FAIL"
+    },
+    {
+      "name": "removed-last-record-no-summary",
+      "expected": 0,
+      "python": 0,
+      "node": 0,
+      "web": 0,
+      "equal": true,
+      "last": "Verdict PASS (integrity only: signatures and chain links verify under the trusted keys)"
+    },
+    {
+      "name": "swapped-records",
+      "expected": 1,
+      "python": 1,
+      "node": 1,
+      "web": 1,
+      "equal": true,
+      "last": "Verdict FAIL"
+    },
+    {
+      "name": "extended",
+      "expected": 1,
+      "python": 1,
+      "node": 1,
+      "web": 1,
+      "equal": true,
+      "last": "Verdict FAIL"
+    },
+    {
+      "name": "wrong-key",
+      "expected": 1,
+      "python": 1,
+      "node": 1,
+      "web": 1,
+      "equal": true,
+      "last": "Verdict FAIL"
+    },
+    {
+      "name": "not-canonical",
+      "expected": 1,
+      "python": 1,
+      "node": 1,
+      "web": 1,
+      "equal": true,
+      "last": "Verdict FAIL"
+    },
+    {
+      "name": "resigned-ok-without-a-result",
+      "expected": 1,
+      "python": 1,
+      "node": 1,
+      "web": 1,
+      "equal": true,
+      "last": "Verdict FAIL"
+    },
+    {
+      "name": "resigned-result-over-the-budget",
+      "expected": 1,
+      "python": 1,
+      "node": 1,
+      "web": 1,
+      "equal": true,
+      "last": "Verdict FAIL"
+    },
+    {
+      "name": "resigned-refusal-in-free-text",
+      "expected": 1,
+      "python": 1,
+      "node": 1,
+      "web": 1,
+      "equal": true,
+      "last": "Verdict FAIL"
+    },
+    {
+      "name": "resigned-refusal-with-a-result",
+      "expected": 1,
+      "python": 1,
+      "node": 1,
+      "web": 1,
+      "equal": true,
+      "last": "Verdict FAIL"
+    },
+    {
+      "name": "resigned-with-the-result-text",
+      "expected": 1,
+      "python": 1,
+      "node": 1,
+      "web": 1,
+      "equal": true,
+      "last": "Verdict FAIL"
+    },
+    {
+      "name": "resigned-tool-name-in-free-text",
+      "expected": 1,
+      "python": 1,
+      "node": 1,
+      "web": 1,
+      "equal": true,
+      "last": "Verdict FAIL"
+    },
+    {
+      "name": "resigned-inputs-unsorted",
+      "expected": 1,
+      "python": 1,
+      "node": 1,
+      "web": 1,
+      "equal": true,
+      "last": "Verdict FAIL"
+    },
+    {
+      "name": "resigned-fifth-call-ran",
+      "expected": 1,
+      "python": 1,
+      "node": 1,
+      "web": 1,
+      "equal": true,
+      "last": "Verdict FAIL"
+    },
+    {
+      "name": "resigned-call-left-out",
+      "expected": 1,
+      "python": 1,
+      "node": 1,
+      "web": 1,
+      "equal": true,
+      "last": "Verdict FAIL"
+    },
+    {
+      "name": "resigned-other-mission",
+      "expected": 1,
+      "python": 1,
+      "node": 1,
+      "web": 1,
+      "equal": true,
+      "last": "Verdict FAIL"
+    }
+  ]
+}

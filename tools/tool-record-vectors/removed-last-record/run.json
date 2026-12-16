@@ -1,0 +1,9 @@
+{
+  "mission_digest": "sha256:6c0bf9d84e0d79316f898709cdbff5e876d109fb03493bc6becaeb303209800e",
+  "mission_id": "m-fixture-1",
+  "schema": "predator.driver-run/v1",
+  "signer": "engine-mission-run",
+  "signer_key_fingerprint": "sha256:ef0f8465b85db7a803546178ed7c324bee90a082ffb926eb7890ca0bd3cbc2f8",
+  "tool_records": 7,
+  "tools_head": "sha256:5065597c7480d8e8be4e910b2c5bbfe53a89b3dde46334c19b29348090e7a8f7"
+}

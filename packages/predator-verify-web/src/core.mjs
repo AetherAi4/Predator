@@ -1832,7 +1832,181 @@ async function scanChainRecords(names, results, cwd, fs, problems, notes) {
   return checked;
 }
 
+// ---------- R4D-P5 tool records ----------
+// docs/research/r4d-tool-records-v1.md. One file, one signed predator.driver-tool/v1 per line: every tool call a
+// model's reply asked for in one driver run, run or refused. Mirrors the Python shell check for check.
+
+const TOOL_RECORD = 'predator.driver-tool/v1';
+const TOOL_FILE_SUFFIX = '.jsonl';
+const TOOL_FILE_LIMIT = 8388608;
+const TOOL_FIELDS = ['schema', 'signer', 'signer_key_fingerprint', 'mission_id', 'mission_digest', 'node_id',
+  'chain_id', 'role', 'seq', 'prev', 'turn', 'call', 'step_record_digest', 'request_digest', 'tool', 'tool_digest',
+  'arguments_digest', 'inputs', 'status', 'refusal', 'result_digest', 'result_bytes', 'budget_bytes', 'cache',
+  'in_slice', 'at_ms'].sort();
+const TOOL_REFUSALS = ['malformed', 'unknown_tool', 'tool_unavailable', 'outside_pool', 'outside_focus',
+  'not_authorized', 'input_refused', 'not_cannot_tell', 'duplicate', 'too_many', 'no_turns_left', 'over_budget',
+  'over_cap'];
+const TOOL_NAME = /^[a-z][a-z0-9_]{0,23}(?:\.[a-z][a-z0-9_]{0,23}){0,2}$/;
+const TOOL_DIGEST = /^sha256:[0-9a-f]{64}$/;
+const TOOL_MAX_CALLS = 4;
+const TOOL_MAX_TURNS = 3;
+const TOOL_MAX_LINES = 64;
+const TOOL_MAX_INPUTS = 16;
+const TOOL_MAX_COUNT = 2 ** 31 - 1;
+const toolDigest = v => typeof v === 'string' && TOOL_DIGEST.test(v);
+const toolCount = (v, top) => Number.isSafeInteger(v) && v >= 0 && v <= top;
+const toolSame = (a, b, keys) => keys.every(k => a[k] === b[k]);
+
+// The first rule of the format note one statement breaks, or null.
+function toolRecordProblem(s) {
+  if (JSON.stringify(Object.keys(s).sort()) !== JSON.stringify(TOOL_FIELDS) || s.schema !== TOOL_RECORD) {
+    return 'it is not a ' + TOOL_RECORD + ' with exactly its members';
+  }
+  for (const name of ['signer', 'mission_id', 'node_id', 'chain_id', 'role']) {
+    if (!isNonempty(s[name])) return name + ' is a nonempty string';
+  }
+  if (!toolCount(s.seq, Number.MAX_SAFE_INTEGER) || !toolCount(s.at_ms, Number.MAX_SAFE_INTEGER)
+      || !toolCount(s.turn, TOOL_MAX_TURNS) || !toolCount(s.call, TOOL_MAX_LINES - 1)
+      || !toolCount(s.result_bytes, TOOL_MAX_COUNT) || !toolCount(s.budget_bytes, TOOL_MAX_COUNT)) {
+    return 'seq, turn, call, result_bytes, budget_bytes and at_ms are counts within their bounds';
+  }
+  for (const name of ['signer_key_fingerprint', 'mission_digest', 'step_record_digest', 'request_digest',
+    'tool_digest', 'arguments_digest']) {
+    if (!toolDigest(s[name])) return name + ' is a sha256 digest';
+  }
+  if (s.prev !== null && !toolDigest(s.prev)) return 'prev is null or a sha256 digest';
+  if (s.tool !== null && !(typeof s.tool === 'string' && TOOL_NAME.test(s.tool))) return 'tool is null or a plain tool name';
+  const inputs = s.inputs;
+  if (!Array.isArray(inputs) || inputs.length > TOOL_MAX_INPUTS || !inputs.every(toolDigest)
+      || inputs.some((d, i) => i + 1 < inputs.length && d >= inputs[i + 1])) {
+    return 'inputs is a sorted list of at most ' + TOOL_MAX_INPUTS + ' distinct digests';
+  }
+  if (!['ok', 'refused'].includes(s.status) || typeof s.in_slice !== 'boolean') {
+    return 'status is ok or refused, and in_slice is true or false';
+  }
+  if (s.status === 'ok') {
+    if (s.refusal !== null || !['hit', 'miss'].includes(s.cache) || s.tool === null || !toolDigest(s.result_digest)
+        || !(s.result_bytes > 0 && s.result_bytes <= s.budget_bytes) || s.turn >= TOOL_MAX_TURNS
+        || s.call >= TOOL_MAX_CALLS) {
+      return 'a call that ran names its tool, its result digest and size within the budget, and cache hit '
+        + 'or miss, inside the turn and call bounds';
+    }
+  } else if (!TOOL_REFUSALS.includes(s.refusal) || s.cache !== null || s.result_digest !== null
+      || s.result_bytes !== 0 || s.in_slice) {
+    return 'a refused call carries one fixed reason and no result';
+  }
+  if ((s.turn === TOOL_MAX_TURNS) !== (s.refusal === 'no_turns_left')) {
+    return 'only a call refused no_turns_left sits past the last tool turn';
+  }
+  if (s.refusal === 'too_many' && s.call < TOOL_MAX_CALLS) return 'too_many is past the last call a reply may make';
+  if (s.tool === null && !['malformed', 'unknown_tool'].includes(s.refusal)) {
+    return 'only an unreadable or unknown tool name is recorded as null';
+  }
+  return null;
+}
+
+// The first problem of a tool record file, or null. `found` collects what a PASS line prints.
+async function toolRecordsProblem(data, trust, found) {
+  if (data.length > TOOL_FILE_LIMIT) return 'larger than ' + TOOL_FILE_LIMIT + ' bytes';
+  const lines = [];
+  for (let start = 0; start <= data.length;) {
+    const end = data.indexOf(10, start);
+    lines.push(data.subarray(start, end === -1 ? data.length : end));
+    start = end === -1 ? data.length + 1 : end + 1;
+  }
+  if (lines.length && lines.at(-1).length === 0) lines.pop();
+  if (!lines.length) return 'no tool records';
+  const byFingerprint = new Map();
+  for (const k of trust.keys) byFingerprint.set(await blu4KeyFingerprint([k.der]), k);
+  let prev = null;
+  let before = null;
+  found.ran = 0;
+  for (let i = 0; i < lines.length; i++) {
+    const raw = lines[i];
+    const where = 'record ' + i + ': ';
+    let envelope;
+    try {
+      envelope = parseStrict(decodeUtf8(raw));
+    } catch (error) {
+      if (!(error instanceof Refusal)) throw error;
+      return where + 'not strict JSON';
+    }
+    if (!isObject(envelope) || JSON.stringify(Object.keys(envelope).sort()) !== '["signatures","statement"]'
+        || !isObject(envelope.signatures) || JSON.stringify(Object.keys(envelope.signatures)) !== '["Ed25519"]'
+        || typeof envelope.signatures.Ed25519 !== 'string' || !isObject(envelope.statement)) {
+      return where + 'not a signed envelope with one Ed25519 signature';
+    }
+    if (!sameBytes(utf8(canonicalJson(envelope)), raw)) return where + 'not canonical JSON';
+    const s = envelope.statement;
+    const problem = toolRecordProblem(s);
+    if (problem !== null) return where + 'breaks its format (' + problem + ')';
+    if (s.seq !== i || s.prev !== prev) return where + 'does not link to the record before it';
+    const key = byFingerprint.get(s.signer_key_fingerprint);
+    if (key === undefined) return where + 'signer key is not a trusted key';
+    let sig = null;
+    try {
+      sig = decodeB64url(envelope.signatures.Ed25519, 64, 'Ed25519 signature');
+    } catch (error) {
+      if (!(error instanceof Refusal)) throw error;
+    }
+    const message = concatBytes([utf8(s.schema), new Uint8Array(1), utf8(canonicalJson(s))]);
+    if (sig === null || !scalarBelowOrder(sig.subarray(32)) || !await ed25519Verify(key.key, message, sig)) {
+      return where + 'signature does not verify under the trusted key';
+    }
+    const same = before !== null && before.step_record_digest === s.step_record_digest;
+    if (s.call !== (same && s.call ? before.call + 1 : 0)) return where + 'out of order: the calls of one reply count from 0';
+    if (same && !toolSame(before, s, ['turn', 'node_id', 'chain_id', 'role', 'request_digest'])) {
+      return where + 'names the reply of the record before it and another call';
+    }
+    if (before !== null && !toolSame(before, s, ['signer', 'mission_id', 'mission_digest'])) {
+      return where + 'names another mission or signer than record 0';
+    }
+    if (before === null) Object.assign(found, { missionId: s.mission_id, key });
+    found.ran += s.status === 'ok' ? 1 : 0;
+    prev = 'sha256:' + await sha256hex(raw);
+    before = s;
+  }
+  Object.assign(found, { count: lines.length, head: prev });
+  return null;
+}
+
+async function cmdToolRecords(opts, cwd, fs) {
+  const trust = await loadTrust(opts, cwd, fs);
+  const out = [trustLine(trust)];
+  const name = opts.positional[0];
+  const found = {};
+  const bytes = fs.read(resolvePath(cwd, name));
+  const problem = bytes === null ? 'cannot read file' : await toolRecordsProblem(bytes, trust, found);
+  if (problem !== null) return { code: 1, out: [...out, name + ' FAIL | ' + problem, 'Verdict FAIL'] };
+  const n = found.count;
+  out.push(name + ' PASS | ' + TOOL_RECORD + ' | ed25519 | key ' + found.key.name + ' ' + found.key.fingerprint
+    + ' | ' + n + (n === 1 ? ' record' : ' records') + ' | ' + found.ran + ' ran | ' + (n - found.ran) + ' refused');
+  if (opts.positional.length === 2) {
+    const summary = opts.positional[1];
+    const summaryBytes = fs.read(resolvePath(cwd, summary));
+    let doc = null;
+    try {
+      if (summaryBytes !== null) doc = parseStrict(decodeUtf8(summaryBytes));
+    } catch (error) {
+      if (!(error instanceof Refusal)) throw error;
+    }
+    if (!isObject(doc) || doc.tool_records !== n || doc.tools_head !== found.head) {
+      return { code: 1, out: [...out, summary + ' FAIL | the records do not end at the head the run summary names: the '
+        + 'chain was cut or extended', 'Verdict FAIL'] };
+    }
+    out.push(summary + ' MATCH | the run summary names ' + n + (n === 1 ? ' tool record' : ' tool records')
+      + ' and this head (the summary is not signed)');
+  }
+  out.push('Tool records PASS | mission ' + quote(found.missionId) + ' | head ' + found.head);
+  out.push(PASS_NOTE);
+  return { code: 0, out };
+}
+
 async function cmdChain(opts, cwd, fs) {
+  if (opts.positional[0].endsWith(TOOL_FILE_SUFFIX)) {
+    if (opts.positional.length > 2 || opts.legacy) refuse('a tool record file is checked by itself, with at most its run summary after it');
+    return cmdToolRecords(opts, cwd, fs);
+  }
   const trust = await loadTrust(opts, cwd, fs);
   const out = [trustLine(trust)];
   const results = [];

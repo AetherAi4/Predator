@@ -1,0 +1,270 @@
+{
+ "cases": [
+  {
+   "argv": [
+    "chain",
+    "run/tools.jsonl",
+    "--trusted",
+    "run-keys.json"
+   ],
+   "exit": 0,
+   "last": "Verdict PASS (integrity only: signatures and chain links verify under the trusted keys)",
+   "line": "Tool records PASS | mission \"m-fixture-1\" | head sha256:5065597c7480d8e8be4e910b2c5bbfe53a89b3dde46334c19b29348090e7a8f7",
+   "name": "run"
+  },
+  {
+   "argv": [
+    "chain",
+    "run/tools.jsonl",
+    "run/run.json",
+    "--trusted",
+    "run-keys.json"
+   ],
+   "exit": 0,
+   "last": "Verdict PASS (integrity only: signatures and chain links verify under the trusted keys)",
+   "line": "run/run.json MATCH | the run summary names 7 tool records and this head (the summary is not signed)",
+   "name": "run-with-summary"
+  },
+  {
+   "argv": [
+    "chain",
+    "edited-record/tools.jsonl",
+    "--trusted",
+    "run-keys.json"
+   ],
+   "exit": 1,
+   "last": "Verdict FAIL",
+   "line": "edited-record/tools.jsonl FAIL | record 1: signature does not verify under the trusted key",
+   "name": "edited-record"
+  },
+  {
+   "argv": [
+    "chain",
+    "refusal-edited-to-ok/tools.jsonl",
+    "--trusted",
+    "run-keys.json"
+   ],
+   "exit": 1,
+   "last": "Verdict FAIL",
+   "line": "refusal-edited-to-ok/tools.jsonl FAIL | record 2: signature does not verify under the trusted key",
+   "name": "refusal-edited-to-ok"
+  },
+  {
+   "argv": [
+    "chain",
+    "removed-first-record/tools.jsonl",
+    "--trusted",
+    "run-keys.json"
+   ],
+   "exit": 1,
+   "last": "Verdict FAIL",
+   "line": "removed-first-record/tools.jsonl FAIL | record 0: does not link to the record before it",
+   "name": "removed-first-record"
+  },
+  {
+   "argv": [
+    "chain",
+    "removed-middle-record/tools.jsonl",
+    "--trusted",
+    "run-keys.json"
+   ],
+   "exit": 1,
+   "last": "Verdict FAIL",
+   "line": "removed-middle-record/tools.jsonl FAIL | record 3: does not link to the record before it",
+   "name": "removed-middle-record"
+  },
+  {
+   "argv": [
+    "chain",
+    "removed-last-record/tools.jsonl",
+    "removed-last-record/run.json",
+    "--trusted",
+    "run-keys.json"
+   ],
+   "exit": 1,
+   "last": "Verdict FAIL",
+   "line": "removed-last-record/run.json FAIL | the records do not end at the head the run summary names: the chain was cut or extended",
+   "name": "removed-last-record"
+  },
+  {
+   "argv": [
+    "chain",
+    "removed-last-record/tools.jsonl",
+    "--trusted",
+    "run-keys.json"
+   ],
+   "exit": 0,
+   "last": "Verdict PASS (integrity only: signatures and chain links verify under the trusted keys)",
+   "line": "Tool records PASS | mission \"m-fixture-1\" | head sha256:16094c6572f69a5908b5b2f2efb2fb1c4fe6b0affbb6946d03c8a89606a4ba07",
+   "name": "removed-last-record-no-summary"
+  },
+  {
+   "argv": [
+    "chain",
+    "swapped-records/tools.jsonl",
+    "--trusted",
+    "run-keys.json"
+   ],
+   "exit": 1,
+   "last": "Verdict FAIL",
+   "line": "swapped-records/tools.jsonl FAIL | record 0: does not link to the record before it",
+   "name": "swapped-records"
+  },
+  {
+   "argv": [
+    "chain",
+    "extended/tools.jsonl",
+    "--trusted",
+    "run-keys.json"
+   ],
+   "exit": 1,
+   "last": "Verdict FAIL",
+   "line": "extended/tools.jsonl FAIL | record 7: does not link to the record before it",
+   "name": "extended"
+  },
+  {
+   "argv": [
+    "chain",
+    "run/tools.jsonl",
+    "--trusted",
+    "stranger-keys.json"
+   ],
+   "exit": 1,
+   "last": "Verdict FAIL",
+   "line": "run/tools.jsonl FAIL | record 0: signer key is not a trusted key",
+   "name": "wrong-key"
+  },
+  {
+   "argv": [
+    "chain",
+    "not-canonical/tools.jsonl",
+    "--trusted",
+    "run-keys.json"
+   ],
+   "exit": 1,
+   "last": "Verdict FAIL",
+   "line": "not-canonical/tools.jsonl FAIL | record 0: not canonical JSON",
+   "name": "not-canonical"
+  },
+  {
+   "argv": [
+    "chain",
+    "resigned-ok-without-a-result/tools.jsonl",
+    "--trusted",
+    "run-keys.json"
+   ],
+   "exit": 1,
+   "last": "Verdict FAIL",
+   "line": "resigned-ok-without-a-result/tools.jsonl FAIL | record 1: breaks its format (a call that ran names its tool, its result digest and size within the budget, and cache hit or miss, inside the turn and call bounds)",
+   "name": "resigned-ok-without-a-result"
+  },
+  {
+   "argv": [
+    "chain",
+    "resigned-result-over-the-budget/tools.jsonl",
+    "--trusted",
+    "run-keys.json"
+   ],
+   "exit": 1,
+   "last": "Verdict FAIL",
+   "line": "resigned-result-over-the-budget/tools.jsonl FAIL | record 1: breaks its format (a call that ran names its tool, its result digest and size within the budget, and cache hit or miss, inside the turn and call bounds)",
+   "name": "resigned-result-over-the-budget"
+  },
+  {
+   "argv": [
+    "chain",
+    "resigned-refusal-in-free-text/tools.jsonl",
+    "--trusted",
+    "run-keys.json"
+   ],
+   "exit": 1,
+   "last": "Verdict FAIL",
+   "line": "resigned-refusal-in-free-text/tools.jsonl FAIL | record 2: breaks its format (a refused call carries one fixed reason and no result)",
+   "name": "resigned-refusal-in-free-text"
+  },
+  {
+   "argv": [
+    "chain",
+    "resigned-refusal-with-a-result/tools.jsonl",
+    "--trusted",
+    "run-keys.json"
+   ],
+   "exit": 1,
+   "last": "Verdict FAIL",
+   "line": "resigned-refusal-with-a-result/tools.jsonl FAIL | record 2: breaks its format (a refused call carries one fixed reason and no result)",
+   "name": "resigned-refusal-with-a-result"
+  },
+  {
+   "argv": [
+    "chain",
+    "resigned-with-the-result-text/tools.jsonl",
+    "--trusted",
+    "run-keys.json"
+   ],
+   "exit": 1,
+   "last": "Verdict FAIL",
+   "line": "resigned-with-the-result-text/tools.jsonl FAIL | record 1: breaks its format (it is not a predator.driver-tool/v1 with exactly its members)",
+   "name": "resigned-with-the-result-text"
+  },
+  {
+   "argv": [
+    "chain",
+    "resigned-tool-name-in-free-text/tools.jsonl",
+    "--trusted",
+    "run-keys.json"
+   ],
+   "exit": 1,
+   "last": "Verdict FAIL",
+   "line": "resigned-tool-name-in-free-text/tools.jsonl FAIL | record 1: breaks its format (tool is null or a plain tool name)",
+   "name": "resigned-tool-name-in-free-text"
+  },
+  {
+   "argv": [
+    "chain",
+    "resigned-inputs-unsorted/tools.jsonl",
+    "--trusted",
+    "run-keys.json"
+   ],
+   "exit": 1,
+   "last": "Verdict FAIL",
+   "line": "resigned-inputs-unsorted/tools.jsonl FAIL | record 1: breaks its format (inputs is a sorted list of at most 16 distinct digests)",
+   "name": "resigned-inputs-unsorted"
+  },
+  {
+   "argv": [
+    "chain",
+    "resigned-fifth-call-ran/tools.jsonl",
+    "--trusted",
+    "run-keys.json"
+   ],
+   "exit": 1,
+   "last": "Verdict FAIL",
+   "line": "resigned-fifth-call-ran/tools.jsonl FAIL | record 4: breaks its format (a call that ran names its tool, its result digest and size within the budget, and cache hit or miss, inside the turn and call bounds)",
+   "name": "resigned-fifth-call-ran"
+  },
+  {
+   "argv": [
+    "chain",
+    "resigned-call-left-out/tools.jsonl",
+    "--trusted",
+    "run-keys.json"
+   ],
+   "exit": 1,
+   "last": "Verdict FAIL",
+   "line": "resigned-call-left-out/tools.jsonl FAIL | record 1: out of order: the calls of one reply count from 0",
+   "name": "resigned-call-left-out"
+  },
+  {
+   "argv": [
+    "chain",
+    "resigned-other-mission/tools.jsonl",
+    "--trusted",
+    "run-keys.json"
+   ],
+   "exit": 1,
+   "last": "Verdict FAIL",
+   "line": "resigned-other-mission/tools.jsonl FAIL | record 3: names another mission or signer than record 0",
+   "name": "resigned-other-mission"
+  }
+ ]
+}
