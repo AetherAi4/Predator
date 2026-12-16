@@ -1,0 +1,286 @@
+{
+ "cases": [
+  {
+   "argv": [
+    "chain",
+    "sweep/0000.link.json",
+    "sweep/0001.link.json",
+    "sweep/0002.link.json",
+    "sweep/0003.link.json",
+    "sweep/0004.link.json",
+    "sweep/0005.link.json",
+    "sweep/0006.link.json",
+    "sweep/0007.link.json",
+    "sweep/0008.link.json",
+    "--trusted",
+    "scanner-keys.json"
+   ],
+   "exit": 0,
+   "last": "Verdict PASS (integrity only: signatures and chain links verify under the trusted keys)",
+   "line": "Scan sweep PASS | sweep 0 | complete | 7 results (0 from cache), 1 skipped | matches 2, differs 4, cannot tell 1",
+   "name": "sweep"
+  },
+  {
+   "argv": [
+    "chain",
+    "sweep/0000.link.json",
+    "sweep/0001.link.json",
+    "sweep/0002.link.json",
+    "sweep/0003.link.json",
+    "sweep/0004.link.json",
+    "sweep/0005.link.json",
+    "sweep/0006.link.json",
+    "sweep/0007.link.json",
+    "sweep/0008.link.json",
+    "--trusted",
+    "stranger-keys.json"
+   ],
+   "exit": 1,
+   "last": "Verdict FAIL",
+   "line": null,
+   "name": "wrong-key"
+  },
+  {
+   "argv": [
+    "chain",
+    "sweep/0000.link.json",
+    "sweep/0001.link.json",
+    "sweep/0002.link.json",
+    "sweep/0003.link.json",
+    "sweep/0004.link.json",
+    "sweep/0005.link.json",
+    "sweep/0006.link.json",
+    "sweep/0007.link.json",
+    "--trusted",
+    "scanner-keys.json"
+   ],
+   "exit": 1,
+   "last": "Verdict FAIL",
+   "line": "Chain FAIL | the scan chain was cut short: it does not end in a sweep record",
+   "name": "cut-short"
+  },
+  {
+   "argv": [
+    "chain",
+    "two-sweeps/0000.link.json",
+    "two-sweeps/0001.link.json",
+    "two-sweeps/0002.link.json",
+    "two-sweeps/0003.link.json",
+    "two-sweeps/0004.link.json",
+    "two-sweeps/0005.link.json",
+    "two-sweeps/0006.link.json",
+    "two-sweeps/0007.link.json",
+    "two-sweeps/0008.link.json",
+    "two-sweeps/0009.link.json",
+    "two-sweeps/0010.link.json",
+    "two-sweeps/0011.link.json",
+    "two-sweeps/0012.link.json",
+    "two-sweeps/0013.link.json",
+    "two-sweeps/0014.link.json",
+    "two-sweeps/0015.link.json",
+    "two-sweeps/0016.link.json",
+    "--trusted",
+    "scanner-keys.json"
+   ],
+   "exit": 0,
+   "last": "Verdict PASS (integrity only: signatures and chain links verify under the trusted keys)",
+   "line": "Scan sweep PASS | sweep 1 | complete | 7 results (6 from cache), 1 skipped | matches 2, differs 4, cannot tell 1",
+   "name": "two-sweeps"
+  },
+  {
+   "argv": [
+    "chain",
+    "edited-result/0000.link.json",
+    "edited-result/0001.link.json",
+    "edited-result/0002.link.json",
+    "edited-result/0003.link.json",
+    "edited-result/0004.link.json",
+    "edited-result/0005.link.json",
+    "edited-result/0006.link.json",
+    "edited-result/0007.link.json",
+    "edited-result/0008.link.json",
+    "--trusted",
+    "scanner-keys.json"
+   ],
+   "exit": 1,
+   "last": "Verdict FAIL",
+   "line": "Chain FAIL | link 3: record edited-result/0003.json does not match the digest its link signed (changed after signing)",
+   "name": "edited-result"
+  },
+  {
+   "argv": [
+    "chain",
+    "missing-record/0000.link.json",
+    "missing-record/0001.link.json",
+    "missing-record/0002.link.json",
+    "missing-record/0003.link.json",
+    "missing-record/0004.link.json",
+    "missing-record/0005.link.json",
+    "missing-record/0006.link.json",
+    "missing-record/0007.link.json",
+    "missing-record/0008.link.json",
+    "--trusted",
+    "scanner-keys.json"
+   ],
+   "exit": 1,
+   "last": "Verdict FAIL",
+   "line": "Chain FAIL | link 3: record missing-record/0003.json is missing",
+   "name": "missing-record"
+  },
+  {
+   "argv": [
+    "chain",
+    "resigned-matches-with-differences/0000.link.json",
+    "resigned-matches-with-differences/0001.link.json",
+    "resigned-matches-with-differences/0002.link.json",
+    "resigned-matches-with-differences/0003.link.json",
+    "--trusted",
+    "scanner-keys.json"
+   ],
+   "exit": 1,
+   "last": "Verdict FAIL",
+   "line": "Chain FAIL | link 3: scan record breaks its format (differs names at least one difference, and no other answer names any)",
+   "name": "resigned-matches-with-differences"
+  },
+  {
+   "argv": [
+    "chain",
+    "resigned-healthy-from-cannot-tell/0000.link.json",
+    "resigned-healthy-from-cannot-tell/0001.link.json",
+    "resigned-healthy-from-cannot-tell/0002.link.json",
+    "resigned-healthy-from-cannot-tell/0003.link.json",
+    "--trusted",
+    "scanner-keys.json"
+   ],
+   "exit": 1,
+   "last": "Verdict FAIL",
+   "line": "Chain FAIL | link 3: scan record breaks its format (cannot_tell carries a reason and a settle line, and no other answer does)",
+   "name": "resigned-healthy-from-cannot-tell"
+  },
+  {
+   "argv": [
+    "chain",
+    "resigned-result-digest/0000.link.json",
+    "resigned-result-digest/0001.link.json",
+    "resigned-result-digest/0002.link.json",
+    "resigned-result-digest/0003.link.json",
+    "--trusted",
+    "scanner-keys.json"
+   ],
+   "exit": 1,
+   "last": "Verdict FAIL",
+   "line": "Chain FAIL | link 3: scan record breaks its format (result_digest is not the digest of this record's result)",
+   "name": "resigned-result-digest"
+  },
+  {
+   "argv": [
+    "chain",
+    "resigned-baseline-digest/0000.link.json",
+    "resigned-baseline-digest/0001.link.json",
+    "resigned-baseline-digest/0002.link.json",
+    "resigned-baseline-digest/0003.link.json",
+    "--trusted",
+    "scanner-keys.json"
+   ],
+   "exit": 1,
+   "last": "Verdict FAIL",
+   "line": "Chain FAIL | link 3: scan record breaks its format (baseline_digest is not the digest of the baseline inputs)",
+   "name": "resigned-baseline-digest"
+  },
+  {
+   "argv": [
+    "chain",
+    "resigned-cached-from-nothing/0000.link.json",
+    "resigned-cached-from-nothing/0001.link.json",
+    "resigned-cached-from-nothing/0002.link.json",
+    "resigned-cached-from-nothing/0003.link.json",
+    "--trusted",
+    "scanner-keys.json"
+   ],
+   "exit": 1,
+   "last": "Verdict FAIL",
+   "line": "Chain FAIL | link 3: scan record breaks its format (cached_from names an earlier result of this chain that ran, with the same result digest)",
+   "name": "resigned-cached-from-nothing"
+  },
+  {
+   "argv": [
+    "chain",
+    "resigned-other-mission/0000.link.json",
+    "resigned-other-mission/0001.link.json",
+    "resigned-other-mission/0002.link.json",
+    "resigned-other-mission/0003.link.json",
+    "--trusted",
+    "scanner-keys.json"
+   ],
+   "exit": 1,
+   "last": "Verdict FAIL",
+   "line": "Chain FAIL | link 3: scan record breaks its format (names another mission than link 0)",
+   "name": "resigned-other-mission"
+  },
+  {
+   "argv": [
+    "chain",
+    "resigned-unquoted-text/0000.link.json",
+    "resigned-unquoted-text/0001.link.json",
+    "resigned-unquoted-text/0002.link.json",
+    "resigned-unquoted-text/0003.link.json",
+    "--trusted",
+    "scanner-keys.json"
+   ],
+   "exit": 1,
+   "last": "Verdict FAIL",
+   "line": "Chain FAIL | link 3: scan record breaks its format (differences is a list of {kind, subject, where, more, tags}, sorted by kind)",
+   "name": "resigned-unquoted-text"
+  },
+  {
+   "argv": [
+    "chain",
+    "wrong-subject/0000.link.json",
+    "wrong-subject/0001.link.json",
+    "wrong-subject/0002.link.json",
+    "wrong-subject/0003.link.json",
+    "--trusted",
+    "scanner-keys.json"
+   ],
+   "exit": 1,
+   "last": "Verdict FAIL",
+   "line": "Chain FAIL | link 3: scan record breaks its format (a scan chain links scan-result/<check_id>/<asset_id> and scan-sweep)",
+   "name": "wrong-subject"
+  },
+  {
+   "argv": [
+    "chain",
+    "other-check-subject/0000.link.json",
+    "other-check-subject/0001.link.json",
+    "other-check-subject/0002.link.json",
+    "other-check-subject/0003.link.json",
+    "--trusted",
+    "scanner-keys.json"
+   ],
+   "exit": 1,
+   "last": "Verdict FAIL",
+   "line": "Chain FAIL | link 3: scan record breaks its format (check_id and asset_id differ from its link's subject)",
+   "name": "other-check-subject"
+  },
+  {
+   "argv": [
+    "chain",
+    "resigned-sweep-omits-a-result/0000.link.json",
+    "resigned-sweep-omits-a-result/0001.link.json",
+    "resigned-sweep-omits-a-result/0002.link.json",
+    "resigned-sweep-omits-a-result/0003.link.json",
+    "resigned-sweep-omits-a-result/0004.link.json",
+    "resigned-sweep-omits-a-result/0005.link.json",
+    "resigned-sweep-omits-a-result/0006.link.json",
+    "resigned-sweep-omits-a-result/0007.link.json",
+    "resigned-sweep-omits-a-result/0008.link.json",
+    "--trusted",
+    "scanner-keys.json"
+   ],
+   "exit": 1,
+   "last": "Verdict FAIL",
+   "line": "Chain FAIL | link 8: scan record breaks its format (a sweep record lists exactly the results linked since the sweep before it, and counts sweeps from 0)",
+   "name": "resigned-sweep-omits-a-result"
+  }
+ ]
+}

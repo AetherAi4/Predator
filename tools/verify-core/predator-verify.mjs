@@ -2899,6 +2899,252 @@ function studyRecord(i, st, value, results, problems, notes, seen) {
   }
 }
 
+// R4D-P1 scan chains (docs/research/r4d-scan-records-v1.md). A chain whose id starts with predator-scan/ holds the
+// pre-engagement scanner's records: link 0 is the signed mission record, every later link carries one
+// predator.scan-result/v1 or the predator.scan-sweep/v1 that closes a sweep. Each record is opened beside its link,
+// held to its format, and the chain must end in a sweep record, so a record that was changed, removed, re-signed
+// with a claim its own members do not support, or cut off the end fails here.
+const SCAN_CHAIN_PREFIX = 'predator-scan/';
+const SCAN_RESULT = 'predator.scan-result/v1';
+const SCAN_SWEEP = 'predator.scan-sweep/v1';
+const SCAN_CORE = ['check_id', 'check_version', 'system', 'asset_id', 'inputs', 'baseline_digest', 'answer',
+  'differences', 'reason', 'settle', 'fresh_until_ms'];
+const SCAN_RESULT_FIELDS = [...SCAN_CORE, 'schema', 'mission_id', 'mission_digest', 'as_of_ms', 'result_digest',
+  'cached_from'].sort();
+const SCAN_SWEEP_FIELDS = ['schema', 'mission_id', 'mission_digest', 'sweep', 'pool_digest', 'registry_digest',
+  'authorization_digest', 'as_of_ms', 'ended', 'results', 'skipped', 'uncovered', 'counts'].sort();
+const SCAN_COUNTS = ['checks', 'ran', 'cached', 'skipped', 'matches', 'differs', 'cannot_tell', 'artifacts',
+  'artifacts_covered'].sort();
+const SCAN_ANSWERS = ['matches', 'differs', 'cannot_tell'];
+const SCAN_SKIPS = ['no_artifact_of_its_kinds', 'stopped'];
+const SCAN_MAX = 2 ** 53 - 1;
+const SCAN_CHECK = /^r4d\.[a-z][a-z0-9-]{0,47}$/;
+const SCAN_KIND = /^[a-z][a-z0-9]{0,31}\.[a-z][a-z0-9-]{0,31}$/;
+const SCAN_WORD = /^[a-z][a-z0-9_.-]{0,63}$/;
+const SCAN_NAME = /^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$/;
+const SCAN_SUBJECT = /^(component|file|account-class):[a-z][a-z0-9-]{0,63}$/;
+const SCAN_REF = /^[A-Za-z0-9_.:-]{1,128}$/;
+const SCAN_FIELD = /^[a-z][a-z0-9.:\[\]{}_-]{0,95}$/;
+const SCAN_QUOTED = /^(?:[ !#$&-\[\]-~]|%[0-9A-F]{2}){0,96}$/;
+const SCAN_TEXT = /^[ -~]+$/;
+const SCAN_TAGS = [['capec', /^CAPEC-[0-9]{1,5}$/], ['cwe', /^CWE-[0-9]{1,5}$/],
+  ['mitre', /^(?:AML\.)?T[0-9]{4}(?:\.[0-9]{3})?$/]];
+
+const scanStr = (v, pattern) => typeof v === 'string' && pattern.test(v);
+const scanText = (v, limit) => typeof v === 'string' && v.length > 0 && v.length <= limit && SCAN_TEXT.test(v) &&
+  v.replaceAll(' ', '') !== '' && !v.includes('"') && !v.includes('\\');
+const scanRising = values => values.every((v, i) => i === 0 || values[i - 1] < v);
+
+function scanWhere(w) {
+  if (!sameKeys(w, ['at', 'index', 'name', 'quoted']) || !scanStr(w.at, SCAN_WORD)) return false;
+  if (w.index !== null && !studyInt(w.index, SCAN_MAX)) return false;
+  if (w.name !== null && !scanStr(w.name, SCAN_NAME)) return false;
+  const q = w.quoted;
+  return q === null || (sameKeys(q, ['source_field', 'text', 'text_digest', 'truncated']) &&
+    scanStr(q.source_field, SCAN_FIELD) && typeof q.text === 'string' && q.text.length <= 96 &&
+    SCAN_QUOTED.test(q.text) && studyDigest(q.text_digest) && typeof q.truncated === 'boolean');
+}
+
+function scanDifference(d) {
+  if (!sameKeys(d, ['kind', 'more', 'subject', 'tags', 'where']) || !scanStr(d.kind, SCAN_WORD) ||
+      !scanStr(d.subject, SCAN_SUBJECT) || !studyInt(d.more, SCAN_MAX) || !Array.isArray(d.where) ||
+      d.where.length > 16 || !d.where.every(scanWhere) || !sameKeys(d.tags, ['capec', 'cwe', 'mitre'])) {
+    return false;
+  }
+  for (const [name, pattern] of SCAN_TAGS) {
+    const ids = d.tags[name];
+    if (!Array.isArray(ids) || ids.length > 32 || !ids.every(x => scanStr(x, pattern)) || !scanRising(ids)) return false;
+  }
+  return true;
+}
+
+// The rules of a scan result that need no digest, in order. null when it keeps them all.
+function scanResultShape(st, v, missionId, missionDigest) {
+  if (!sameKeys(v, SCAN_RESULT_FIELDS) || v.schema !== SCAN_RESULT) {
+    return 'not a ' + SCAN_RESULT + ' with ' + SCAN_RESULT_FIELDS.join(', ');
+  }
+  if (v.mission_id !== missionId || v.mission_digest !== missionDigest) return 'names another mission than link 0';
+  if (!scanStr(v.check_id, SCAN_CHECK) || !scanStr(v.asset_id, STUDY_ID) ||
+      st.subject !== 'scan-result/' + v.check_id + '/' + v.asset_id) {
+    return "check_id and asset_id differ from its link's subject";
+  }
+  if (!studyInt(v.check_version, 65535) || v.check_version < 1 || !scanStr(v.system, SCAN_WORD)) {
+    return 'names its check version and system';
+  }
+  const inputs = v.inputs;
+  if (!Array.isArray(inputs) || inputs.length > 16 ||
+      !inputs.every(x => sameKeys(x, ['digest', 'id', 'kind', 'role']) && scanStr(x.kind, SCAN_KIND) &&
+        (x.role === 'export' || x.role === 'baseline') && scanStr(x.id, SCAN_REF) && studyDigest(x.digest)) ||
+      !scanRising(inputs.map(x => x.kind))) {
+    return 'inputs is a list of {kind, role, id, digest}, sorted by kind';
+  }
+  if (!SCAN_ANSWERS.includes(v.answer)) return 'answer is matches, differs or cannot_tell';
+  const diffs = v.differences;
+  if (!Array.isArray(diffs) || diffs.length > 64 || !diffs.every(scanDifference) ||
+      !scanRising(diffs.map(d => d.kind))) {
+    return 'differences is a list of {kind, subject, where, more, tags}, sorted by kind';
+  }
+  if ((v.answer === 'differs') !== (diffs.length > 0)) {
+    return 'differs names at least one difference, and no other answer names any';
+  }
+  if (v.answer === 'cannot_tell') {
+    if (!scanStr(v.reason, SCAN_WORD) || !scanText(v.settle, 256)) {
+      return 'cannot_tell carries a reason and a settle line, and no other answer does';
+    }
+  } else if (v.reason !== null || v.settle !== null) {
+    return 'cannot_tell carries a reason and a settle line, and no other answer does';
+  }
+  const fresh = v.fresh_until_ms;
+  if (!studyInt(v.as_of_ms, SCAN_MAX) || (fresh !== null && !studyInt(fresh, SCAN_MAX)) ||
+      (v.answer !== 'cannot_tell' && (!inputs.length || fresh === null || !(v.as_of_ms < fresh)))) {
+    return 'matches and differs rest on inputs that were read and lapse after as_of_ms';
+  }
+  if (v.cached_from !== null && !studyDigest(v.cached_from)) return 'cached_from is null or a digest';
+  return null;
+}
+
+const scanBaselinePairs = v => v.inputs.filter(x => x.role === 'baseline').map(x => [x.kind, x.digest]);
+const scanCore = v => Object.fromEntries(SCAN_CORE.map(k => [k, v[k]]));
+
+// The rules that need a digest: baseline is the digest of scanBaselinePairs (null when there are none), core the
+// digest of scanCore, ran maps the digest of every earlier result that ran to its result digest.
+function scanResultDigests(v, baseline, core, ran) {
+  if (v.baseline_digest !== baseline) return 'baseline_digest is not the digest of the baseline inputs';
+  if (v.result_digest !== core) return "result_digest is not the digest of this record's result";
+  if (v.cached_from !== null && ran.get(v.cached_from) !== v.result_digest) {
+    return 'cached_from names an earlier result of this chain that ran, with the same result digest';
+  }
+  return null;
+}
+
+function scanSweepProblem(v, missionId, missionDigest, since, sweeps) {
+  if (!sameKeys(v, SCAN_SWEEP_FIELDS) || v.schema !== SCAN_SWEEP) {
+    return 'not a ' + SCAN_SWEEP + ' with ' + SCAN_SWEEP_FIELDS.join(', ');
+  }
+  if (v.mission_id !== missionId || v.mission_digest !== missionDigest) return 'names another mission than link 0';
+  if (!studyInt(v.sweep, SCAN_MAX) || !studyInt(v.as_of_ms, SCAN_MAX) ||
+      !['pool_digest', 'registry_digest', 'authorization_digest'].every(k => studyDigest(v[k])) ||
+      !['complete', 'stopped'].includes(v.ended)) {
+    return 'a sweep record carries its number, three digests, as_of_ms and how it ended';
+  }
+  const { results, skipped, uncovered } = v;
+  if (!Array.isArray(results) || results.length > 4096 ||
+      !results.every(x => sameKeys(x, ['answer', 'asset_id', 'cached', 'check_id', 'record_digest']) &&
+        scanStr(x.check_id, SCAN_CHECK) && scanStr(x.asset_id, STUDY_ID) && studyDigest(x.record_digest) &&
+        SCAN_ANSWERS.includes(x.answer) && typeof x.cached === 'boolean') ||
+      new Set(results.map(x => x.check_id + '/' + x.asset_id)).size !== results.length ||
+      !Array.isArray(skipped) || skipped.length > 64 ||
+      !skipped.every(x => sameKeys(x, ['check_id', 'reason']) && scanStr(x.check_id, SCAN_CHECK) &&
+        SCAN_SKIPS.includes(x.reason)) ||
+      !scanRising(skipped.map(x => x.check_id)) ||
+      !Array.isArray(uncovered) || uncovered.length > 512 ||
+      !uncovered.every(x => sameKeys(x, ['digest', 'id']) && scanStr(x.id, SCAN_REF) && studyDigest(x.digest)) ||
+      !scanRising(uncovered.map(x => x.id))) {
+    return 'results, skipped and uncovered are lists in their written shapes';
+  }
+  if (v.ended === 'complete' && skipped.some(x => x.reason === 'stopped')) {
+    return 'only a stopped sweep skips a check because it stopped';
+  }
+  const c = v.counts;
+  if (!sameKeys(c, SCAN_COUNTS) || !SCAN_COUNTS.every(k => studyInt(c[k], SCAN_MAX))) return 'counts do not add up';
+  if (c.ran + c.cached !== results.length || c.cached !== results.filter(x => x.cached).length ||
+      c.skipped !== skipped.length ||
+      SCAN_ANSWERS.some(a => c[a] !== results.filter(x => x.answer === a).length) ||
+      c.artifacts_covered + uncovered.length !== c.artifacts) {
+    return 'counts do not add up';
+  }
+  if (v.sweep !== sweeps || canonicalJson(results) !== canonicalJson(since)) {
+    return 'a sweep record lists exactly the results linked since the sweep before it, and counts sweeps from 0';
+  }
+  return null;
+}
+
+function scanSweepNote(v, n) {
+  const c = v.counts;
+  return 'Scan sweep PASS | sweep ' + v.sweep + ' | ' + v.ended + ' | ' + n + (n === 1 ? ' result' : ' results') +
+    ' (' + c.cached + ' from cache), ' + c.skipped + ' skipped | matches ' + c.matches + ', differs ' + c.differs +
+    ', cannot tell ' + c.cannot_tell;
+}
+
+const scanSince = (v, digest) => ({ check_id: v.check_id, asset_id: v.asset_id, record_digest: digest,
+  answer: v.answer, cached: v.cached_from !== null });
+const scanStarts = (subject, value, missionId) => subject === 'mission' && sameKeys(value, ['signatures', 'statement']) &&
+  isPlainObject(value.statement) && value.statement.mission_id === missionId;
+
+function scanChainRecords(names, results, cwd, problems, notes) {
+  let checked = 0;
+  const first = results[0].statement;
+  const missionId = first.chain_id.slice(SCAN_CHAIN_PREFIX.length);
+  const digestOf = value => 'sha256:' + sha256hex(Buffer.from(canonicalJson(value), 'utf8'));
+  const ran = new Map(); // digest of every result that ran (not cached) -> its result digest
+  let since = []; // the results linked since the last sweep record, as a sweep record lists them
+  let sweeps = 0;
+  let closed = false;
+  names.forEach((name, i) => {
+    if (!name.endsWith(LINK_SUFFIX)) {
+      problems.push('link ' + i + ': a scan chain link is named NNNN.link.json, beside its record NNNN.json');
+      return;
+    }
+    const record = name.slice(0, -LINK_SUFFIX.length) + '.json';
+    let data;
+    try {
+      data = readFileSync(resolve(cwd, record));
+    } catch (error) {
+      if (error && error.code === undefined) throw error;
+      problems.push('link ' + i + ': record ' + record + ' is missing');
+      return;
+    }
+    let value;
+    try {
+      value = parseStrict(decodeUtf8(data));
+    } catch (error) {
+      if (!(error instanceof Refusal)) throw error;
+      problems.push('link ' + i + ': record ' + record + ' cannot be read (' + error.message + ')');
+      return;
+    }
+    const st = results[i].statement;
+    if (digestOf(value) !== st.payload_digest) {
+      problems.push('link ' + i + ': record ' + record + ' does not match the digest its link signed (changed after signing)');
+      return;
+    }
+    checked += 1;
+    if (problems.length) return; // one format problem is enough; later links are still opened and matched
+    if (i === 0) {
+      if (!scanStarts(st.subject, value, missionId)) {
+        problems.push('link 0: a scan chain starts with the signed mission record of its mission');
+      }
+      return;
+    }
+    closed = st.subject === 'scan-sweep';
+    let why;
+    if (closed) {
+      why = scanSweepProblem(value, missionId, first.payload_digest, since, sweeps);
+    } else if (typeof st.subject === 'string' && st.subject.startsWith('scan-result/')) {
+      why = scanResultShape(st, value, missionId, first.payload_digest);
+      if (!why) {
+        const pairs = scanBaselinePairs(value);
+        why = scanResultDigests(value, pairs.length ? digestOf(pairs) : null, digestOf(scanCore(value)), ran);
+      }
+    } else {
+      why = 'a scan chain links scan-result/<check_id>/<asset_id> and scan-sweep';
+    }
+    if (why) {
+      problems.push('link ' + i + ': scan record breaks its format (' + why + ')');
+      return;
+    }
+    if (closed) {
+      notes.push(scanSweepNote(value, since.length));
+      sweeps += 1;
+      since = [];
+    } else {
+      if (value.cached_from === null) ran.set(st.payload_digest, value.result_digest);
+      since.push(scanSince(value, st.payload_digest));
+    }
+  });
+  if (!problems.length && !closed) problems.push('the scan chain was cut short: it does not end in a sweep record');
+  return checked;
+}
+
 function cmdChain(opts, cwd) {
   const out = [];
   const trust = loadTrust(opts, cwd);
@@ -2937,6 +3183,7 @@ function cmdChain(opts, cwd) {
   let records = null;
   const notes = [];
   if (first.chain_id.startsWith(MISSION_CHAIN_PREFIX)) records = missionChainRecords(opts.positional, results, cwd, problems, notes);
+  else if (first.chain_id.startsWith(SCAN_CHAIN_PREFIX) && !problems.length) records = scanChainRecords(opts.positional, results, cwd, problems, notes);
   for (const p of problems) out.push('Chain FAIL | ' + p);
   if (problems.length) {
     out.push('Verdict FAIL');

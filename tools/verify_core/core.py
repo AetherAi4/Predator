@@ -3279,6 +3279,242 @@ def study_record(i, st, value, results, problems, notes, seen):
         problems.append("link %d: a registered check is linked as registered-check/<target_id>" % i)
 
 
+# R4D-P1 scan chains (docs/research/r4d-scan-records-v1.md). A chain whose id starts with predator-scan/ holds the
+# pre-engagement scanner's records: link 0 is the signed mission record, every later link carries one
+# predator.scan-result/v1 or the predator.scan-sweep/v1 that closes a sweep. Each record is opened beside its link,
+# held to its format, and the chain must end in a sweep record, so a record that was changed, removed, re-signed
+# with a claim its own members do not support, or cut off the end fails here.
+SCAN_CHAIN_PREFIX = "predator-scan/"
+SCAN_RESULT = "predator.scan-result/v1"
+SCAN_SWEEP = "predator.scan-sweep/v1"
+SCAN_CORE = ["check_id", "check_version", "system", "asset_id", "inputs", "baseline_digest", "answer",
+             "differences", "reason", "settle", "fresh_until_ms"]
+SCAN_RESULT_FIELDS = sorted(SCAN_CORE + ["schema", "mission_id", "mission_digest", "as_of_ms", "result_digest",
+                                         "cached_from"])
+SCAN_SWEEP_FIELDS = sorted(["schema", "mission_id", "mission_digest", "sweep", "pool_digest", "registry_digest",
+                            "authorization_digest", "as_of_ms", "ended", "results", "skipped", "uncovered",
+                            "counts"])
+SCAN_COUNTS = sorted(["checks", "ran", "cached", "skipped", "matches", "differs", "cannot_tell", "artifacts",
+                      "artifacts_covered"])
+SCAN_ANSWERS = ["matches", "differs", "cannot_tell"]
+SCAN_SKIPS = ["no_artifact_of_its_kinds", "stopped"]
+SCAN_MAX = 2 ** 53 - 1
+SCAN_CHECK = re.compile(r"r4d\.[a-z][a-z0-9-]{0,47}\Z")
+SCAN_KIND = re.compile(r"[a-z][a-z0-9]{0,31}\.[a-z][a-z0-9-]{0,31}\Z")
+SCAN_WORD = re.compile(r"[a-z][a-z0-9_.-]{0,63}\Z")
+SCAN_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}\Z")
+SCAN_SUBJECT = re.compile(r"(component|file|account-class):[a-z][a-z0-9-]{0,63}\Z")
+SCAN_REF = re.compile(r"[A-Za-z0-9_.:-]{1,128}\Z")
+SCAN_FIELD = re.compile(r"[a-z][a-z0-9.:\[\]{}_-]{0,95}\Z")
+SCAN_QUOTED = re.compile(r"(?:[ !#$&-\[\]-~]|%[0-9A-F]{2}){0,96}\Z")
+SCAN_TAGS = [("capec", re.compile(r"CAPEC-[0-9]{1,5}\Z")), ("cwe", re.compile(r"CWE-[0-9]{1,5}\Z")),
+             ("mitre", re.compile(r"(?:AML\.)?T[0-9]{4}(?:\.[0-9]{3})?\Z"))]
+
+
+def scan_keys(v, keys):
+    return type(v) is dict and sorted(v) == keys
+
+
+def scan_str(v, pattern):
+    return type(v) is str and pattern.match(v) is not None
+
+
+def scan_text(v, limit):
+    return (type(v) is str and 0 < len(v) <= limit and v.strip(" ") != ""
+            and all(0x20 <= ord(c) <= 0x7E and c not in '"\\' for c in v))
+
+
+def scan_rising(values):
+    return all(a < b for a, b in zip(values, values[1:]))
+
+
+def scan_digest(value):
+    return "sha256:" + sha256hex(canonical_json(value).encode("utf-8"))
+
+
+def scan_where(w):
+    if not scan_keys(w, ["at", "index", "name", "quoted"]) or not scan_str(w["at"], SCAN_WORD):
+        return False
+    if w["index"] is not None and not study_int(w["index"], SCAN_MAX):
+        return False
+    if w["name"] is not None and not scan_str(w["name"], SCAN_NAME):
+        return False
+    q = w["quoted"]
+    return q is None or (scan_keys(q, ["source_field", "text", "text_digest", "truncated"])
+                         and scan_str(q["source_field"], SCAN_FIELD) and type(q["text"]) is str
+                         and len(q["text"]) <= 96 and SCAN_QUOTED.match(q["text"]) is not None
+                         and study_digest(q["text_digest"]) and type(q["truncated"]) is bool)
+
+
+def scan_difference(d):
+    if (not scan_keys(d, ["kind", "more", "subject", "tags", "where"]) or not scan_str(d["kind"], SCAN_WORD)
+            or not scan_str(d["subject"], SCAN_SUBJECT) or not study_int(d["more"], SCAN_MAX)
+            or type(d["where"]) is not list or len(d["where"]) > 16 or not all(scan_where(w) for w in d["where"])
+            or not scan_keys(d["tags"], ["capec", "cwe", "mitre"])):
+        return False
+    for name, pattern in SCAN_TAGS:
+        ids = d["tags"][name]
+        if (type(ids) is not list or len(ids) > 32 or not all(scan_str(x, pattern) for x in ids)
+                or not scan_rising(ids)):
+            return False
+    return True
+
+
+def scan_result_problem(st, v, mission_id, mission_digest, ran):
+    """None when a scan result keeps its rules; otherwise the first rule it breaks."""
+    if not scan_keys(v, SCAN_RESULT_FIELDS) or v["schema"] != SCAN_RESULT:
+        return "not a " + SCAN_RESULT + " with " + ", ".join(SCAN_RESULT_FIELDS)
+    if v["mission_id"] != mission_id or v["mission_digest"] != mission_digest:
+        return "names another mission than link 0"
+    if (not scan_str(v["check_id"], SCAN_CHECK) or not scan_str(v["asset_id"], STUDY_ID)
+            or st["subject"] != "scan-result/" + v["check_id"] + "/" + v["asset_id"]):
+        return "check_id and asset_id differ from its link's subject"
+    if not study_int(v["check_version"], 65535) or v["check_version"] < 1 or not scan_str(v["system"], SCAN_WORD):
+        return "names its check version and system"
+    inputs = v["inputs"]
+    if (type(inputs) is not list or len(inputs) > 16
+            or not all(scan_keys(x, ["digest", "id", "kind", "role"]) and scan_str(x["kind"], SCAN_KIND)
+                       and x["role"] in ("export", "baseline") and scan_str(x["id"], SCAN_REF)
+                       and study_digest(x["digest"]) for x in inputs)
+            or not scan_rising([x["kind"] for x in inputs])):
+        return "inputs is a list of {kind, role, id, digest}, sorted by kind"
+    if v["answer"] not in SCAN_ANSWERS:
+        return "answer is matches, differs or cannot_tell"
+    diffs = v["differences"]
+    if (type(diffs) is not list or len(diffs) > 64 or not all(scan_difference(d) for d in diffs)
+            or not scan_rising([d["kind"] for d in diffs])):
+        return "differences is a list of {kind, subject, where, more, tags}, sorted by kind"
+    if (v["answer"] == "differs") != bool(diffs):
+        return "differs names at least one difference, and no other answer names any"
+    if v["answer"] == "cannot_tell":
+        if not scan_str(v["reason"], SCAN_WORD) or not scan_text(v["settle"], 256):
+            return "cannot_tell carries a reason and a settle line, and no other answer does"
+    elif v["reason"] is not None or v["settle"] is not None:
+        return "cannot_tell carries a reason and a settle line, and no other answer does"
+    fresh = v["fresh_until_ms"]
+    if (not study_int(v["as_of_ms"], SCAN_MAX) or (fresh is not None and not study_int(fresh, SCAN_MAX))
+            or (v["answer"] != "cannot_tell" and (not inputs or fresh is None or not v["as_of_ms"] < fresh))):
+        return "matches and differs rest on inputs that were read and lapse after as_of_ms"
+    if v["cached_from"] is not None and not study_digest(v["cached_from"]):
+        return "cached_from is null or a digest"
+    pairs = [[x["kind"], x["digest"]] for x in inputs if x["role"] == "baseline"]
+    if v["baseline_digest"] != (scan_digest(pairs) if pairs else None):
+        return "baseline_digest is not the digest of the baseline inputs"
+    if v["result_digest"] != scan_digest(dict((k, v[k]) for k in SCAN_CORE)):
+        return "result_digest is not the digest of this record's result"
+    if v["cached_from"] is not None and ran.get(v["cached_from"]) != v["result_digest"]:
+        return "cached_from names an earlier result of this chain that ran, with the same result digest"
+    return None
+
+
+def scan_sweep_problem(v, mission_id, mission_digest, since, sweeps):
+    """None when a sweep record keeps its rules; otherwise the first rule it breaks."""
+    if not scan_keys(v, SCAN_SWEEP_FIELDS) or v["schema"] != SCAN_SWEEP:
+        return "not a " + SCAN_SWEEP + " with " + ", ".join(SCAN_SWEEP_FIELDS)
+    if v["mission_id"] != mission_id or v["mission_digest"] != mission_digest:
+        return "names another mission than link 0"
+    if (not study_int(v["sweep"], SCAN_MAX) or not study_int(v["as_of_ms"], SCAN_MAX)
+            or not all(study_digest(v[k]) for k in ("pool_digest", "registry_digest", "authorization_digest"))
+            or v["ended"] not in ("complete", "stopped")):
+        return "a sweep record carries its number, three digests, as_of_ms and how it ended"
+    results, skipped, uncovered = v["results"], v["skipped"], v["uncovered"]
+    if (type(results) is not list or len(results) > 4096
+            or not all(scan_keys(x, ["answer", "asset_id", "cached", "check_id", "record_digest"])
+                       and scan_str(x["check_id"], SCAN_CHECK) and scan_str(x["asset_id"], STUDY_ID)
+                       and study_digest(x["record_digest"]) and x["answer"] in SCAN_ANSWERS
+                       and type(x["cached"]) is bool for x in results)
+            or len(set(x["check_id"] + "/" + x["asset_id"] for x in results)) != len(results)
+            or type(skipped) is not list or len(skipped) > 64
+            or not all(scan_keys(x, ["check_id", "reason"]) and scan_str(x["check_id"], SCAN_CHECK)
+                       and x["reason"] in SCAN_SKIPS for x in skipped)
+            or not scan_rising([x["check_id"] for x in skipped])
+            or type(uncovered) is not list or len(uncovered) > 512
+            or not all(scan_keys(x, ["digest", "id"]) and scan_str(x["id"], SCAN_REF) and study_digest(x["digest"])
+                       for x in uncovered)
+            or not scan_rising([x["id"] for x in uncovered])):
+        return "results, skipped and uncovered are lists in their written shapes"
+    if v["ended"] == "complete" and any(x["reason"] == "stopped" for x in skipped):
+        return "only a stopped sweep skips a check because it stopped"
+    c = v["counts"]
+    if not scan_keys(c, SCAN_COUNTS) or not all(study_int(c[k], SCAN_MAX) for k in SCAN_COUNTS):
+        return "counts do not add up"
+    cached = len([x for x in results if x["cached"]])
+    if (c["ran"] + c["cached"] != len(results) or c["cached"] != cached or c["skipped"] != len(skipped)
+            or any(c[a] != len([x for x in results if x["answer"] == a]) for a in SCAN_ANSWERS)
+            or c["artifacts_covered"] + len(uncovered) != c["artifacts"]):
+        return "counts do not add up"
+    if v["sweep"] != sweeps or results != since:
+        return "a sweep record lists exactly the results linked since the sweep before it, and counts sweeps from 0"
+    return None
+
+
+def scan_chain_records(names, results, cwd, problems, notes):
+    checked = 0
+    first = results[0]["statement"]
+    mission_id = first["chain_id"][len(SCAN_CHAIN_PREFIX):]
+    ran = {}     # digest of every result that ran (not cached) -> its result digest
+    since = []   # the results linked since the last sweep record, as a sweep record lists them
+    sweeps = 0
+    closed = False
+    for i, (name, r) in enumerate(zip(names, results)):
+        if not name.endswith(LINK_SUFFIX):
+            problems.append("link %d: a scan chain link is named NNNN.link.json, beside its record NNNN.json" % i)
+            continue
+        record = name[:-len(LINK_SUFFIX)] + ".json"
+        try:
+            with open(os.path.join(cwd, record), "rb") as fh:
+                data = fh.read()
+        except OSError:
+            problems.append("link %d: record %s is missing" % (i, record))
+            continue
+        try:
+            value = parse_strict(decode_utf8(data))
+        except Refusal as error:
+            problems.append("link %d: record %s cannot be read (%s)" % (i, record, error))
+            continue
+        st = r["statement"]
+        if scan_digest(value) != st["payload_digest"]:
+            problems.append("link %d: record %s does not match the digest its link signed (changed after signing)"
+                            % (i, record))
+            continue
+        checked += 1
+        if problems:
+            continue     # one format problem is enough; later links are still opened and matched to their digests
+        subject = st.get("subject")
+        if i == 0:
+            if (subject != "mission" or not scan_keys(value, ["signatures", "statement"])
+                    or type(value["statement"]) is not dict or value["statement"].get("mission_id") != mission_id):
+                problems.append("link 0: a scan chain starts with the signed mission record of its mission")
+            continue
+        closed = subject == "scan-sweep"
+        if closed:
+            why = scan_sweep_problem(value, mission_id, first["payload_digest"], since, sweeps)
+        elif type(subject) is str and subject.startswith("scan-result/"):
+            why = scan_result_problem(st, value, mission_id, first["payload_digest"], ran)
+        else:
+            why = "a scan chain links scan-result/<check_id>/<asset_id> and scan-sweep"
+        if why:
+            problems.append("link %d: scan record breaks its format (%s)" % (i, why))
+            continue
+        if closed:
+            c = value["counts"]
+            notes.append("Scan sweep PASS | sweep %d | %s | %d result%s (%d from cache), %d skipped | matches %d, "
+                         "differs %d, cannot tell %d"
+                         % (value["sweep"], value["ended"], len(since), "" if len(since) == 1 else "s", c["cached"],
+                            c["skipped"], c["matches"], c["differs"], c["cannot_tell"]))
+            sweeps += 1
+            since = []
+        else:
+            if value["cached_from"] is None:
+                ran[st["payload_digest"]] = value["result_digest"]
+            since.append({"check_id": value["check_id"], "asset_id": value["asset_id"],
+                          "record_digest": st["payload_digest"], "answer": value["answer"],
+                          "cached": value["cached_from"] is not None})
+    if not problems and not closed:
+        problems.append("the scan chain was cut short: it does not end in a sweep record")
+    return checked
+
+
 def cmd_chain(opts, cwd):
     trust = load_trust(opts, cwd)
     out = [trust_line(trust["source"], trust)]
@@ -3314,6 +3550,8 @@ def cmd_chain(opts, cwd):
     notes = []
     if first["chain_id"].startswith(MISSION_CHAIN_PREFIX):
         records = mission_chain_records(opts["positional"], results, cwd, problems, notes)
+    elif first["chain_id"].startswith(SCAN_CHAIN_PREFIX) and not problems:
+        records = scan_chain_records(opts["positional"], results, cwd, problems, notes)
     out += ["Chain FAIL | " + p for p in problems]
     if problems:
         out.append("Verdict FAIL")

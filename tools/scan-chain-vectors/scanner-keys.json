@@ -1,0 +1,9 @@
+{
+ "keys": [
+  {
+   "name": "r4d-scanner",
+   "public_key_pem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAgyClGXfYw4yopJJ8Zw31gh5El2GUXhXp77JqFQnSMOo=\n-----END PUBLIC KEY-----\n"
+  }
+ ],
+ "schema": "predator.trusted-keys/v1"
+}
