@@ -3515,7 +3515,177 @@ def scan_chain_records(names, results, cwd, problems, notes):
     return checked
 
 
+# ---------- R4D-P5 tool records ----------
+# docs/research/r4d-tool-records-v1.md. One file, one signed predator.driver-tool/v1 per line: every tool call a
+# model's reply asked for in one driver run, run or refused. Mirrors the Node shell check for check.
+
+TOOL_RECORD = "predator.driver-tool/v1"
+TOOL_FILE_SUFFIX = ".jsonl"
+TOOL_FILE_LIMIT = 8388608
+TOOL_FIELDS = sorted(["schema", "signer", "signer_key_fingerprint", "mission_id", "mission_digest", "node_id",
+                      "chain_id", "role", "seq", "prev", "turn", "call", "step_record_digest", "request_digest",
+                      "tool", "tool_digest", "arguments_digest", "inputs", "status", "refusal", "result_digest",
+                      "result_bytes", "budget_bytes", "cache", "in_slice", "at_ms"])
+TOOL_REFUSALS = ["malformed", "unknown_tool", "tool_unavailable", "outside_pool", "outside_focus", "not_authorized",
+                 "input_refused", "not_cannot_tell", "duplicate", "too_many", "no_turns_left", "over_budget",
+                 "over_cap"]
+TOOL_NAME = re.compile(r"[a-z][a-z0-9_]{0,23}(?:\.[a-z][a-z0-9_]{0,23}){0,2}\Z")
+TOOL_DIGEST = re.compile(r"sha256:[0-9a-f]{64}\Z")
+TOOL_MAX_CALLS = 4
+TOOL_MAX_TURNS = 3
+TOOL_MAX_LINES = 64
+TOOL_MAX_INPUTS = 16
+TOOL_MAX_COUNT = 2 ** 31 - 1
+
+
+def tool_digest(v):
+    return isinstance(v, str) and TOOL_DIGEST.match(v) is not None
+
+
+def tool_count(v, top):
+    return is_safe_int(v) and 0 <= v <= top
+
+
+def tool_record_problem(s):
+    """The first rule of the format note one statement breaks, or None."""
+    if sorted(s) != TOOL_FIELDS or s["schema"] != TOOL_RECORD:
+        return "it is not a " + TOOL_RECORD + " with exactly its members"
+    for name in ("signer", "mission_id", "node_id", "chain_id", "role"):
+        if not is_nonempty(s[name]):
+            return name + " is a nonempty string"
+    if (not tool_count(s["seq"], MAX_SAFE) or not tool_count(s["at_ms"], MAX_SAFE)
+            or not tool_count(s["turn"], TOOL_MAX_TURNS) or not tool_count(s["call"], TOOL_MAX_LINES - 1)
+            or not tool_count(s["result_bytes"], TOOL_MAX_COUNT) or not tool_count(s["budget_bytes"], TOOL_MAX_COUNT)):
+        return "seq, turn, call, result_bytes, budget_bytes and at_ms are counts within their bounds"
+    for name in ("signer_key_fingerprint", "mission_digest", "step_record_digest", "request_digest", "tool_digest",
+                 "arguments_digest"):
+        if not tool_digest(s[name]):
+            return name + " is a sha256 digest"
+    if s["prev"] is not None and not tool_digest(s["prev"]):
+        return "prev is null or a sha256 digest"
+    if s["tool"] is not None and not (isinstance(s["tool"], str) and TOOL_NAME.match(s["tool"])):
+        return "tool is null or a plain tool name"
+    inputs = s["inputs"]
+    if (not isinstance(inputs, list) or len(inputs) > TOOL_MAX_INPUTS or not all(tool_digest(d) for d in inputs)
+            or any(inputs[i] >= inputs[i + 1] for i in range(len(inputs) - 1))):
+        return "inputs is a sorted list of at most %d distinct digests" % TOOL_MAX_INPUTS
+    if s["status"] not in ("ok", "refused") or not isinstance(s["in_slice"], bool):
+        return "status is ok or refused, and in_slice is true or false"
+    if s["status"] == "ok":
+        if (s["refusal"] is not None or s["cache"] not in ("hit", "miss") or s["tool"] is None
+                or not tool_digest(s["result_digest"]) or not 0 < s["result_bytes"] <= s["budget_bytes"]
+                or s["turn"] >= TOOL_MAX_TURNS or s["call"] >= TOOL_MAX_CALLS):
+            return ("a call that ran names its tool, its result digest and size within the budget, and cache hit "
+                    "or miss, inside the turn and call bounds")
+    elif (s["refusal"] not in TOOL_REFUSALS or s["cache"] is not None or s["result_digest"] is not None
+          or s["result_bytes"] != 0 or s["in_slice"]):
+        return "a refused call carries one fixed reason and no result"
+    if (s["turn"] == TOOL_MAX_TURNS) != (s["refusal"] == "no_turns_left"):
+        return "only a call refused no_turns_left sits past the last tool turn"
+    if s["refusal"] == "too_many" and s["call"] < TOOL_MAX_CALLS:
+        return "too_many is past the last call a reply may make"
+    if s["tool"] is None and s["refusal"] not in ("malformed", "unknown_tool"):
+        return "only an unreadable or unknown tool name is recorded as null"
+    return None
+
+
+def tool_records_problem(data, trust, found):
+    """The first problem of a tool record file, or None. ``found`` collects what a PASS line prints."""
+    if len(data) > TOOL_FILE_LIMIT:
+        return "larger than %d bytes" % TOOL_FILE_LIMIT
+    lines = data.split(b"\n")
+    if lines and lines[-1] == b"":
+        lines.pop()
+    if not lines:
+        return "no tool records"
+    by_fingerprint = {blu4_key_fingerprint([k["der"]]): k for k in trust["keys"]}
+    prev = None
+    before = None
+    for i, raw in enumerate(lines):
+        where = "record %d: " % i
+        try:
+            envelope = parse_strict(decode_utf8(raw))
+        except Refusal:
+            return where + "not strict JSON"
+        if (not is_object(envelope) or sorted(envelope) != ["signatures", "statement"]
+                or not is_object(envelope["signatures"]) or sorted(envelope["signatures"]) != ["Ed25519"]
+                or not isinstance(envelope["signatures"]["Ed25519"], str) or not is_object(envelope["statement"])):
+            return where + "not a signed envelope with one Ed25519 signature"
+        if canonical_json(envelope).encode("utf-8") != raw:
+            return where + "not canonical JSON"
+        s = envelope["statement"]
+        problem = tool_record_problem(s)
+        if problem is not None:
+            return where + "breaks its format (" + problem + ")"
+        if s["seq"] != i or s["prev"] != prev:
+            return where + "does not link to the record before it"
+        key = by_fingerprint.get(s["signer_key_fingerprint"])
+        if key is None:
+            return where + "signer key is not a trusted key"
+        try:
+            sig = _decode_b64url(envelope["signatures"]["Ed25519"], 64, "Ed25519 signature")
+        except Refusal:
+            sig = None
+        message = s["schema"].encode("ascii") + b"\x00" + canonical_json(s).encode("utf-8")
+        if sig is None or not ed25519.scalar_below_order(sig[32:]) or not ed25519.verify(key["raw"], message, sig):
+            return where + "signature does not verify under the trusted key"
+        same = before is not None and before["step_record_digest"] == s["step_record_digest"]
+        if s["call"] != (before["call"] + 1 if same and s["call"] else 0):
+            return where + "out of order: the calls of one reply count from 0"
+        if same and [before[k] for k in ("turn", "node_id", "chain_id", "role", "request_digest")] != [
+                s[k] for k in ("turn", "node_id", "chain_id", "role", "request_digest")]:
+            return where + "names the reply of the record before it and another call"
+        if before is not None and [before[k] for k in ("signer", "mission_id", "mission_digest")] != [
+                s[k] for k in ("signer", "mission_id", "mission_digest")]:
+            return where + "names another mission or signer than record 0"
+        if before is None:
+            found.update(mission_id=s["mission_id"], key=key)
+        found["ran"] = found.get("ran", 0) + (1 if s["status"] == "ok" else 0)
+        prev = "sha256:" + sha256hex(raw)
+        before = s
+    found.update(count=len(lines), head=prev)
+    return None
+
+
+def cmd_tool_records(opts, cwd):
+    trust = load_trust(opts, cwd)
+    out = [trust_line(trust["source"], trust)]
+    name = opts["positional"][0]
+    found = {}
+    try:
+        with open(os.path.join(cwd, name), "rb") as fh:
+            problem = tool_records_problem(fh.read(), trust, found)
+    except OSError:
+        problem = "cannot read file"
+    if problem is not None:
+        return 1, out + [name + " FAIL | " + problem, "Verdict FAIL"]
+    n = found["count"]
+    refused = n - found["ran"]
+    out.append(name + " PASS | " + TOOL_RECORD + " | ed25519 | key " + found["key"]["name"] + " "
+               + found["key"]["fingerprint"] + " | " + str(n) + (" record" if n == 1 else " records") + " | "
+               + str(found["ran"]) + " ran | " + str(refused) + " refused")
+    if len(opts["positional"]) == 2:
+        summary = opts["positional"][1]
+        try:
+            with open(os.path.join(cwd, summary), "rb") as fh:
+                doc = parse_strict(decode_utf8(fh.read()))
+        except (OSError, Refusal):
+            doc = None
+        if not is_object(doc) or doc.get("tool_records") != n or doc.get("tools_head") != found["head"]:
+            return 1, out + [summary + " FAIL | the records do not end at the head the run summary names: the "
+                             "chain was cut or extended", "Verdict FAIL"]
+        out.append(summary + " MATCH | the run summary names " + str(n) + (" tool record" if n == 1 else " tool records")
+                   + " and this head (the summary is not signed)")
+    out.append("Tool records PASS | mission " + quote(found["mission_id"]) + " | head " + found["head"])
+    out.append(PASS_NOTE)
+    return 0, out
+
+
 def cmd_chain(opts, cwd):
+    if opts["positional"][0].endswith(TOOL_FILE_SUFFIX):
+        if len(opts["positional"]) > 2 or opts["legacy"]:
+            refuse("a tool record file is checked by itself, with at most its run summary after it")
+        return cmd_tool_records(opts, cwd)
     trust = load_trust(opts, cwd)
     out = [trust_line(trust["source"], trust)]
     results = []
