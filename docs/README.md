@@ -7,8 +7,8 @@ Start with the [Predator overview](../README.md), browse the [HTB demo collectio
 | Guide | What you can review |
 | --- | --- |
 | [Console](guides/console.md) | Walkthrough chapters, evidence, approvals and reports |
-| [R4D](guides/r4d.md) | Enterprise checks, operator tools, Crucible and advisories |
-| [P-BOX](guides/p-box.md) | Lab design, experiments, lessons and portability |
+| [R4D](guides/r4d.md) | Autonomous AI red team for authorized penetration testing, analysis and retesting |
+| [P-BOX](guides/p-box.md) | Linux desktops, lab design, experiments, lessons and portability |
 | [BLU4](guides/blu4.md) | Incident records, enterprise watchdogs, AntiFlock and Scrambler |
 | [ATL4S](guides/atl4s.md) | Offline delivery, installation, rollback and recovery tests |
 | [GenPool](guides/genpool.md) | Checkout comparisons, research plans and independent evaluation |

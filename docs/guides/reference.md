@@ -29,7 +29,7 @@ Aether AI LLC develops and maintains Predator and its tools, including UCL, Nano
 
 **Operations**
 
-- **[R4D](../../README.md#r4d--authorized-offensive-security)** runs approved tests and records the results. [UCL](r4d.md#ucl) keeps the evidence available across sessions and models.
+- **[R4D](../../README.md#r4d--authorized-offensive-security)** is Predator’s autonomous AI red team for authorized penetration testing. [UCL](r4d.md#ucl) keeps the evidence available across sessions and models.
 - **[P-BOX](p-box.md#p-box)** opens a disposable Linux desktop locally or on a private server.
 - **[Operator tools](r4d.md#engineering-and-operator-tools)** let a reviewer follow a browser session or check a service response directly.
 - **[BLU4](blu4.md#defensive-swarm-and-watchdog)** checks signed observations against the owner’s rules. AntiFlock checks network routes. Scrambler can redirect traffic.

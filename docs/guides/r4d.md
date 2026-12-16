@@ -1,10 +1,12 @@
-# R4D · Authorized testing and enterprise security
+# R4D · Autonomous AI red team for authorized penetration testing
+
+<a id="r4d--authorized-testing-and-enterprise-security"></a>
 
 [Predator overview](../../README.md#security-workflows) · [All guides](../README.md#product-guides)
 
-<p align="center"><img src="../assets/r4d-banner.png" width="960" alt="R4D, Predator’s authorized security testing workspace"></p>
+<p align="center"><img src="../assets/r4d-banner.png" width="960" alt="R4D, Predator’s autonomous AI red team"></p>
 
-R4D is Predator’s red team for authorized security testing. Its private research case files identify the approved environment, the checks performed, and what Aether has disclosed publicly.
+R4D coordinates AI agents within an engagement’s signed scope and time limits. Operators can review, take over or stop a session. Each case records the approved environment, checks performed and evidence available for review.
 
 **Find a feature**
 
