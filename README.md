@@ -2,15 +2,17 @@
 
 **Predator Gen4** is Aether AI’s self-hosted platform for authorized penetration testing, incident response and offline recovery. Its autonomous AI red team, **[R4D](#security-workflows)**, works within limits signed by the system owner.
 
-**Public resources** include verification tools, samples, demos and research. The operator software, including the Console, is private.
+This repository contains **public verification tools, sample evidence and research**. The Console and operator software are private.
 
-[Verify a sample](#try-predator-verify) · [Watch demo (1:43)](docs/media/predator-console/contract-walkthrough.gif) · [Access](#access-and-participation)
+**Demos** · [Console](#console-demo) · [P-BOX](#ghostlink-p-box) · [BLU4](#blu4-demo) · [ATL4S](#atl4s-demo)
+
+[Verify a sample](#try-predator-verify) · [Explore Predator](#explore-predator) · [Discuss access](#access-and-participation)
 
 <a id="checking-a-blu4-record-yourself"></a>
 
 ## Try Predator Verify
 
-**Which record changed?** Verify a synthetic incident offline in your browser.
+**Which record changed?** Try the [BLU4 demo](#blu4-demo) yourself with the offline browser verifier.
 
 1. Use GitHub’s **Download raw file** for the [HTML verifier](packages/predator-verify-web/predator-verify.html), [signed sample](tools/blu4-incident-vectors/valid/bundle.json), [test keys](tools/blu4-incident-vectors/trust.json) and [altered copy](tools/blu4-incident-vectors/refusals/altered-observation.json).
 2. Open the HTML file locally. Select `bundle.json` and `trust.json` together. Expect **28 verified records** and `PASS`.
@@ -73,9 +75,11 @@ Expect `Verdict PASS`. To check the same incident from a repository checkout, fo
 
 **A test passed. Did it run against the installed repair?** In the walkthrough, the reviewer cannot connect the two records. The Console keeps the finding open.
 
+<a id="console-demo"></a>
+
 <p align="center">
-  <a href="docs/media/predator-console/contract-walkthrough.gif"><img src="docs/media/predator-console/contract/chapter-8.jpg" width="860" alt="The case remains open because the passing retest lacks a link to the installed repair."></a><br>
-  <sub>Sample case · <a href="docs/media/predator-console/contract-walkthrough.gif">Watch the 103-second preview</a> · <a href="docs/media/predator-console/contract-walkthrough.mp4">Full walkthrough, 7 min 48 s</a></sub>
+  <a href="docs/media/predator-console/contract-walkthrough.mp4"><img src="docs/media/predator-console/contract-walkthrough.gif" width="960" alt="Console walkthrough showing the signed scope, evidence review, inconclusive retest and offline report check."></a><br>
+  <sub>1:43 preview · Sample case with temporary keys · <a href="docs/media/predator-console/contract-walkthrough.mp4">Full walkthrough (7:48, MP4)</a></sub>
 </p>
 
 <a id="one-working-day-on-one-screen"></a><a id="console-features"></a>
@@ -93,9 +97,9 @@ Expect `Verdict PASS`. To check the same incident from a repository checkout, fo
 - **Signed reports.** Choose from 12 designs and export PDF, DOCX, HTML, Markdown or JSON. Check the revision, files and signer offline.
 - **Control references.** Map report items to NIST SP 800-171 requirements and flag unmapped items. The mapping uses synthetic examples and awaits assessor review.
 
-**Locally verified.** Predator Verify accepted a [sample report pack](docs/research/mission-pack-v1.md) offline. It rejected a one-byte change and a signer outside the trusted set. The walkthrough uses temporary keys. The repair still awaits independent confirmation.
+**Locally verified.** Predator Verify accepted a [sample report pack](docs/research/mission-pack-v1.md) offline. It rejected a one-byte change and a signer outside the trusted set. The repair shown still awaits independent confirmation.
 
-[Console guide and nine chapters](docs/guides/console.md) · [Approval trial](docs/research/console-approvals-v1.md) · [Report formats](docs/guides/console.md#investigations-and-reports)
+[Nine Console chapters](docs/guides/console.md) · [Approval trial](docs/research/console-approvals-v1.md) · [Report formats](docs/guides/console.md#investigations-and-reports) · [↑ Explore](#explore-predator)
 
 <a id="security-workflows"></a><a id="live-predator-red-team"></a>
 <a id="r4d--authorized-offensive-security"></a><a id="r4d--authorized-security-testing-in-p-box-and-htb"></a>
@@ -275,7 +279,7 @@ The **V17 catalog covers 426 research chains in 18 categories**. Each chain desc
 - **Repeatability.** Two runs of 19 public examples produced identical records across five selection methods.
 - **Evaluation.** The evaluator rejects incomplete or incompatible rules before scoring. Reserved cases remain unscored. The current policy stays in place.
 
-[Three Nano engines](#three-engines) · [Selection experiments](docs/guides/model-and-nano.md#choosing-the-next-defensive-check) · [Full R4D guide](docs/guides/r4d.md)
+[Three Nano engines](#three-engines) · [Selection experiments](docs/guides/model-and-nano.md#choosing-the-next-defensive-check) · [R4D guide](docs/guides/r4d.md) · [↑ Explore](#explore-predator)
 
 <a id="p-box-htb-training"></a><a id="p-box"></a>
 <a id="disposable-pwnbox-for-autonomous-missions"></a><a id="p-box-predators-disposable-linux-vm"></a>
@@ -360,7 +364,7 @@ Choose **Systems → Launch P-BOX** on a configured Linux/KVM workstation. The 1
 
 **Local evaluation.** Aether tested the studios with local applications and simulated resources. The transfer preview used synthetic data. Native Linux/KVM qualification, independent cleanup on customer hardware and disconnected transfers under customer keys remain pending.
 
-[P-BOX guide](docs/guides/p-box.md) · [Defensive verification](docs/guides/p-box.md#p-box-verification) · [Package formats](docs/guides/p-box.md#portable-labs)
+[P-BOX guide](docs/guides/p-box.md) · [Defensive verification](docs/guides/p-box.md#p-box-verification) · [Package formats](docs/guides/p-box.md#portable-labs) · [↑ Explore](#explore-predator)
 
 <a id="defensive-swarm-and-watchdog"></a><a id="blu4--autonomous-defense-and-incident-response"></a>
 <a id="blu4--defense-and-incident-response"></a><a id="defense-and-incident-response--blu4"></a>
@@ -369,13 +373,15 @@ Choose **Systems → Launch P-BOX** on a configured Linux/KVM workstation. The 1
 
 <p align="center"><img src="docs/assets/blu4-banner.png" width="960" alt="BLU4 · Aether AI defensive blue team"></p>
 
-**Should an alert trigger a service-wide hold?** BLU4 compares signed observations with the owner’s response policy. Each incident records the trigger, the decision and the recovery checks.
+**What justified the hold, and when was it safe to lift?** Follow the signed observations, owner policy and recovery checks for one sample incident.
 
 [Windows review](#windows-security-review) · [Enterprise watchdogs](#enterprise-watchdogs) · [Web policy](#web-policy-review) · [AntiFlock](#antiflock) · [Scrambler](#scrambler)
 
+<a id="blu4-demo"></a>
+
 <p align="center">
-  <a href="docs/media/blu4-console/blu4-one-incident.mp4"><img src="docs/media/blu4-console/decision-verified.jpg" width="680" alt="BLU4 shows why the safe-mode rule matched in a preview and how to verify the decision offline."></a><br>
-  <sub>Sample records · No traffic switched in this preview · <a href="docs/media/blu4-console/blu4-one-incident.mp4">Follow one incident</a></sub>
+  <a href="docs/media/blu4-console/blu4-one-incident.mp4"><img src="docs/media/blu4-console/blu4-one-incident.gif" width="960" alt="BLU4 follows a sample incident from a sensor alert through a service hold, recovery and offline verification."></a><br>
+  <sub>0:58 · Console preview and verifier output from the <a href="tools/blu4-incident-vectors/valid/bundle.json">sample incident</a> · <a href="docs/media/blu4-console/blu4-one-incident.mp4">Watch with playback controls (MP4)</a></sub>
 </p>
 
 <a id="the-blu4-loop"></a><a id="how-blu4-makes-a-decision"></a><a id="what-blu4-can-watch"></a>
@@ -481,7 +487,7 @@ The exercise used simulated authorization. Live firewall integration and indepen
 
 **Local rehearsal.** All **402 requests** completed in a Linux container, including 20 that needed one retry. The route sensor was simulated. Production enrollment and rule promotion remain pending.
 
-[BLU4 guide](docs/guides/blu4.md) · [Rehearsal transcript](docs/media/blu4-suite/README.md) · [Verify the sample incident](#try-predator-verify) · [Backend benchmarks](#blu4-and-antiflock-backend-benchmarks)
+[BLU4 guide](docs/guides/blu4.md) · [Rehearsal transcript](docs/media/blu4-suite/README.md) · [Verify the incident](#try-predator-verify) · [Backend benchmarks](#blu4-and-antiflock-backend-benchmarks) · [↑ Explore](#explore-predator)
 
 <a id="atlas-delivery"></a><a id="atl4s-deliver-preview"></a>
 <a id="atl4s--offline-validation-and-delivery"></a><a id="offline-validation-and-repair-delivery--atl4s"></a>
@@ -492,11 +498,13 @@ The exercise used simulated authorization. Live firewall integration and indepen
   <a href="docs/assets/atl4s-logo.jpg"><img src="docs/assets/atl4s-logo.jpg" width="320" alt="ATL4S · Offline delivery"></a>
 </p>
 
-**How can a disconnected site check a repair?** The publisher signs the change. The receiving site controls the test, approves the exact plan and signs the outcome with its own keys.
+**Can a disconnected site verify a repair on its own?** The publisher signs the change. The site approves the plan, runs its own test and signs the outcome.
+
+<a id="atl4s-demo"></a>
 
 <p align="center">
-  <a href="docs/media/atl4s/atl4s-offline-repair.mp4"><img src="docs/media/predator-console/contract/chapter-6.jpg" width="860" alt="Console preview for signed repair delivery, from package preparation to the site’s retest."></a><br>
-  <sub>Sample delivery · <a href="docs/media/atl4s/atl4s-offline-repair.mp4">Watch the field checks and recorded zlib pilot</a></sub>
+  <a href="docs/media/atl4s/atl4s-offline-repair.mp4"><img src="docs/media/atl4s/atl4s-offline-repair.gif" width="960" alt="ATL4S checks a delivery offline, rejects an altered package and shows the zlib repair and rollback results."></a><br>
+  <sub>0:48 · Replayed field checks and recorded zlib trial · No live site shown · <a href="docs/media/atl4s/atl4s-offline-repair.mp4">Watch with playback controls (MP4)</a></sub>
 </p>
 
 <a id="who-decides-what"></a><a id="on-arrival"></a>
@@ -508,7 +516,7 @@ The exercise used simulated authorization. Live firewall integration and indepen
 
 ### Software patches
 
-**Local pilot.** In the zlib trial, the upstream fix passed all five retests. An ineffective patch failed all five. Rollback restored the original files. [Package format and test cases](docs/research/atl4s-software-patch-v1.md)
+**Local zlib pilot.** The upstream fix passed **5 of 5** retests. An ineffective patch failed all five, and rollback restored the original files. [Package format and test cases](docs/research/atl4s-software-patch-v1.md)
 
 <a id="on-a-disconnected-linux-guest"></a><a id="offline-recovery-tests"></a>
 
@@ -524,21 +532,21 @@ The exercise used simulated authorization. Live firewall integration and indepen
 - **Set recovery criteria.** Specify when to stop, restart, verify or roll back. The planner cannot approve its own proposal.
 - **Verify the result.** Compare an independent observation with the approved plan and signed receipt. Recheck the running application after restart and preserve the original fault after rollback.
 
-**Independent verification pending.** A same-machine simulation detected three missing-evidence cases. A second customer-controlled machine still needs to verify the handoff.
+**Independent verification pending.** The verifier detected all three omissions in a same-machine simulation. A customer still needs to verify the handoff on a separate machine.
 
-[ATL4S guide](docs/guides/atl4s.md) · [Qualification report](docs/research/atlas-delivery-qualification.md) · [Verify the receipts](docs/research/atlas-receipt-verification.md) · [Repair planning and synthetic tests](docs/guides/atl4s.md#repair-planning)
+[ATL4S guide](docs/guides/atl4s.md) · [Qualification report](docs/research/atlas-delivery-qualification.md) · [Verify the receipts](docs/research/atlas-receipt-verification.md) · [Repair tests](docs/guides/atl4s.md#repair-planning) · [↑ Explore](#explore-predator)
 
 <a id="genpool-research"></a><a id="genpool"></a>
 
 ## GenPool · Automate research in a lab
 
-**Did the release break checkout?** Research Director proposes tests to separate a new regression from a pre-existing fault. Running them requires explicit approval.
+**Did the release break checkout?** Research Director proposes comparisons that separate a new regression from an existing fault. Running them requires explicit approval.
 
 GenPool ran **eight follow-up cases** in a local P-BOX lab.
 
 | Question | What the lab showed |
 | --- | --- |
-| Was evidence missing? | Restoring browser coverage supplied the missing observation. |
+| Was evidence missing? | Restoring browser coverage filled the gap. |
 | Was the original shop already broken? | Two runs of the unchanged shop reproduced an existing fault. |
 | Did a change break checkout? | In two comparisons, only the changed version failed. HTTP and the neighboring service stayed healthy. |
 
@@ -551,18 +559,20 @@ GenPool ran **eight follow-up cases** in a local P-BOX lab.
 - **Recover.** Check service health, neighboring services, the restored snapshot and resource cleanup before continuing.
 - **Replay.** Open **Environment Studio → Research** to inspect costs, observations and stop reasons. A separately controlled evaluator is required for independent confirmation.
 
-[Research Director guide](docs/guides/genpool.md) · [Earlier 66-case study](docs/guides/genpool.md#earlier-evidence-read-study) · [Build a lab](#build-your-own-lab)
+[Research Director guide](docs/guides/genpool.md) · [66-case study](docs/guides/genpool.md#earlier-evidence-read-study) · [Build a lab](#build-your-own-lab) · [↑ Explore](#explore-predator)
 
 <a id="gen3-adaptive-training"></a><a id="model-1-and-self-improvement-research"></a>
 <a id="model-1--training-and-replay"></a><a id="training-and-replay--model-1"></a>
 
 ## Model 1 and Nano · Train, evaluate and replay
 
-**Does a better score justify changing the default?** An evaluation can find more correct diagnoses while also closing more cases in error. Predator records both outcomes.
+**Should a model replace the current one?** The evaluation counts both correct diagnoses and cases closed in error.
 
 ### Training Studio
 
-Practice in a saved lab, evaluate an existing model or approve local training separately. Training is off by default. Review consent, separate training examples from evaluation cases and compare the new adapter with the current model.
+- **Choose a mode.** Practice in a saved lab, evaluate an existing model or approve local training. Training is off by default.
+- **Review consent.** Check which records may be used and keep evaluation cases separate from training examples.
+- **Compare decisions.** Reload the trained adapter and compare it with the current model on the same tasks.
 
 **Local CPU exercise.** A small adapter matched the existing model on six examples and took longer. Independent comparisons of Model 1, Model 2 and Nano remain open.
 
@@ -581,7 +591,14 @@ Practice in a saved lab, evaluate an existing model or approve local training se
 
 <a id="choosing-the-next-defensive-check"></a>
 
-**Synthetic evaluation.** On 60 cases, a candidate diagnosed 50 correctly versus 47 for the current policy. It also closed five cases incorrectly versus two. Predator retained the current policy. A larger 546-case replay produced a tie.
+**Synthetic evaluation · 60 cases**
+
+| Outcome | Current | Candidate |
+| --- | ---: | ---: |
+| Correct diagnoses | 47 | 50 |
+| Incorrect closures | 2 | 5 |
+
+The candidate diagnosed three more cases correctly and closed three more in error. Predator kept the current policy. A larger 546-case replay ended in a tie.
 
 <a id="self-improvement-loop"></a><a id="gen3--gen4-the-self-improvement-loop"></a>
 <a id="rsi--recursive-self-improvement-loop"></a><a id="recursive-self-improvement-loop--rsi"></a>
@@ -590,7 +607,7 @@ Practice in a saved lab, evaluate an existing model or approve local training se
 
 Aether trains a small adapter with the Qwen3.5-9B base model held fixed. In a 60-case replay study, following a complete decision path recovered 27 of 32 findings. False alarms remained high. Sustained improvement across generations remains unproven.
 
-[Model 1 and Nano guide](docs/guides/model-and-nano.md) · [Selection experiments](docs/guides/model-and-nano.md#choosing-the-next-defensive-check) · [Replay study](docs/guides/studies.md#model-1-experiments)
+[Model 1 and Nano guide](docs/guides/model-and-nano.md) · [Selection experiments](docs/guides/model-and-nano.md#choosing-the-next-defensive-check) · [Replay study](docs/guides/studies.md#model-1-experiments) · [↑ Explore](#explore-predator)
 
 <a id="research-and-results"></a><a id="research-and-scientific-studies"></a>
 <a id="how-to-read-our-numbers"></a>
@@ -599,7 +616,7 @@ Aether trains a small adapter with the Qwen3.5-9B base model held fixed. In a 60
 
 ### BLU4 and AntiFlock backend benchmarks
 
-BLU4 ordered **4,000 evidence records 31.3× faster** by looking up dependencies in the existing record index. Every run produced the expected order.
+In a local synthetic benchmark, BLU4 ordered **4,000 evidence records 31.3× faster** by looking up dependencies in the existing record index. Every run produced the expected order.
 
 **Evidence ordering · median time in milliseconds**
 
@@ -620,7 +637,7 @@ BLU4 ordered **4,000 evidence records 31.3× faster** by looking up dependencies
 
 Reusing review data cut freeze time by **32.9%** with byte-identical output. The study used one signed capture and 255 declared gaps. Timings for the full command handler overlapped across runs.
 
-**Local benchmark.** Synthetic workloads on a shared Windows workstation running CPython 3.13.5, December 15, 2026. Production latency and live Scrambler switch time were outside the test. [Timing samples and methods](docs/research/blu4-backend-benchmarks.json)
+**Test conditions.** CPython 3.13.5 on a shared Windows workstation, December 15, 2026. Production latency and live Scrambler switch time were outside the test. [Timing samples and methods](docs/research/blu4-backend-benchmarks.json)
 
 <a id="gen3-oss"></a><a id="what-the-public-research-found"></a>
 <a id="banked-scientific-results"></a><a id="gen3-oss-banked-scientific-results"></a>
@@ -628,7 +645,8 @@ Reusing review data cut freeze time by **32.9%** with byte-identical output. The
 
 ### Software repair
 
-[CharLS](docs/research/charls-q3.md) went from **16 to 24 passing tests out of 24** after a repair to an introduced fault. In [QPACK](docs/research/gen3-qpack-experiment1.md), feedback found five of eight introduced faults versus two without it. An incomplete comparison leaves the selector’s contribution unresolved.
+- **[CharLS](docs/research/charls-q3.md).** Repairing an introduced fault raised the number of passing tests from **16 to 24 out of 24**. All earlier passes held.
+- **[QPACK](docs/research/gen3-qpack-experiment1.md).** Feedback found **5 of 8** introduced faults versus **2** without feedback. An incomplete comparison leaves the selector’s contribution unresolved.
 
 <a id="model-1-experiments"></a><a id="replay-at-0-inference-solve-once-run-again-without-the-model"></a>
 <a id="replay-path"></a><a id="model-1-experiments-and-replay"></a>
@@ -649,9 +667,11 @@ On 400 held-out synthetic examples with one training seed, [Model 1 accuracy](do
 
 ### Simulation and hardware
 
-[Quantum Oracle and QOTC](docs/guides/atl4s.md#quantum-oracle-and-qotc) explored how to rank checks in simulation. In separate [IBM hardware studies](docs/guides/studies.md#quantum-comm-ops-studies), 400 scripted recipients verified their briefings in each of five missions. The [joint5 compiler pilot](docs/research/ibm-fez-pilot.md) reduced gate counts on two circuits, but expected energy worsened on both.
+- [Quantum Oracle and QOTC](docs/guides/atl4s.md#quantum-oracle-and-qotc) explored how to rank checks in simulation.
+- In separate [IBM hardware studies](docs/guides/studies.md#quantum-comm-ops-studies), 400 scripted recipients verified their briefings in each of five missions.
+- The [joint5 compiler pilot](docs/research/ibm-fez-pilot.md) reduced gate counts on two circuits, but expected energy worsened on both.
 
-[All studies and methods](docs/guides/studies.md) · [Public evidence index](docs/README.md#gen4-validation-records)
+[All studies and methods](docs/guides/studies.md) · [Public evidence index](docs/README.md#gen4-validation-records) · [↑ Explore](#explore-predator)
 
 <a id="gen3-research-and-architecture"></a><a id="generations-in-plain-english"></a>
 <a id="cybersecurity-generations"></a><a id="project-history-and-qualification"></a>
