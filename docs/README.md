@@ -2,11 +2,28 @@
 
 Start with the [Predator overview](../README.md), browse the [HTB demo collection](htb/README.md), or inspect a published research result below.
 
+## Product guides
+
+| Guide | What you can review |
+| --- | --- |
+| [Console](guides/console.md) | Walkthrough chapters, evidence, approvals and reports |
+| [R4D](guides/r4d.md) | Enterprise checks, operator tools, Crucible and advisories |
+| [P-BOX](guides/p-box.md) | Lab design, experiments, lessons and portability |
+| [BLU4](guides/blu4.md) | Incident records, enterprise watchdogs, AntiFlock and Scrambler |
+| [ATL4S](guides/atl4s.md) | Offline delivery, installation, rollback and recovery tests |
+| [GenPool](guides/genpool.md) | Checkout comparisons, research plans and independent evaluation |
+| [Model 1 and Nano](guides/model-and-nano.md) | Training consent, evidence selection and replay |
+| [Studies](guides/studies.md) | Benchmarks, experimental methods and limitations |
+| [Archive](guides/archive.md) | Gen3 studies, training records and disclosure status |
+| [Reference](guides/reference.md) | Workflows by role, subsystem map and glossary |
+
+### Recorded examples
+
 The [redacted P-BOX replay](pbox-vercel-ai-sdk-showcase.md) shows the actual terminal during a local Vercel AI SDK security test while blurring private commands and finding details.
 
 The [GitLab for VS Code P-BOX research visual](pbox-gitlab-extension-research-visual.md) uses the red VPS3 guest desktop to mark a private report. It contains no finding details or reproduction footage.
 
-This is the public documentation and evidence repository for Aether's AI security research and software repair program. The CLI and operator engines have a separate reviewed access path.
+[Operator and research access](../README.md#access-and-participation) follow separate review processes.
 
 ## Gen4 validation records
 
@@ -46,16 +63,16 @@ This is the public documentation and evidence repository for Aether's AI securit
 
 **[Gen3 Quantum Comm Ops](research/quantum-comm-ops.md)** explains agent mailboxes, adaptive CFC, the D → E → F communication hillclimb, and the **400-agent message mission on IBM hardware in one five-second job**. Its [public aggregate data](research/quantum-comm-ops.json) carries the simulator baseline and the hardware missions with their billed QPU seconds, failed attempts and source pins.
 
-| Record | What it covers | Public data |
-| :--- | :--- | :--- |
-| [CharLS Q3 repair](research/charls-q3.md) | Dependent repair: 16/24 → 24/24 protected passes, with all earlier passes retained | [Result JSON](research/charls-q3.json) |
-| [Gen3 open-source fixes, upstream outcomes](research/gen3-oss-upstream.md) | 27 pull requests to 19 projects: 13 merged, 2 landed as our commit, 6 open, 4 closed without landing | [Data](research/gen3-oss-upstream.json) |
-| [Gen4 OSS repair study](research/preregistrations/PREDATOR_GEN4_OSS_REPAIR_V1/PREREG.md) | Registered, not run | Preregistration |
-| [QPACK feedback study](research/gen3-qpack-experiment1.md) | 5/8 controlled faults found with feedback, versus 2/8 without it; incomplete adaptive classical comparison | [Episode JSON](research/gen3-qpack-experiment1.json) |
-| [joint5 IBM Fez pilot](research/ibm-fez-pilot.md) | Fewer native two-qubit gates and closer output agreement; worse expected energy | [Measurement JSON](research/ibm-pilot.json) |
-| [Search order](research/search-order.md) | Organise search by mechanism, not by position: 17 preregistered steps on the Gen2 swarm, 200 of 200 scripted targets reached, one IBM hardware run | [Steps JSON](research/search-order.json) |
-| [Research roadmap](research/generations.md) | Generations in plain English, what ends Gen3, why now (sources), Gen4 outlook, and the formal roadmap | — |
-| [Crucible execution and evidence](research/crucible-evidence-contract.md) | What fanout, QUBO selection, native checks, repair, and reporting each establish | — |
+| Study | Result and data |
+| --- | --- |
+| [CharLS Q3](research/charls-q3.md) | Protected tests rose from 16/24 to 24/24, preserving every prior pass. [Results](research/charls-q3.json) |
+| [Gen3 repairs](research/gen3-oss-upstream.md) | Of 27 pull requests across 19 projects, 13 merged, two commits landed separately, six stayed open, four closed without landing and others fixed two issues independently. [Data](research/gen3-oss-upstream.json) |
+| [Gen4 study](research/preregistrations/PREDATOR_GEN4_OSS_REPAIR_V1/PREREG.md) | Registered. Execution is pending. |
+| [QPACK](research/gen3-qpack-experiment1.md) | Feedback found 5/8 introduced faults versus 2/8 without it. The adaptive classical comparison is incomplete. [Episodes](research/gen3-qpack-experiment1.json) |
+| [IBM Fez](research/ibm-fez-pilot.md) | Fewer two-qubit gates and closer output agreement came with worse expected energy. [Measurements](research/ibm-pilot.json) |
+| [Search order](research/search-order.md) | 17 preregistered steps on the Gen2 swarm, 200 of 200 scripted targets reached and one IBM hardware run. [Steps](research/search-order.json) |
+| [Roadmap](research/generations.md) | How Aether defines each generation and tracks progress. |
+| [Crucible](research/crucible-evidence-contract.md) | What selection, native checks, repair and reporting each establish. |
 
 The studies use controlled fixtures or deliberately introduced faults. Quantum advantage remains an active research objective. Each result page explains its evidence and reproduction limits.
 
