@@ -290,7 +290,7 @@ The Console groups software and application evidence into 11 sections. Aether te
 - **CircuitPool** saves verified procedures with their sources and checks that the conditions still hold before replay.
   - Keep successful recoveries alongside failed attempts. Give less weight to procedures that caused regressions.
   - Check that a procedure fits the current application, remains qualified and has current authorization. Each new repair needs its own approval.
-- **GenPool** plans training and independent evaluation from a fixed set of evidence. The planner is opt-in. [Training Studio](#training-studio) handles separately approved local training.
+- **GenPool** plans training and independent evaluation from approved evidence. Its opt-in [Research Director](#genpool-research) turns lab findings into follow-up experiments. [Training Studio](#training-studio) handles separately approved local training.
 - **Protocol 1** can send a case to JEV for an advisory review. A test on the software determines the result.
 
 <a id="ucl"></a>
@@ -401,6 +401,7 @@ Start with a question your team needs to answer. Can customers still check out a
 - **Experiment Studio.** Define what must keep working and review the checks before a run.
   - Compare the original setup with a proposed change. Check the browser journey, HTTP responses and neighboring services separately.
   - Schedule a repeat check, suppress duplicate requests and reopen signed evidence. An interrupted run stays unresolved until the outcome can be verified.
+- **[GenPool Research Director](#genpool-research).** Review follow-up questions from signed experiments and approve a bounded campaign in the local checkout lab.
 - **Session controls.** Pause at a checkpoint, resume an approved session or cancel the exercise.
   - In simulated sessions, the lab stopped and released its reservation when approval expired, the owner revoked access or the operator stopped the run.
 
@@ -1010,14 +1011,20 @@ In a local CPU exercise, a small trained adapter matched the current model on si
 
 ### GenPool research
 
-**Local research prototype.** GenPool rehearses one bounded experiment at a time in a synthetic P-BOX lab. The Console’s Research tab records the question, trial results and decision.
+**GenPool Research Director** can follow up on several approved questions in one local P-BOX campaign. In the synthetic checkout lab, it can distinguish a missing browser observation, a fault already present in the original shop and a regression introduced by a change. Planning is the default. Running the campaign requires explicit approval.
 
-- **Propose.** Use prior evidence to suggest research questions, group duplicates and rank experiments.
-- **Test.** Create isolated labs, run trials in parallel and repeat the experiment in a fresh environment. Sign the results and verify cleanup.
-- **Deploy and verify in the lab.** Temporarily activate a candidate and check a small set of cases before accepting the change. Roll back a failed trial or keep the current version when the gain is too small.
-- **Replay.** Review the evidence behind each decision, including unsuccessful attempts and recovery checks.
+- **Build a research backlog.** Group repeated reports of the same incident, keep earlier attempts and link new evidence to the original question. Recheck permissions before running a follow-up.
+- **Define what would settle the question.** Record what would support or disprove each hypothesis, which services must stay healthy and when the result should remain inconclusive.
+- **Choose the next experiment.** Resolve missing observations and baseline failures before attributing a problem to a change. Compare alternative rankings under the same budget and keep the current order unless a challenger earns adoption.
+- **Plan controlled comparisons.** Turn a question into a registered test for missing coverage, baseline instability, a candidate regression or a possible slowdown. Timing studies require a provider that can reverse trial order. The current Studio runs the baseline first, so timing analysis has been tested with synthetic samples only.
+- **Manage the campaign budget.** Track cases, time and compute. Reserve capacity for evaluation and recovery. After an interruption, reopen the original receipts before proceeding. If the outcome is uncertain, hold the reservation and stop.
+- **Verify recovery before continuing.** Check service health, the protected neighbor, the restored snapshot, lease release and resource disposal. A successful reset preserves the original experiment’s finding, including a failed checkout.
+- **Separate evaluation from experimentation.** Fix the evaluation rules and reserve unseen cases before testing. Independent confirmation requires a separately controlled evaluator. A local replay cannot grant that status.
+- **Review and replay.** Open **Environment Studio → Research** to see why a question was selected, compare observations, inspect costs and recovery checks, and see why the campaign stopped. Rebuild the decision offline from signed records and a separately retained trust anchor.
 
-Across three synthetic campaigns, the prototype verified cleanup for all 66 cases. One candidate reduced evidence reads from 12 to 9 while preserving every expected decision. GenPool rolled back a second candidate. A third showed too little improvement to replace the current version. Continuous unattended research and persistent deployment remain unverified.
+**Local checkout results.** The campaign used eight follow-up cases across three questions. Restoring coverage resolved the missing observation. Two clean baseline runs reproduced an existing fault. In two further comparisons, checkout failed only on the changed version while HTTP health and the neighboring service stayed available. All 40 recovery checks passed. Independent customer verification remains open.
+
+**Earlier evidence-read study.** A separate lab experiment temporarily activated candidates and checked rollback. Across three synthetic campaigns, GenPool verified cleanup for all 66 cases. One candidate reduced local evidence reads from 12 to 9 while preserving every expected decision. GenPool rolled back a second candidate and retained the current version when a third showed too little improvement. The read count does not establish a speedup. Persistent deployment remains unverified.
 
 <a id="research-and-results"></a>
 
