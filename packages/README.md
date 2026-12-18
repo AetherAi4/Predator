@@ -2,6 +2,10 @@
 
 Three ways to get the offline verifier without cloning this repository. The Python and Node ones run with no network access once installed and are the same code that lives in `tools/`. The browser page is a port of that code, held to the same test cases.
 
+## Portable coverage review (Node)
+
+[Predator Verify](https://github.com/AetherAi4/predator-verify) now includes Explain, Compare, Remember and Verify as an additive public coverage command. See the [coverage quickstart, SDK and signed format](coverage/README.md). The standalone Node wrapper preserves the existing receipt commands and adds `coverage`; the Python and interactive browser receipt tools remain unchanged. A static offline HTML report is generated only after local CLI review. No private scanner source or raw records are required.
+
 ## Python
 
 ```sh
