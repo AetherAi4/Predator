@@ -15,7 +15,7 @@
 
 **Aether AI LLC** maintains Predator and all of its open-source tools. The Console and operator software are private. This repository includes [public verification tools](packages/README.md), [sample evidence](tools/mission-pack-vectors/valid) and [research](docs/README.md#gen4-validation-records).
 
-**Demos** · [R4D](#engagement-demo) · [Console](#console-demo) · [F4CUS](#f4cus) · [P-BOX](#ghostlink-p-box) · [BLU4](#blu4-demo) · [ATL4S](#atl4s-demo)
+**Demos** · [R4D](#engagement-demo) · [Console](#console-demo) · [T4LON](#t4lon) · [P-BOX](#ghostlink-p-box) · [BLU4](#blu4-demo) · [ATL4S](#atl4s-demo)
 
 <a id="how-it-works"></a><a id="how-a-mission-becomes-reusable-evidence"></a>
 <a id="predator-subsystem-map"></a>
@@ -41,7 +41,7 @@ A reviewer can [check the operator’s signature and the files in a report](#ver
 
 P-BOX provides a disposable environment for rehearsing a change. BLU4 checks signed observations against the owner’s response policy. ATL4S delivers approved repairs to disconnected sites.
 
-[F4CUS](#f4cus) brings System 1 computer interaction to Predator. Its private Studio prototype follows a user’s corrections and checks the result in the application.
+[T4LON](#t4lon) is Predator’s outside intelligence and computer control. Its computer control brings System 1 computer interaction to Predator, and its private Studio prototype follows a user’s corrections and checks the result in the application.
 
 [Open the subsystem map](docs/assets/predator-subsystem-map.svg) · [Find a workflow by role](docs/guides/reference.md#where-to-start) · [Glossary](docs/guides/reference.md#glossary)
 
@@ -55,7 +55,7 @@ P-BOX provides a disposable environment for rehearsing a change. BLU4 checks sig
 | --- | --- |
 | Trace a finding or inspect coverage | [R4D engagement review](#r4d-engagement) · [Console](#r4d-console) |
 | Run an authorized penetration test | [R4D · Autonomous AI red team](#security-workflows) |
-| Trace duplicate receipts to a single payment | [F4CUS · Continuous computer intelligence](#f4cus) |
+| Trace duplicate receipts to a single payment | [T4LON · Computer control](#t4lon) |
 | Open a desktop or build a lab | [P-BOX](#p-box) |
 | Investigate an incident | [BLU4](#defensive-swarm-and-watchdog) |
 | Deliver a repair offline | [ATL4S](#atlas-delivery) |
@@ -309,43 +309,46 @@ The **V17 catalog covers 426 research chains in 18 categories**. Each chain desc
 
 [Nine Console chapters](docs/guides/console.md) · [Approval trial](docs/research/console-approvals-v1.md) · [Report formats](docs/guides/console.md#investigations-and-reports) · [↑ Explore](#explore-predator)
 
-<a id="f4cus"></a>
+<a id="t4lon"></a><a id="f4cus"></a>
+<a id="f4cus--continuous-computer-intelligence"></a>
 
-## F4CUS · Continuous computer intelligence
+## T4LON · Outside intelligence and computer control
 
-<p align="center">
-  <a href="docs/guides/f4cus.md"><img src="docs/assets/f4cus-banner.svg" width="960" alt="F4CUS by Aether AI. Four violet focus brackets surround a camera aperture."></a>
-</p>
+T4LON looks at your own systems the way an attacker would, and only inside the scope you sign. Its outside intelligence is in private development; the [outside view note](docs/research/blu4-outside-view-v1.md) describes the records it starts from. Its computer control is the private prototype below, called F4CUS until December 2026.
+
+### Computer control
 
 **Your computer. Your context. Your control.**
 
-F4CUS is Predator’s computer operator, built on **System 1**. In the private Gen4 research build, you can describe a supported task, correct it as the screen changes and take control at any step.
+T4LON control is Predator’s computer operator, built on **System 1**. In the private Gen4 research build, you can describe a supported task, correct it as the screen changes and take control at any step.
 
-**One order, two receipts.** Did the customer pay twice? F4CUS reproduces the checkout in a local lab and follows the order into the payment ledger. A retry sent a second receipt. The ledger shows **one $128 charge**.
+**One order, two receipts.** Did the customer pay twice? T4LON control reproduces the checkout in a local lab and follows the order into the payment ledger. A retry sent a second receipt. The ledger shows **one $128 charge**.
 
 <p align="center">
-  <a href="docs/media/f4cus/f4cus-one-order.mp4"><img src="docs/media/f4cus/f4cus-one-order.gif" width="960" alt="F4CUS traces two receipts to one $128 payment, checks guest checkout and reopens the report attached to case NS-042."></a><br>
+  <a href="docs/media/f4cus/f4cus-one-order.mp4"><img src="docs/media/f4cus/f4cus-one-order.gif" width="960" alt="T4LON control traces two receipts to one $128 payment, checks guest checkout and reopens the report attached to case NS-042."></a><br>
   <sub>Scripted local demo · Synthetic orders · <a href="docs/media/f4cus/f4cus-one-order.mp4">Watch with playback controls (53 seconds)</a></sub>
 </p>
 
-Midway through the run, the operator asks F4CUS to check guest checkout too. F4CUS compares both orders with [Predator Verify](#try-predator-verify), saves the evidence and reopens the report it attached to the case.
+Midway through the run, the operator asks T4LON control to check guest checkout too. It compares both orders with [Predator Verify](#try-predator-verify), saves the evidence and reopens the report it attached to the case.
 
 | Mode | Who controls the next step? |
 | --- | --- |
-| **Show me** | F4CUS highlights the control. You make the change. |
+| **Show me** | T4LON highlights the control. You make the change. |
 | **Work with me** | Review each proposed action before it runs. |
 | **Handle it** | Delegate approved, reversible actions. Other changes still require review. |
 
-### What F4CUS can review
+<a id="what-f4cus-can-review"></a>
+
+### What T4LON control can review
 
 - **Engagements and Labs.** Ask the configured Predator text model to suggest a task from a short goal. You can inspect failed baseline checks, review a lab retest or compare the two runs. The Console sends the goal and task descriptions to the model when an authenticated host enables suggestions.
 - **Studio and [P-BOX](#ghostlink-p-box).** Open the offline review workspace in Studio or select a review profile for a local or server P-BOX guest. An operator approves guest startup and selects the reports. The model has no shell access through this workflow.
-- **Perception and control.** F4CUS checks that a control stays visible and in place before acting, then reads the result on screen. In the review workspace, press **P** to pause or resume and **Escape** to stop. A changed control or lost focus stops the sequence.
+- **Perception and control.** T4LON checks that a control stays visible and in place before acting, then reads the result on screen. In the review workspace, press **P** to pause or resume and **Escape** to stop. A changed control or lost focus stops the sequence.
 - **Memory.** Unlimited Context (UCL) can recall a verified review after a restart. The host checks the current task, operator and evidence pair again before showing the earlier result.
 
 ### Local performance
 
-| Chromium test | Previous median | F4CUS median |
+| Chromium test | Previous median | T4LON control median |
 | --- | ---: | ---: |
 | Find a known control among 240 controls | 47.29 ms | **5.62 ms** |
 | Complete a review and verify the displayed result | 857 ms | **597 ms** |
@@ -364,7 +367,7 @@ Median review time fell **30.38%**. Both builds produced the expected outcome in
 
 The draft simulation used one sample application and made no model calls. Memory and takeover trials ran separately. Live model accuracy, real local and server VM boots, managed [Agent Browser](https://github.com/AetherAi4/agent-browser) sessions, native desktop control and live voice remain under evaluation.
 
-[Follow the investigation](docs/guides/f4cus.md#one-order-two-receipts) · [Check the evaluation method](docs/guides/f4cus.md#how-the-results-were-measured) · [↑ Explore](#explore-predator)
+[Follow the investigation](docs/guides/t4lon.md#one-order-two-receipts) · [Check the evaluation method](docs/guides/t4lon.md#how-the-results-were-measured) · [↑ Explore](#explore-predator)
 
 <a id="p-box-htb-training"></a><a id="p-box"></a>
 <a id="disposable-pwnbox-for-autonomous-missions"></a><a id="p-box-predators-disposable-linux-vm"></a>
@@ -754,7 +757,7 @@ Aether trains a small adapter with the Qwen3.5-9B base model held fixed. In a 60
 
 ## Public studies and results
 
-[Engagement review benchmarks](docs/research/engagement-review.md) · [Predator and ARTEX](docs/comparisons/artex.md) · [F4CUS results](docs/guides/f4cus.md#how-the-results-were-measured) · [Research archive](#research-archive)
+[Engagement review benchmarks](docs/research/engagement-review.md) · [Predator and ARTEX](docs/comparisons/artex.md) · [T4LON control results](docs/guides/t4lon.md#how-the-results-were-measured) · [Research archive](#research-archive)
 
 ### BLU4 and AntiFlock backend benchmarks
 
