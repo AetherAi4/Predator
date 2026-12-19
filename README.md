@@ -336,9 +336,22 @@ Predator Verify checks the evidence against the selected policy. The reviewer de
 | **Work with me** | Review each proposed action before it runs. |
 | **Handle it** | Delegate approved, reversible actions. Other changes still require review. |
 
-- **Perception.** System 1 follows changes in the interface and discards decisions tied to an old screen.
-- **Memory.** Unlimited Context (UCL) retrieves verified evidence after an interruption. A separate local journal tracks the goal and any action still awaiting confirmation.
-- **Takeover.** Press **Escape** or choose **Take control**. F4CUS checks work already in progress before it resumes.
+### What F4CUS can review
+
+- **Engagements and Labs.** Ask the configured Predator text model to suggest a task from a short goal. You can inspect failed baseline checks, review a lab retest or compare the two runs. The Console sends the goal and task descriptions to the model when an authenticated host enables suggestions.
+- **Studio and [P-BOX](#ghostlink-p-box).** Open the offline review workspace in Studio or select a review profile for a local or server P-BOX guest. An operator approves guest startup and selects the reports. The model has no shell access through this workflow.
+- **Perception and control.** F4CUS checks that a control stays visible and in place before acting, then reads the result on screen. In the review workspace, press **P** to pause or resume and **Escape** to stop. A changed control or lost focus stops the sequence.
+- **Memory.** Unlimited Context (UCL) can recall a verified review after a restart. The host checks the current task, operator and evidence pair again before showing the earlier result.
+
+### Local performance
+
+| Chromium test | Previous median | F4CUS median |
+| --- | ---: | ---: |
+| Find a known control among 240 controls | 47.29 ms | **5.62 ms** |
+| Complete a review and verify the displayed result | 857 ms | **597 ms** |
+| Confirm a stop after operator input | 35.63 ms | **32.95 ms** |
+
+Median review time fell **30.38%**. Both builds produced the expected outcome in **27 of 27 trials**, including nine scripted interruptions per build. Neither took a wrong or late action. The test repeated nine synthetic cases three times on one machine. The control lookup ran separately. These timings exclude model inference, VM startup and remote transport.
 
 ### Early qualification results
 
@@ -349,7 +362,7 @@ Predator Verify checks the evidence against the selected policy. The reviewer de
 | Evidence recovered after restart | **100/100** sessions across **500,000** background events |
 | Simulated takeovers | **1,000** trials, zero new actions accepted after control was withdrawn |
 
-The simulation used one sample application and made no model calls. The Chromium exercise, memory tests and takeover trials ran separately. Managed [Agent Browser](https://github.com/AetherAi4/agent-browser) sessions, native desktops, guest environments and live voice remain under evaluation.
+The draft simulation used one sample application and made no model calls. Memory and takeover trials ran separately. Live model accuracy, real local and server VM boots, managed [Agent Browser](https://github.com/AetherAi4/agent-browser) sessions, native desktop control and live voice remain under evaluation.
 
 [Follow the checkout comparison](docs/guides/f4cus.md#compare-checkout-evidence) · [Check the evaluation method](docs/guides/f4cus.md#how-the-results-were-measured) · [↑ Explore](#explore-predator)
 
