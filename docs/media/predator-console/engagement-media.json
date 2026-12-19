@@ -1,0 +1,32 @@
+{
+  "recorded": "2026-12-18",
+  "subject": "Predator Gen4 R4D engagement review",
+  "data": "Signed synthetic records. No customer systems.",
+  "source": "Aether AI LLC, Predator Console",
+  "files": [
+    {
+      "path": "engagement-review.mp4",
+      "sha256": "7fb90f170f78dbe91c4f3b1e3d02095e4ae9cb46eed027d72e76c74ea380415e",
+      "bytes": 2650625,
+      "width": 1280,
+      "height": 720,
+      "codec": "H.264",
+      "duration_seconds": 49,
+      "frame_count": 1225,
+      "frames_per_second": 25,
+      "audio": false
+    },
+    {
+      "path": "engagement-graph.png",
+      "sha256": "da62e2df6fc351bf272b4c930e460fdc5df55889721203246e00d4def77178f6",
+      "bytes": 179309,
+      "frame_count": 1
+    },
+    {
+      "path": "engagement-record.png",
+      "sha256": "e0d40085918620738d1158a3423c5fe75544f65cc9274414987c7ef850c65271",
+      "bytes": 71177,
+      "frame_count": 1
+    }
+  ]
+}

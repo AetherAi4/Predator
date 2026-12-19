@@ -8,6 +8,8 @@
 
 R4D coordinates AI agents within an engagement’s signed scope and time limits. Operators can review, take over or stop a session. Each case records the approved environment, checks performed and evidence available for review.
 
+**[Watch the engagement review](../media/predator-console/engagement-review.mp4)** · [Inspect the exploration graph](console.md#engagement-review) · [Coverage definitions](../research/engagement-review.md) · [Compare with ARTEX](../comparisons/artex.md)
+
 **Find a feature**
 
 - **Review and report.** [Console](console.md#r4d-console) · [What the Console shows](console.md#console-features) · [Investigations and reports](console.md#investigations-and-reports) · [Enterprise security](#enterprise-security) · [Evidence tools](#evidence-tools)
@@ -121,6 +123,8 @@ The Console groups software and application evidence into 11 sections. Aether te
 ## Model-agnostic context and memory · UCL
 
 Unlimited Context (UCL) is Aether’s open-source memory system. It saves mission records with their sources so another session or model can continue the investigation. R4D supports multiple providers and self-hosted models. Each run stays within its approved scope.
+
+**Engagement review memory.** A host with an authenticated reviewer and a registry of approved summaries can enable recall in Evidence. The host checks the reviewer’s access and the current approval for every returned summary. Expired, revoked and superseded entries are excluded from subsequent reads. A summary can point a reviewer to the original records. It cannot verify a finding or grant permission. If the host has no authentication provider, recall remains off and the signed records stay available.
 
 [Unlimited Context and local setup](https://github.com/AetherAi4/Unlimited-Context-LLM) · [Memory handling and safety](https://github.com/AetherAi4/Unlimited-Context-LLM/blob/main/SAFETY.md)
 

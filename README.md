@@ -1,39 +1,47 @@
 <h1 id="predator-gen4" align="center"><a href="https://aethersystems.net/"><img src="docs/assets/pr4dator-gen4-banner.png" width="960" alt="Predator Gen4 by Aether AI"></a></h1>
 
-**Predator Gen4** is Aether AI’s self-hosted platform for authorized penetration testing, incident response and offline recovery. Its autonomous AI red team, **[R4D](#security-workflows)**, works within limits signed by the system owner.
+**Predator Gen4** is Aether AI’s self-hosted platform for authorized penetration testing, incident response and offline recovery. **[R4D](#security-workflows)**, its autonomous AI red team, works within limits signed by the system owner. Reviewers can trace a finding back to its source and check whether a retest covered the installed repair.
 
-**Aether AI LLC** maintains Predator and all of its open-source tools. This repository includes public verification tools, sample evidence and research. The Console and operator software are private.
+**[Watch the 49-second R4D review](docs/media/predator-console/engagement-review.mp4)** · [Verify a signed sample](#try-predator-verify) · [Explore Predator](#explore-predator) · [Access](#access-and-participation)
 
-**Demos** · [Console](#console-demo) · [P-BOX](#ghostlink-p-box) · [BLU4](#blu4-demo) · [ATL4S](#atl4s-demo)
+<a id="engagement-demo"></a>
 
-[Verify a sample](#try-predator-verify) · [Explore Predator](#explore-predator) · [Discuss access](#access-and-participation)
+<p align="center">
+  <a href="docs/media/predator-console/engagement-review.mp4"><img src="docs/media/predator-console/engagement-graph.png" width="960" alt="R4D exploration graph. A highlighted finding has verified lineage and a modeled status. Dashed outlines identify unverified records."></a><br>
+  <sub>Private Console · Synthetic engagement · <a href="docs/media/predator-console/engagement-review.mp4">Watch the review (MP4)</a> · <a href="docs/media/predator-console/engagement-graph.png">Full-size graph</a> · <a href="docs/media/predator-console/engagement-record.png">Inspect the selected record</a></sub>
+</p>
 
-<a id="checking-a-blu4-record-yourself"></a>
+**Why does the highlighted finding still say “Modeled”?** The Console can verify how the finding entered the record. Confirming the finding requires separate evidence. [Follow this case](docs/guides/console.md#engagement-review) or [compare Predator with ARTEX](docs/comparisons/artex.md).
 
-## Try Predator Verify
+**Aether AI LLC** maintains Predator and all of its open-source tools. The Console and operator software are private. This repository includes [public verification tools](packages/README.md), [sample evidence](tools/mission-pack-vectors/valid) and [research](docs/README.md#gen4-validation-records).
 
-**Which record changed?** Try the [BLU4 demo](#blu4-demo) yourself with the offline browser verifier.
+**Demos** · [R4D](#engagement-demo) · [Console](#console-demo) · [P-BOX](#ghostlink-p-box) · [BLU4](#blu4-demo) · [ATL4S](#atl4s-demo)
 
-1. Use GitHub’s **Download raw file** for the [HTML verifier](packages/predator-verify-web/predator-verify.html), [signed sample](tools/blu4-incident-vectors/valid/bundle.json), [test keys](tools/blu4-incident-vectors/trust.json) and [altered copy](tools/blu4-incident-vectors/refusals/altered-observation.json).
-2. Open the HTML file locally. Select `bundle.json` and `trust.json` together. Expect **28 verified records** and `PASS`.
-3. Select `altered-observation.json` **with `trust.json` again**. Expect `FAIL` and `UNVERIFIED item 6`.
+<a id="how-it-works"></a><a id="how-a-mission-becomes-reusable-evidence"></a>
+<a id="predator-subsystem-map"></a>
 
-A pass verifies the signatures, record chain and action approvals under the test keys. Classifying the traffic requires separate evidence.
+## How an engagement works
 
-<details>
-<summary>Command-line self-test</summary>
+The owner signs the scope, permitted actions and expiration time. R4D records the assessment against that scope. A reviewer can start with an asset to check coverage or follow a finding back through the exploration graph.
 
-[Install the Python verifier](packages/README.md#python) with Python 3.10+ and [pipx](https://pipx.pypa.io/). The self-test runs offline.
-
-```sh
-predator-verify fixtures
+```mermaid
+flowchart LR
+    A["Signed scope"] --> B["Authorized assets"]
+    A --> C["R4D mission records"]
+    C --> D["Exploration history"]
+    B --> E["Coverage review"]
+    C --> E
+    D --> G["Engagement review"]
+    E --> G
+    G --> H["Repair and retest"]
+    G --> I["Signed report"]
 ```
 
-Expect `Verdict PASS`. To check the same incident from a repository checkout, follow the [BLU4 example](docs/guides/blu4.md#checking-a-blu4-record-yourself).
+A reviewer can [check the operator’s signature and the files in a report](#verify-a-mission) without access to the Console. Closing a finding still requires independent evidence that the repair worked.
 
-[Browser, Node.js and Python packages](packages/README.md) · [Verification rules](tools/verify-core/SPEC.md)
+P-BOX provides a disposable environment for rehearsing a change. BLU4 checks signed observations against the owner’s response policy. ATL4S delivers approved repairs to disconnected sites.
 
-</details>
+[Open the subsystem map](docs/assets/predator-subsystem-map.svg) · [Find a workflow by role](docs/guides/reference.md#where-to-start) · [Glossary](docs/guides/reference.md#glossary)
 
 <a id="where-to-start"></a><a id="what-you-get"></a>
 <a id="what-has-been-validated"></a><a id="platform-capabilities"></a>
@@ -43,63 +51,16 @@ Expect `Verdict PASS`. To check the same incident from a repository checkout, fo
 
 | I want to… | Start here |
 | --- | --- |
-| Review a case | [Console](#r4d-console) |
+| Trace a finding or inspect coverage | [R4D engagement review](#r4d-engagement) · [Console](#r4d-console) |
 | Run an authorized penetration test | [R4D · Autonomous AI red team](#security-workflows) |
 | Open a desktop or build a lab | [P-BOX](#p-box) |
 | Investigate an incident | [BLU4](#defensive-swarm-and-watchdog) |
 | Deliver a repair offline | [ATL4S](#atlas-delivery) |
+| Verify an assessment offline | [Predator Verify](#try-predator-verify) |
 | Compare experiments | [GenPool](#genpool-research) |
 | Train and replay | [Model 1 and Nano](#model-1-and-self-improvement-research) |
 
 [Benchmarks](#public-studies-and-results) · [Research archive](#gen3-private-security) · [All guides](docs/README.md#product-guides)
-
-<a id="how-it-works"></a><a id="how-a-mission-becomes-reusable-evidence"></a>
-<a id="predator-subsystem-map"></a>
-
-<details>
-<summary>How the systems work together</summary>
-
-1. The owner signs the scope, permitted actions and expiration time in the Console.
-2. R4D coordinates the authorized assessment and records the evidence for each finding. P-BOX provides a disposable environment for rehearsing a change.
-3. BLU4 checks signed observations against the owner’s response policy. ATL4S delivers approved repairs to disconnected sites.
-4. A reviewer can verify the records offline. Closing a finding requires independent evidence that the repair worked.
-
-[Open the subsystem map](docs/assets/predator-subsystem-map.svg) · [Find a workflow by role](docs/guides/reference.md#where-to-start) · [Glossary](docs/guides/reference.md#glossary)
-
-</details>
-
-<a id="r4d-console"></a><a id="contract-walkthrough"></a>
-<a id="console--one-case-start-to-finish"></a>
-
-## Console · Follow a case from approval to retest
-
-**A test passed. Did it run against the installed repair?** In the walkthrough, the reviewer cannot connect the two records. The Console keeps the finding open.
-
-<a id="console-demo"></a>
-
-<p align="center">
-  <a href="docs/media/predator-console/contract-walkthrough.mp4"><img src="docs/media/predator-console/contract-walkthrough.gif" width="960" alt="Console walkthrough showing the signed scope, evidence review, inconclusive retest and offline report check."></a><br>
-  <sub>1:43 preview · Sample case with temporary keys · <a href="docs/media/predator-console/contract-walkthrough.mp4">Full walkthrough (7:48, MP4)</a></sub>
-</p>
-
-<a id="one-working-day-on-one-screen"></a><a id="console-features"></a>
-
-### What the Console shows
-
-- **Authority.** See who signed the plan, which systems it covers and when permission expires.
-- **Decision history.** Reopen the evidence available when someone made a decision. Later observations stay visible without rewriting the original record.
-- **Review workbench.** Inspect a finding, compare revisions and preview a report before publishing it.
-
-### Investigations and reports
-
-- **Case notebook.** Keep notes, hypotheses and conflicting observations with the case revision that produced them.
-- **Finding review.** Follow a finding through review, repair and retest. Independent recovery evidence is required for closure.
-- **Signed reports.** Choose from 12 designs and export PDF, DOCX, HTML, Markdown or JSON. Check the revision, files and signer offline.
-- **Control references.** Map report items to NIST SP 800-171 requirements and flag unmapped items. The mapping uses synthetic examples and awaits assessor review.
-
-**Locally verified.** Predator Verify accepted a [sample report pack](docs/research/mission-pack-v1.md) offline. It rejected a one-byte change and a signer outside the trusted set. The repair shown still awaits independent confirmation.
-
-[Nine Console chapters](docs/guides/console.md) · [Approval trial](docs/research/console-approvals-v1.md) · [Report formats](docs/guides/console.md#investigations-and-reports) · [↑ Explore](#explore-predator)
 
 <a id="security-workflows"></a><a id="live-predator-red-team"></a>
 <a id="r4d--authorized-offensive-security"></a><a id="r4d--authorized-security-testing-in-p-box-and-htb"></a>
@@ -119,9 +80,105 @@ R4D coordinates AI agents on an authorized engagement. The owner specifies the s
 
 [Enterprise security](#enterprise-security) · [Diagnostics](#diagnostics-and-evidence) · [Operator tools](#engineering-and-operator-tools) · [Crucible](#crucible-adaptive-quantum-threat-modeling) · [Attack-chain map](#attack-chain-library) · [CVE catalog](#cve-catalog-and-database) · [Nano × R4D](#nano-language-and-its-search-mechanics)
 
+<a id="r4d-engagement"></a>
+
+### Assets and exploration history
+
+In **R4D → Engagements**, open a case and switch between the approved inventory and the records behind each finding.
+
+- **Assets.** Inspect the host expressions and repositories in each signed scope revision. An exact repository reference connects a mission to an inventory entry. A matching address alone leaves the relationship unresolved.
+- **Exploration graph.** Search task records and mission journals together. Select a step, fact or finding to see its direct relationships and open its original graph.
+- **Evidence.** Check which records agree, which conflict and which are missing. Crucible preserves the reasoning behind a decision.
+- **History.** Compare related scope revisions. If a finding disappears after a scope change, the Console flags the missing comparison. Disappearance alone cannot establish a repair.
+
+[Review the selected record](docs/guides/console.md#engagement-review) · [Compare with ARTEX](docs/comparisons/artex.md) · [Watch the repair walkthrough](#console-demo)
+
+### What coverage measures
+
+In the [recorded example](#engagement-demo), the signed scope lists **two entries**. One has an explicit link to a mission. The Console reports **1 of 2** and leaves the other entry unresolved.
+
+| Measure | Question it answers |
+| --- | --- |
+| Inventory coverage | Which entries on each scope receipt have an explicit assessment link? |
+| Assessment completion | Which signed missions have a final stop in their own journals? |
+| Freshness | Which sources with comparable timestamps were read at the snapshot cutoff? |
+| Verification | Which signed findings have verified check evidence? |
+| Repair | Which findings have a recorded, applicable repair without a rollback? |
+| Retest | Which eligible retest requests produced a verified result? |
+| Source visibility | Which review sources were available in the snapshot? |
+
+A repair and a retest can both be recorded while their relationship remains unknown. Check the [evidence behind the decision](#investigations-and-reports) before closing a finding.
+
+### Engagement review performance
+
+A local benchmark used **10,000 inventory entries, 100,000 history nodes and 99,900 links** across synthetic records.
+
+| Operation | p95 |
+| --- | ---: |
+| Build the engagement summary | 148.7 ms |
+| Search the inventory | 3.63 ms |
+| Select and inspect an asset | 0.29 ms |
+| Reconstruct and index history | 416.1 ms |
+| Search indexed history | 13.57 ms |
+| Compare scope and findings | 50.4 ms |
+
+The benchmark measures review operations in Node.js, excluding browser rendering and signature checks. It does not evaluate finding accuracy.
+
+[Method, test results and limitations](docs/research/engagement-review.md) · [All public studies](#public-studies-and-results)
+
+<a id="the-cli-crucible-and-the-research-loop"></a><a id="crucible-adaptive-modeling-and-quantum-depth"></a>
+<a id="crucible-adaptive-quantum-threat-modeling"></a><a id="crucible--adaptive-quantum-threat-modeling"></a>
+<a id="adaptive-quantum-threat-modeling--crucible"></a>
+
+### Crucible · Review a decision
+
+**What evidence changed the reviewer’s mind?** Crucible saves the question, source revision and supporting observations at each checkpoint. Reopen one to compare a model’s suggestion with what the software actually did.
+
+<a id="crucible-fan-out-depth"></a><a id="the-lock-part-by-part"></a>
+
+<p align="center">
+  <a href="docs/assets/crucible-lockpick.svg"><img src="docs/assets/crucible-lockpick.gif" width="960" alt="Crucible lockpick diagram. Each pin represents a proposed explanation. A verified result needs a software receipt. Unresolved questions carry forward."></a><br>
+  <sub>Four illustrative pins · The number of checks varies by run · <a href="docs/assets/crucible-lockpick.svg">Open the full-size static diagram</a></sub>
+</p>
+
+<a id="what-happens-in-one-cycle"></a><a id="the-compounding-loop"></a>
+<a id="the-compounding-loop-quantum-depth-over-ratchet-cycles"></a><a id="quantum-depth"></a>
+
+- **Checkpoint.** The tension wrench represents evidence already gathered, passing tests and open questions.
+- **Candidate explanations.** Each pin represents a hypothesis. A scoring model can rank checks when one is available.
+- **Verification.** A click represents a confirmed result backed by a receipt from the software. Crucible keeps misses, conflicts and inconclusive results too.
+- **Repair review.** A proposed correction gets its own regression test. Reopen the original decision to see what was known before a change or rollback.
+
+[Crucible review cycle](docs/guides/r4d.md#what-happens-in-one-cycle) · [Crucible evidence rules](docs/research/crucible-evidence-contract.md)
+
+<a id="engineering-and-operator-tools"></a><a id="clean-worktrees-and-unlimited-context"></a>
+<a id="predator-rc-browser-views-and-ctf-work"></a><a id="the-private-cli-around-it"></a>
+<a id="codepro-and-system-2"></a><a id="the-operator-workspace"></a>
+<a id="predator-features"></a><a id="operator-tools-and-coordination"></a>
+
+### Operator tools and shared context
+
+- **Predator CLI.** Tie each task to an approved mission, source revision, workspace and evidence pool.
+- **Predator RC.** Watch an approved session, take control and hand it back. RC is in private preview.
+- **CodePro.** Assign work within the approved scope and supply each model with the relevant mission records.
+- **System-2.** Bring workers’ claims, sources and unresolved questions into [one shared record](docs/research/quantum-comm-ops.md#system2-evidence-accounting).
+- **Protocol 1.** Request an advisory review from JEV. A check on the software determines the result.
+
+<a id="ucl"></a><a id="ucl--model-agnostic-context-and-memory"></a>
+<a id="model-agnostic-context-and-memory--ucl"></a><a id="agentpool-circuitpool-and-protocol-1"></a>
+
+#### Memory and coordination
+
+- **[Unlimited Context (UCL)](docs/guides/r4d.md#ucl).** Preserve mission records with their sources across sessions. In engagement review, an authenticated host can enable recall of approved summaries. Recall checks current access, expiry and revocation. A summary cannot verify a finding.
+- **AgentPool.** [Coordinate workers](docs/guides/r4d.md#engineering-and-operator-tools) and collect evidence for the approved mission.
+- **CircuitPool.** Save verified procedures alongside failed attempts. Before replay, check compatibility, current evidence and authorization. Each new repair needs separate approval.
+- **[GenPool](#genpool-research).** Turn unresolved findings into proposed follow-up experiments. Local training requires separate consent in [Training Studio](#training-studio).
+
 <a id="agent-browser-and-http"></a>
 
 ### Browser and service checks
+
+<p align="center"><a href="https://github.com/AetherAi4/agent-browser"><img src="docs/assets/agent-browser-readme-badge.png" width="120" alt="Agent Browser"></a></p>
 
 - **[Agent Browser](https://github.com/AetherAi4/agent-browser).** Share a self-hosted Chrome session with an operator. In the [recorded demo](https://github.com/AetherAi4/agent-browser#readme), the operator takes over for two-factor authentication and hands control back.
 - **HTTP checks.** Compare a service response with the rendered page. Keep both observations when they disagree.
@@ -179,54 +236,6 @@ Review owner-approved exports and software artifacts offline. A check can report
 
 [Binary & Diagnostics](docs/guides/r4d.md#binary--diagnostics) · [Watch the sample analysis](docs/media/predator-console/binary-diagnostics.mp4) · [Evidence tools](docs/guides/r4d.md#evidence-tools)
 
-<a id="engineering-and-operator-tools"></a><a id="clean-worktrees-and-unlimited-context"></a>
-<a id="predator-rc-browser-views-and-ctf-work"></a><a id="the-private-cli-around-it"></a>
-<a id="codepro-and-system-2"></a><a id="the-operator-workspace"></a>
-<a id="predator-features"></a><a id="operator-tools-and-coordination"></a>
-
-### Operator tools and shared context
-
-- **Predator CLI.** Tie each task to an approved mission, source revision, workspace and evidence pool.
-- **Predator RC.** Watch an approved session, take control and hand it back. RC is in private preview.
-- **CodePro.** Assign work within the approved scope and supply each model with the relevant mission records.
-- **System-2.** Bring workers’ claims, sources and unresolved questions into [one shared record](docs/research/quantum-comm-ops.md#system2-evidence-accounting).
-- **Protocol 1.** Request an advisory review from JEV. A check on the software determines the result.
-
-<a id="ucl"></a><a id="ucl--model-agnostic-context-and-memory"></a>
-<a id="model-agnostic-context-and-memory--ucl"></a><a id="agentpool-circuitpool-and-protocol-1"></a>
-
-#### Memory and coordination
-
-- **[Unlimited Context (UCL)](docs/guides/r4d.md#ucl).** Preserve mission records with their sources so another session or model can continue the investigation.
-- **AgentPool.** [Coordinate workers](docs/guides/r4d.md#engineering-and-operator-tools) and collect evidence for the approved mission.
-- **CircuitPool.** Save verified procedures alongside failed attempts. Before replay, check compatibility, current evidence and authorization. Each new repair needs separate approval.
-- **[GenPool](#genpool-research).** Turn unresolved findings into proposed follow-up experiments. Local training requires separate consent in [Training Studio](#training-studio).
-
-<a id="the-cli-crucible-and-the-research-loop"></a><a id="crucible-adaptive-modeling-and-quantum-depth"></a>
-<a id="crucible-adaptive-quantum-threat-modeling"></a><a id="crucible--adaptive-quantum-threat-modeling"></a>
-<a id="adaptive-quantum-threat-modeling--crucible"></a>
-
-### Crucible · Review a decision
-
-**What evidence changed the reviewer’s mind?** Crucible saves the question, source revision and supporting observations at each checkpoint. Reopen one to compare a model’s suggestion with what the software actually did.
-
-<a id="crucible-fan-out-depth"></a><a id="the-lock-part-by-part"></a>
-
-<p align="center">
-  <a href="docs/assets/crucible-lockpick.svg"><img src="docs/assets/crucible-lockpick.gif" width="960" alt="Crucible lockpick diagram. Each pin represents a proposed explanation. A verified result needs a software receipt. Unresolved questions carry forward."></a><br>
-  <sub>Four illustrative pins · The number of checks varies by run · <a href="docs/assets/crucible-lockpick.svg">Open the full-size static diagram</a></sub>
-</p>
-
-<a id="what-happens-in-one-cycle"></a><a id="the-compounding-loop"></a>
-<a id="the-compounding-loop-quantum-depth-over-ratchet-cycles"></a><a id="quantum-depth"></a>
-
-- **Checkpoint.** The tension wrench represents evidence already gathered, passing tests and open questions.
-- **Candidate explanations.** Each pin represents a hypothesis. A scoring model can rank checks when one is available.
-- **Verification.** A click represents a confirmed result backed by a receipt from the software. Crucible keeps misses, conflicts and inconclusive results too.
-- **Repair review.** A proposed correction gets its own regression test. Reopen the original decision to see what was known before a change or rollback.
-
-[Crucible review cycle](docs/guides/r4d.md#what-happens-in-one-cycle) · [Crucible evidence rules](docs/research/crucible-evidence-contract.md)
-
 <a id="research-sources"></a><a id="attack-chain-coverage"></a>
 <a id="mitre-attck-chain-library"></a><a id="where-the-pins-come-from-the-attck-chain-library"></a>
 
@@ -280,6 +289,39 @@ The **V17 catalog covers 426 research chains in 18 categories**. Each chain desc
 - **Evaluation.** The evaluator rejects incomplete or incompatible rules before scoring. Reserved cases remain unscored. The current policy stays in place.
 
 [Three Nano engines](#three-engines) · [Selection experiments](docs/guides/model-and-nano.md#choosing-the-next-defensive-check) · [R4D guide](docs/guides/r4d.md) · [↑ Explore](#explore-predator)
+
+<a id="r4d-console"></a><a id="contract-walkthrough"></a>
+<a id="console--one-case-start-to-finish"></a>
+
+## Console · Follow a case from approval to retest
+
+**A test passed. Did it run against the installed repair?** In the walkthrough, the reviewer cannot connect the two records. The Console keeps the finding open.
+
+<a id="console-demo"></a>
+
+<p align="center">
+  <a href="docs/media/predator-console/contract-walkthrough.mp4"><img src="docs/media/predator-console/contract-walkthrough.gif" width="960" alt="Console walkthrough showing the signed scope, evidence review, inconclusive retest and offline report check."></a><br>
+  <sub>1:43 preview · Sample case with temporary keys · <a href="docs/media/predator-console/contract-walkthrough.mp4">Full walkthrough (7:48, MP4)</a></sub>
+</p>
+
+<a id="one-working-day-on-one-screen"></a><a id="console-features"></a>
+
+### What the Console shows
+
+- **Authority.** See who signed the plan, which systems it covers and when permission expires.
+- **Decision history.** Reopen the evidence available when someone made a decision. Later observations stay visible without rewriting the original record.
+- **Review workbench.** Inspect a finding, compare revisions and preview a report before publishing it.
+
+### Investigations and reports
+
+- **Case notebook.** Keep notes, hypotheses and conflicting observations with the case revision that produced them.
+- **Finding review.** Follow a finding through review, repair and retest. Independent recovery evidence is required for closure.
+- **Signed reports.** Choose from 12 designs and export PDF, DOCX, HTML, Markdown or JSON. Check the revision, files and signer offline.
+- **Control references.** Map report items to NIST SP 800-171 requirements and flag unmapped items. The mapping uses synthetic examples and awaits assessor review.
+
+**Locally verified.** Predator Verify accepted a [sample report pack](docs/research/mission-pack-v1.md) offline. It rejected a one-byte change and a signer outside the trusted set. The repair shown still awaits independent confirmation.
+
+[Nine Console chapters](docs/guides/console.md) · [Approval trial](docs/research/console-approvals-v1.md) · [Report formats](docs/guides/console.md#investigations-and-reports) · [↑ Explore](#explore-predator)
 
 <a id="p-box-htb-training"></a><a id="p-box"></a>
 <a id="disposable-pwnbox-for-autonomous-missions"></a><a id="p-box-predators-disposable-linux-vm"></a>
@@ -540,6 +582,55 @@ The exercise used simulated authorization. Live firewall integration and indepen
 
 [ATL4S guide](docs/guides/atl4s.md) · [Qualification report](docs/research/atlas-delivery-qualification.md) · [Verify the receipts](docs/research/atlas-receipt-verification.md) · [Repair tests](docs/guides/atl4s.md#repair-planning) · [↑ Explore](#explore-predator)
 
+## Try Predator Verify
+
+<a id="verify-a-mission"></a>
+
+### Check a signed R4D mission
+
+From the root of this repository, run these two commands with Python 3.10 or later. Both use the supplied test keys and work offline.
+
+```sh
+python -m tools.verify_core mission-pack tools/mission-pack-vectors/valid --trust tools/mission-pack-vectors/operator-trust.json
+python -m tools.verify_core mission-pack tools/mission-pack-vectors/refusals/altered-finding --trust tools/mission-pack-vectors/operator-trust.json
+```
+
+1. **Original pack → PASS.** All ten files match the signed manifest. The report lists four findings. One is verified, one is supported and two are claimed.
+2. **Altered pack → FAIL.** The verifier identifies `findings.json` as changed after signing and exits with code 1.
+
+A valid signature cannot reveal observations omitted before signing. For your own assessment, obtain trusted keys independently. [Read the report format](docs/research/mission-pack-v1.md) · [Inspect the sample files](tools/mission-pack-vectors/valid)
+
+### Compare two assessments
+
+[Predator Verify](https://github.com/AetherAi4/predator-verify) can explain changes, compare reports, remember expected checks and verify a supplied history. In the [Node.js coverage demo](packages/coverage/README.md), three results arrive and three were expected. Only two match the expected list. The database check is missing and a cloud check is additional.
+
+<a id="checking-a-blu4-record-yourself"></a>
+
+### Check a BLU4 incident in your browser
+
+**Which record changed?** Try the [BLU4 demo](#blu4-demo) yourself with the offline browser verifier.
+
+1. Use GitHub’s **Download raw file** for the [HTML verifier](packages/predator-verify-web/predator-verify.html), [signed sample](tools/blu4-incident-vectors/valid/bundle.json), [test keys](tools/blu4-incident-vectors/trust.json) and [altered copy](tools/blu4-incident-vectors/refusals/altered-observation.json).
+2. Open the HTML file locally. Select `bundle.json` and `trust.json` together. Expect **28 verified records** and `PASS`.
+3. Select `altered-observation.json` **with `trust.json` again**. Expect `FAIL` and `UNVERIFIED item 6`.
+
+A pass verifies the signatures, record chain and action approvals under the test keys. Classifying the traffic requires separate evidence.
+
+<details>
+<summary>Command-line self-test</summary>
+
+[Install the Python verifier](packages/README.md#python) with Python 3.10+ and [pipx](https://pipx.pypa.io/). The self-test runs offline.
+
+```sh
+predator-verify fixtures
+```
+
+Expect `Verdict PASS`. To check the same incident from a repository checkout, follow the [BLU4 example](docs/guides/blu4.md#checking-a-blu4-record-yourself).
+
+[Browser, Node.js and Python packages](packages/README.md) · [Verification rules](tools/verify-core/SPEC.md)
+
+</details>
+
 <a id="genpool-research"></a><a id="genpool"></a>
 
 ## GenPool · Automate research in a lab
@@ -569,6 +660,8 @@ GenPool ran **eight follow-up cases** in a local P-BOX lab.
 <a id="model-1--training-and-replay"></a><a id="training-and-replay--model-1"></a>
 
 ## Model 1 and Nano · Train, evaluate and replay
+
+<p align="center"><img src="docs/assets/predator-model-1-logo.jpg" width="252" alt="Predator Model 1"></p>
 
 **Should a model replace the current one?** The evaluation counts both correct diagnoses and cases closed in error.
 
@@ -617,6 +710,8 @@ Aether trains a small adapter with the Qwen3.5-9B base model held fixed. In a 60
 <a id="how-to-read-our-numbers"></a>
 
 ## Public studies and results
+
+[Engagement review benchmarks](docs/research/engagement-review.md) · [Predator and ARTEX](docs/comparisons/artex.md) · [Research archive](#research-archive)
 
 ### BLU4 and AntiFlock backend benchmarks
 
@@ -671,6 +766,8 @@ On 400 held-out synthetic examples with one training seed, [Model 1 accuracy](do
 
 ### Simulation and hardware
 
+<p align="center"><img src="docs/assets/quantum-oracle-logo.jpg" width="220" alt="Quantum Oracle"></p>
+
 - [Quantum Oracle and QOTC](docs/guides/atl4s.md#quantum-oracle-and-qotc) explored how to rank checks in simulation.
 - In separate [IBM hardware studies](docs/guides/studies.md#quantum-comm-ops-studies), 400 scripted recipients verified their briefings in each of five missions.
 - The [joint5 compiler pilot](docs/research/ibm-fez-pilot.md) reduced gate counts on two circuits, but expected energy worsened on both.
@@ -712,7 +809,7 @@ Gen3 records cover earlier research missions and training. Gen4 qualification as
 
 ## Access and participation
 
-**Clients and design partners.** Review [current availability](https://aethersystems.net/) or [contact Aether AI](https://aethersystems.net/contact) about scope, acceptance criteria and evidence handoff.
+**Clients and design partners.** Check [current availability](https://aethersystems.net/) before [contacting Aether AI](https://aethersystems.net/contact) about scope, acceptance criteria and evidence handoff. Use [GitHub Discussions](https://github.com/AetherAi4/Predator/discussions) for general questions if hosted services are unavailable. Keep customer data and engagement records private.
 
 <a id="developers-join-the-research-program"></a><a id="developers--join-the-research-program"></a>
 <a id="predator-cli-console"></a>

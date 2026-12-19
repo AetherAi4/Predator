@@ -19,6 +19,8 @@ Start with the [Predator overview](../README.md), browse the [HTB demo collectio
 
 ### Recorded examples
 
+[Review a synthetic R4D engagement](guides/console.md#engagement-review) from its signed inventory to a modeled finding. See [the recording](media/predator-console/engagement-review.mp4), [the seven coverage measures](research/engagement-review.md) and [the ARTEX comparison](comparisons/artex.md).
+
 The [redacted P-BOX replay](pbox-vercel-ai-sdk-showcase.md) shows the actual terminal during a local Vercel AI SDK security test while blurring private commands and finding details.
 
 The [GitLab for VS Code P-BOX research visual](pbox-gitlab-extension-research-visual.md) uses the red VPS3 guest desktop to mark a private report. It contains no finding details or reproduction footage.
@@ -27,6 +29,8 @@ The [GitLab for VS Code P-BOX research visual](pbox-gitlab-extension-research-vi
 
 ## Gen4 validation records
 
+- [R4D engagement review](research/engagement-review.md) documents the coverage definitions, synthetic 100,000-node benchmark, local test results and open qualification work.
+- [Check a signed mission report](../README.md#verify-a-mission) offline, then repeat the check with an altered finding.
 - [ATL4S offline delivery qualification](research/atlas-delivery-qualification.md) covers the original Atlas Delivery test, signed receipts, rollback, and revocation.
 - [ATL4S receipt v2](research/atlas-receipt-v2.md) defines the hybrid Ed25519 and ML-DSA-65 client receipt and its strict offline verifier. Fixture evidence only so far.
 - [predator-verify](../tools/verify-core/SPEC.md) checks every receipt in this repository with one offline command, in Node or Python.
