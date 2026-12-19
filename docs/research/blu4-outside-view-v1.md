@@ -85,7 +85,7 @@ timings differ between a run and its replay.
 
 A `subdomain` row carries the state, the reason code, the resolver's status, the addresses, and for the newest
 certificate its issuer, its start date and a fingerprint: SHA-256 over the issuer name, a zero byte and the serial
-number.
+number. Since T4LON-3 it also carries that certificate's end, `cert_not_after` (see Certificate end dates below).
 
 A `takeover` row carries the alias target, `indicator` = `ALIAS_OUTSIDE_ROOTS`, `alias_resolves` and `claim` =
 `none`. It is an indicator for a person to look at, never a statement that a takeover is possible.
@@ -124,6 +124,7 @@ A drift row (`predator.defense.outside-view.drift/v1`) is one of these kinds:
 | Kind | Raised when |
 | --- | --- |
 | `cert-issuer-unexpected` | A certificate, new since the earlier snapshot, for a name under the roots, comes from an issuer not on the owner's expected list |
+| `cert-expiring` | A proven name's newest certificate ends within the owner's window, or has ended (T4LON-3) |
 | `root-records-changed` | A root's name servers, mail servers, SPF or DMARC records changed |
 | `dkim-changed` | The DKIM state of a selector both snapshots asked about changed (T4LON-2) |
 | `proven-to-unproven` | A name that was proven is now unproven |
@@ -131,6 +132,18 @@ A drift row (`predator.defense.outside-view.drift/v1`) is one of these kinds:
 Each row carries both snapshot digests, both values, and a command a person can run to check the fact by hand.
 Anything either snapshot marks incomplete is skipped. The expected list is the owner's file,
 `predator.defense.outside-view.expected-issuers/v1`.
+
+## Certificate end dates (T4LON-3)
+
+Additive: a record made before it replays to the same snapshot, byte for byte, and a row without `cert_not_after` is
+compared as if neither side had it. Code: AETHER-PREDATOR-M, T4LON-3.
+
+`cert_not_after` comes from the same certificate as the start date, as the certificate log wrote it (UTC, to the
+second). A drift row `cert-expiring` is written only when the owner gives an expiry window in days; there is no
+default. It names each proven name whose newest certificate ends within that window of the later snapshot, or has
+already ended, with `days_left` (0 on the last day, negative once it has ended) and the window. No row is written for
+a name whose end the later snapshot cannot give, because a certificate-log answer failed or was cut short; the
+command prints how many proven names that leaves, so a missing row is never read as "fine".
 
 ## Names file: `predator.defense.outside-view.names/v1`
 
@@ -212,6 +225,7 @@ owner's expected-issuers list. The names file. The owner's DKIM selectors file.
 | Drift rows | **measured** in tests on fixtures |
 | Mail states and DKIM (T4LON-2) | **measured** in AETHER-PREDATOR-M tests on fixtures; not run against a real zone |
 | Names file and gap report | **measured** in tests on fixtures, with the coverage map built from signed heartbeats by the sensor kit's own command |
+| Certificate end dates and `cert-expiring` (T4LON-3) | **measured** in AETHER-PREDATOR-M tests on fixtures; not run against a real zone |
 | A run against a real domain | **built-not-run** |
 | A gap report from a real coverage map | **built-not-run** |
 | Active checks of any kind | Not part of this page |
