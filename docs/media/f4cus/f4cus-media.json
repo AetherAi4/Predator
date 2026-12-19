@@ -1,0 +1,36 @@
+{
+  "recorded": "2026-12-18",
+  "subject": "F4CUS report correction and verified draft",
+  "data": "Synthetic monthly report in isolated Chromium. No customer systems.",
+  "source": "Aether AI LLC, Predator Studio, System 1",
+  "files": [
+    {
+      "path": "f4cus-report.mp4",
+      "sha256": "9ed080182ed3ca37e57c89e0d9402704dc63540e08a2690e265979fa3aea5f4a",
+      "bytes": 993458,
+      "width": 1440,
+      "height": 810,
+      "codec": "H.264",
+      "duration_seconds": 34.32,
+      "frame_count": 858,
+      "frames_per_second": 25,
+      "audio": false
+    },
+    {
+      "path": "f4cus-review.png",
+      "sha256": "5f296107d68bdeccfba6f95a447a1b28440f9276dedc22fdf4626ea0493d8787",
+      "bytes": 54963,
+      "width": 1440,
+      "height": 810,
+      "frame_count": 1
+    },
+    {
+      "path": "f4cus-verified.png",
+      "sha256": "68f1bacea3357751a66c867fa4731c0041c5afcf2325811cb4bebff51b67bbb3",
+      "bytes": 56835,
+      "width": 1440,
+      "height": 810,
+      "frame_count": 1
+    }
+  ]
+}

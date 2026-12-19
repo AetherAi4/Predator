@@ -1,0 +1,5 @@
+split,controller,attempts,solvable,verified,revoked,correct_refusals,routine_solvable,routine_verified,unfamiliar_solvable,unfamiliar_verified,model_calls
+development,previous,800,640,320,160,160,320,160,320,160,0
+development,event-driven,800,640,640,160,160,320,320,320,320,0
+holdout,previous,200,160,80,40,40,80,40,80,40,0
+holdout,event-driven,200,160,160,40,40,80,80,80,80,0

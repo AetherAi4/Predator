@@ -4,7 +4,37 @@
 
 What would a reviewer need to see before closing a finding? Follow one sample case, then review the records behind the decision.
 
-[Walkthrough](#contract-walkthrough) · [Controls](#console-features) · [Reports](#investigations-and-reports) · [Operator access](#predator-cli-console)
+[Engagement review](#engagement-review) · [Repair walkthrough](#contract-walkthrough) · [Controls](#console-features) · [Reports](#investigations-and-reports) · [Operator access](#predator-cli-console)
+
+## Engagement review
+
+[Watch the R4D recording](../media/predator-console/engagement-review.mp4) · [Open the graph](../media/predator-console/engagement-graph.png) · [Read the coverage definitions](../research/engagement-review.md)
+
+The 49-second recording uses a signed synthetic case in the private Console. It follows a step back to its source. The linked screenshots focus on a finding in the same case. The longer repair walkthrough uses a separate example.
+
+| Time | What to look for |
+| --- | --- |
+| 0:00 | Two scope entries and the missions linked to the repository |
+| 0:06 | The combined history and its exploration graph |
+| 0:15 | Direct relationships for the selected step |
+| 0:25 | The original task graph and report manifest digest |
+| 0:35 | Inventory coverage and its missing link |
+| 0:40 | Evidence limits and the recorded repair |
+
+### Read the selected finding
+
+<p align="center">
+  <a href="../media/predator-console/engagement-record.png"><img src="../media/predator-console/engagement-record.png" width="472" alt="R4D record inspector with Lineage verified, finding status Modeled, the original task and three direct relationships."></a>
+</p>
+
+The [README graph](../../README.md#engagement-demo) highlights the record ending in **1332**. The inspector gives two answers. **Lineage verified** means the record’s history checks out. **Modeled** means the finding itself remains a hypothesis.
+
+1. In **R4D → Engagements → Assets**, inspect both scope entries. The repository has an exact mission link. A host address alone does not establish that link.
+2. In **Exploration graph**, choose **All recorded sources** and search for `1332`. Select the result to see the original task, related evidence and recorded finding status. **Open source graph** returns to that task. The combined view keeps task and mission identities separate.
+3. In **Coverage**, compare **Repair** with **Retest**. Each reads **1 / 1** in this sample. The counts describe separate records. Open **Evidence** to see why the connection between them is still unconfirmed.
+4. In **History**, compare earlier and later scope receipts when the signed history connects them. Review unmatched records separately. A change in scope can remove a finding from view without fixing it.
+
+[Public report checks](../../README.md#verify-a-mission) use a separate signed example that anyone can download.
 
 <a id="r4d-console"></a><a id="contract-walkthrough"></a>
 
