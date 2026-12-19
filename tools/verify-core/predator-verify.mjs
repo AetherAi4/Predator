@@ -45,6 +45,7 @@ export const USAGE = [
   '  predator-verify catalog <file> --trust JSON [--at MS] [--min-generation N]   (ATL4S catalog v1)',
   '  predator-verify delivery <package> [arrival] [retest] --trust POLICY --trusted-key PEM [--at MS]   (ATL4S field check)',
   '  predator-verify mission-pack <folder> [--trust JSON]   (one R4D mission report pack)',
+  '  predator-verify repair <package> --trust JSON [--at MS]   (ATL4S software-patch repair package; Python shell only for now)',
   'Every command also accepts --offline, which asserts what is always true: no network access.',
   'Exit 0 only when every check passes. 1 means a check failed. 2 means the command was malformed.',
   'PASS means signature and chain integrity under the keys you trust.',
@@ -3557,6 +3558,9 @@ export function run(argv, { cwd = process.cwd() } = {}) {
     return argv.length <= 1 ? { code: argv.length === 0 ? 2 : 0, out: argv.length ? USAGE : [], err: argv.length ? [] : USAGE } : usageError('help takes no arguments');
   }
   if (argv[0] === '--version') return argv.length === 1 ? { code: 0, out: ['predator-verify ' + CORE_VERSION] } : usageError('--version takes no arguments');
+  // ATL4S software-patch repair packages are checked in the Python shell only for now
+  // (docs/research/atl4s-software-patch-v1.md). Both shells list the command; this one says where it is.
+  if (argv[0] === 'repair') return usageError('repair is in the Python shell only for now (python -m verify_core repair)');
   if (!COMMANDS.includes(argv[0])) return usageError('unknown command ' + quote(argv[0]));
   const { opts, error } = parseArgv(argv);
   if (error) return usageError(error);

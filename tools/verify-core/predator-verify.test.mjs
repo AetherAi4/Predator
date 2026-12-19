@@ -118,6 +118,17 @@ test('usage errors exit 2 and print nothing on stdout', () => {
   }
 });
 
+test('repair: listed in the usage, and this shell says it is in the Python shell only for now', () => {
+  const help = run(['--help']);
+  assert.ok(help.out.some(line => line.includes('predator-verify repair <package>') && line.includes('Python shell only for now')));
+  for (const argv of [['repair'], ['repair', 'package.json', '--trust', 'trust.json']]) {
+    const r = run(argv);
+    assert.equal(r.code, 2, JSON.stringify(argv));
+    assert.deepEqual(r.out, []);
+    assert.match(r.err[0], /^Usage error: repair is in the Python shell only for now/);
+  }
+});
+
 test('the core contains no network code', () => {
   const text = readFileSync(core, 'utf8');
   for (const banned of ["'node:net'", "'node:http'", "'node:https'", "'node:dgram'", "'node:tls'", 'fetch(', 'WebSocket']) {
