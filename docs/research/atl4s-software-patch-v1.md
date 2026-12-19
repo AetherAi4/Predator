@@ -19,7 +19,7 @@ shell.
 | Both receipts verify in Predator's independent Python receipt v2 check (PyNaCl 1.6.2, dilithium-py 1.5.1) | Measured, same run |
 | All 17 vector cases give the same answer in the ATL4S implementation and in the Python shell | Measured, same workspace |
 | Sealing the package with real Protocol-Q | Built, not run. The workspace has OpenSSL 3.0 and Protocol-Q needs OpenSSL 4. The tests use the AETHER-ATLAS Protocol-Q test double, which checks the wiring and the peer pins, not the envelope's cryptography |
-| The Node and browser verify shells | Not built. They don't learn `repair` yet, and the workspace has Node 22, which has no ML-DSA |
+| The Node and browser verify shells | Not built. They don't learn `repair` yet, and the workspace has Node 22, which has no ML-DSA. The Node shell's usage lists `repair` as Python-only for now, the same line as the Python shell's, and says so if asked |
 
 ## Who decides what
 
