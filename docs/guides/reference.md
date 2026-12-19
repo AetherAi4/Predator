@@ -100,7 +100,7 @@ In the map below, solid lines show documented handoffs. Dashed lines show propos
 - **shots.** Repeated runs and measurements of one quantum circuit.
 - **standing permission.** Signed, time-limited authority for one BLU4 rule on one host with a frequency cap.
 - **System 1.** The architecture behind [F4CUS](f4cus.md#how-system-1-keeps-the-task-on-track). It follows interface changes, tracks unfinished actions and checks the saved result.
-- **T4LON.** Predator’s [OSINT layer](../../README.md#t4lon). Recon shows what anyone outside can see about the owner’s assets, the map places them on the owner’s sites, and F4CUS is its control part.
+- **T4LON.** Predator’s [OSINT layer](t4lon.md). Recon shows what anyone outside can see about the owner’s assets, the map places them on the owner’s sites, and F4CUS is its control part.
 - **tarpit.** A service that deliberately responds slowly to one source.
 
 ## Gen3 engagements

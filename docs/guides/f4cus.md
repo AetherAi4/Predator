@@ -42,9 +42,38 @@ At any time, the user can press **Escape** or choose **Take control**. An action
 - **Decisions.** The default path matches known controls locally. The demo follows a predefined investigation workflow. Jev and Gemini adapters were tested with simulated replies. The trial gives no estimate of live model performance.
 - **Practice.** Reviewed demonstrations can supply examples for offline experiments. [GenPool](../../README.md#genpool-research) separates training and evaluation examples. Experimental [Nano](../../README.md#model-1-and-self-improvement-research) recommendations cannot operate the application or promote a model.
 
+## What F4CUS can review
+
+- **Engagements and Labs.** Ask the configured Predator text model to suggest a task from a short goal. You can inspect failed baseline checks, review a lab retest or compare the two runs. The Console sends the goal and task descriptions to the model when an authenticated host enables suggestions.
+- **OSINT investigations.** Give F4CUS a goal and it proposes one Recon task. You approve it once, and the host runs it. Any analysis it writes must cite the evidence it rests on. Tested with a stand-in model so far.
+- **Studio and [P-BOX](../../README.md#ghostlink-p-box).** Open the offline review workspace in Studio or select a review profile for a local or server P-BOX guest. An operator approves guest startup and selects the reports. The model has no shell access through this workflow.
+- **Perception and control.** F4CUS checks that a control stays visible and in place before acting, then reads the result on screen. In the review workspace, press **P** to pause or resume and **Escape** to stop. A changed control or lost focus stops the sequence.
+- **Memory.** Unlimited Context (UCL) can recall a verified review after a restart. The host checks the current task, operator and evidence pair again before showing the earlier result.
+
 ## How the results were measured
 
 Aether AI LLC ran three separate local evaluations. The checkout recording is a separate demonstration. These results describe the private Gen4 research build as of December 18, 2026.
+
+### At a glance
+
+| Controlled evaluation | Result |
+| --- | --- |
+| Verified drafts in the offline simulation | **800/800** solvable attempts, compared with **400/800** for the previous controller |
+| Permission withdrawn | Each controller correctly refused **200/200** revoked attempts |
+| Evidence recovered after restart | **100/100** sessions across **500,000** background events |
+| Simulated takeovers | **1,000** trials, zero new actions accepted after control was withdrawn |
+
+The draft simulation used one sample application and made no model calls. Memory and takeover trials ran separately. Live model accuracy, real local and server VM boots, managed [Agent Browser](https://github.com/AetherAi4/agent-browser) sessions, native desktop control and live voice remain under evaluation.
+
+### Local performance
+
+| Chromium test | Previous median | F4CUS median |
+| --- | ---: | ---: |
+| Find a known control among 240 controls | 47.29 ms | **5.62 ms** |
+| Complete a review and verify the displayed result | 857 ms | **597 ms** |
+| Confirm a stop after operator input | 35.63 ms | **32.95 ms** |
+
+Median review time fell **30.38%**. Both builds produced the expected outcome in **27 of 27 trials**, including nine scripted interruptions per build. Neither took a wrong or late action. The test repeated nine synthetic cases three times on one machine. The control lookup ran separately. These timings exclude model inference, VM startup and remote transport.
 
 ### Draft completion
 

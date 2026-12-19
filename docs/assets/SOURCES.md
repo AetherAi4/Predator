@@ -4,6 +4,8 @@
 
 Aether AI LLC supplied the [T4LON logo](t4lon-logo.jpg): a black and red claw above the word T4LON in white pixel letters, with the 4 in red. The README sets its display width and preserves the original file.
 
+The three T4LON cards, [Recon](card-t4lon-recon.svg), [Map](card-t4lon-map.svg) and [Control](card-t4lon-control.svg), follow the repository’s existing card layout in T4LON’s black and red. Their text is set in Helvetica or Arial.
+
 The [T4LON demo GIF](../media/t4lon/t4lon-demo.gif) and [matching MP4](../media/t4lon/t4lon-demo.mp4) are a scripted local demo that Aether AI LLC recorded in headless Chromium: one page drawn frame by frame from a script, with synthetic names, hosts and findings under the reserved `aether-demo.test` domain. The two places are real and public, shown at neighborhood precision (Lakewood Ranch, FL) and region precision (DigitalOcean NYC1). Map outlines come from Natural Earth through [world-atlas](https://github.com/topojson/world-atlas) and from US Census cartographic boundary files through [us-atlas](https://github.com/topojson/us-atlas). The text is set in Inter (SIL Open Font License). The map view is a preview of work in development. File details are in [t4lon-media.json](../media/t4lon/t4lon-media.json).
 
 ## December 18, 2026 · F4CUS

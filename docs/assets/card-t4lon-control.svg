@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="400" height="250" viewBox="0 0 400 250" role="img" aria-labelledby="title description">
+<title id="title">T4LON CONTROL</title><desc id="description">Control · F4CUS. Works in software like a person, checks each result, stops on cue. YOU APPROVE · IT VERIFIES.</desc>
+<defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#150b0e"/><stop offset="1" stop-color="#07080b"/></linearGradient></defs>
+<rect x="1" y="1" width="398" height="248" rx="18" fill="url(#bg)" stroke="#3d1d22"/>
+<path d="M24 20H376" stroke="#e5323b" stroke-width="3"/>
+<g transform="translate(24,38)"><path d="M3 11V3h8M29 3h8v8M37 29v8h-8M11 37H3v-8" fill="none" stroke="#a78bfa" stroke-width="2.2"/><path d="M14 12v15l4-3.6 2.7 5.8 2.5-1.2-2.6-5.7H26z" fill="#ff5a61" stroke="#fff" stroke-width="1.1" stroke-linejoin="round"/></g>
+<text x="76" y="63" font-family="Helvetica,Arial,sans-serif" font-size="12.5" font-weight="700" letter-spacing="1.2" fill="#ff5a61">PREDATOR AT THE KEYBOARD</text>
+<text x="24" y="122" font-family="Helvetica,Arial,sans-serif" font-size="31" font-weight="700" fill="#f4f5f8">Control · F4CUS</text>
+<text x="24" y="156" font-family="Helvetica,Arial,sans-serif" font-size="17" fill="#c9ccd5">Works in software like a person,</text>
+<text x="24" y="180" font-family="Helvetica,Arial,sans-serif" font-size="17" fill="#c9ccd5">checks each result, stops on cue.</text>
+<rect x="24" y="203" width="352" height="28" rx="9" fill="#1b0d11" stroke="#3d1d22"/>
+<circle cx="40" cy="217" r="3" fill="#ff5a61"/>
+<text x="52" y="221.5" font-family="Helvetica,Arial,sans-serif" font-size="11.5" font-weight="700" letter-spacing=".6" fill="#f2dadc">YOU APPROVE  ·  IT VERIFIES</text>
+</svg>
