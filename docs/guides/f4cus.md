@@ -4,38 +4,42 @@
 
 **See continuously. Remember context. Act precisely. Verify outcomes.**
 
-F4CUS is the product name for Predator’s private **System 1** computer operator. In this demonstration it uses the [Predator Verify](../../README.md#try-predator-verify) interface to compare two sets of checkout evidence.
+F4CUS is Predator’s private **System 1** computer operator. In this local demonstration it investigates a customer’s question, “I bought one camera and got two confirmation emails. Did I get charged twice?”
 
 <a id="from-request-to-verified-draft"></a>
+<a id="compare-checkout-evidence"></a>
 
-## Compare checkout evidence
+## One order, two receipts
 
 <p align="center">
-  <a href="../media/f4cus/f4cus-verify.mp4"><img src="../media/f4cus/f4cus-verify.gif" width="840" alt="F4CUS opens a failed checkout requirement, sets a baseline and compares it with the passing retest in Predator Verify."></a><br>
-  <sub><a href="../media/f4cus/f4cus-verify.mp4">Watch the 37-second recording with playback controls</a> · <a href="../media/f4cus/f4cus-verify.gif">Open the GIF</a></sub>
+  <a href="../media/f4cus/f4cus-one-order.mp4"><img src="../media/f4cus/f4cus-one-order.gif" width="960" alt="F4CUS traces two receipts to one $128 payment, checks guest checkout and reopens the report attached to case NS-042."></a><br>
+  <sub>Scripted local demo · Synthetic orders · <a href="../media/f4cus/f4cus-one-order.mp4">Watch with playback controls (53 seconds)</a></sub>
 </p>
 
-| Time | What to look for |
+| Time | What to watch |
 | --- | --- |
-| 0:08 | **Reject** appears. Four of the five required checks are satisfied. |
-| 0:15 | F4CUS opens the failed checkout requirement and inspects the observation. |
-| 0:20 | F4CUS sets the first result as the baseline and loads the retest. |
-| 0:27 | **Ready for review** appears. All five requirements are satisfied. |
-| 0:33 | The comparison shows which requirement changed and how that changed the decision. |
+| 0:05 | F4CUS opens a local P-BOX lab blueprint, then orders a camera from the test storefront as a member. |
+| 0:12 | Two receipts arrive for order NV-1048. |
+| 0:15 | The ledger shows one $128 charge. The delivery log identifies the second email as a retry. |
+| 0:24 | The operator pauses the task and adds a request to check guest checkout. |
+| 0:30 | Guest order NV-1049 produces one receipt and one charge. |
+| 0:39 | [Predator Verify](../../README.md#try-predator-verify) checks both evidence packs. Only the member order fails the one-receipt requirement. |
+| 0:42 | F4CUS drafts a report with screenshots, transaction IDs and a proposed fix. |
+| 0:51 | F4CUS reopens the report attached to NS-042 and checks it against the saved file. |
 
-The recording uses synthetic evidence and a local Chromium session. A test harness supplies the two folders in order. F4CUS operates the viewer controls, and Predator Verify checks the evidence. Both results were checked against the SDK for the same subject, policy and trust settings. The comparison does not approve deployment.
+The recording runs at original speed. A local test harness supplies the two operator prompts and the workflow. System 1 operates the controls in Chromium. A synthetic storefront records payments and receipt deliveries in SQLite, and the Predator Verify SDK checks newly signed evidence. The run uses a P-BOX blueprint without booting a VM or calling a live model.
 
 ## Who has control?
 
-**Show me** highlights the next control. **Work with me** pauses for approval before each action. **Handle it** can perform approved, reversible actions. The checkout demonstration is read-only.
+**Show me** highlights the next control. **Work with me** pauses for approval before each action. **Handle it** can perform approved, reversible actions. The checkout demonstration creates synthetic orders and saves a report locally.
 
 At any time, the user can press **Escape** or choose **Take control**. An action that already reached the application may have taken effect. F4CUS checks the stored result before repeating an uncertain action.
 
 ## How System 1 keeps the task on track
 
-- **Perception.** The local operator observes changes to controls, labels, focus and layout. It can check a specifically approved area of a canvas for visual changes. The checkout comparison uses local browser events. The [Agent Browser](https://github.com/AetherAi4/agent-browser) integration was tested separately with simulated transport.
+- **Perception.** The local operator observes changes to controls, labels, focus and layout. It can check a specifically approved area of a canvas for visual changes. The checkout investigation uses local browser events. The [Agent Browser](https://github.com/AetherAi4/agent-browser) integration was tested separately with simulated transport.
 - **Continuity.** A local journal preserves the active goal and unresolved changes. Unlimited Context (UCL) can recover supporting evidence within the task’s permitted scope. A recalled observation cannot approve another action.
-- **Decisions.** The default path matches known controls locally. The demo follows a predefined comparison task. Jev and Gemini adapters were tested with simulated replies. The trial gives no estimate of live model performance.
+- **Decisions.** The default path matches known controls locally. The demo follows a predefined investigation workflow. Jev and Gemini adapters were tested with simulated replies. The trial gives no estimate of live model performance.
 - **Practice.** Reviewed demonstrations can supply examples for offline experiments. [GenPool](../../README.md#genpool-research) separates training and evaluation examples. Experimental [Nano](../../README.md#model-1-and-self-improvement-research) recommendations cannot operate the application or promote a model.
 
 ## How the results were measured

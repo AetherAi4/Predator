@@ -55,7 +55,7 @@ P-BOX provides a disposable environment for rehearsing a change. BLU4 checks sig
 | --- | --- |
 | Trace a finding or inspect coverage | [R4D engagement review](#r4d-engagement) · [Console](#r4d-console) |
 | Run an authorized penetration test | [R4D · Autonomous AI red team](#security-workflows) |
-| Compare checkout evidence before and after a retest | [F4CUS · Continuous computer intelligence](#f4cus) |
+| Trace duplicate receipts to a single payment | [F4CUS · Continuous computer intelligence](#f4cus) |
 | Open a desktop or build a lab | [P-BOX](#p-box) |
 | Investigate an incident | [BLU4](#defensive-swarm-and-watchdog) |
 | Deliver a repair offline | [ATL4S](#atlas-delivery) |
@@ -321,14 +321,14 @@ The **V17 catalog covers 426 research chains in 18 categories**. Each chain desc
 
 F4CUS is Predator’s computer operator, built on **System 1**. In the private Gen4 research build, you can describe a supported task, correct it as the screen changes and take control at any step.
 
-**Compare checkout evidence in [Predator Verify](#try-predator-verify).** F4CUS inspects a failed checkout requirement, sets a baseline and compares it with a retest. The result changes from **Reject** to **Ready for review** when all five requirements are satisfied.
+**One order, two receipts.** Did the customer pay twice? F4CUS reproduces the checkout in a local lab and follows the order into the payment ledger. A retry sent a second receipt. The ledger shows **one $128 charge**.
 
 <p align="center">
-  <a href="docs/media/f4cus/f4cus-verify.mp4"><img src="docs/media/f4cus/f4cus-verify.gif" width="840" alt="F4CUS compares two checkout evidence packs in Predator Verify. The first has four of five requirements satisfied and shows Reject. The retest satisfies all five and shows Ready for review."></a><br>
-  <sub>Local demo · Synthetic evidence · <a href="docs/media/f4cus/f4cus-verify.mp4">Watch with playback controls (MP4)</a> · <a href="docs/guides/f4cus.md#compare-checkout-evidence">Follow the comparison</a></sub>
+  <a href="docs/media/f4cus/f4cus-one-order.mp4"><img src="docs/media/f4cus/f4cus-one-order.gif" width="960" alt="F4CUS traces two receipts to one $128 payment, checks guest checkout and reopens the report attached to case NS-042."></a><br>
+  <sub>Scripted local demo · Synthetic orders · <a href="docs/media/f4cus/f4cus-one-order.mp4">Watch with playback controls (53 seconds)</a></sub>
 </p>
 
-Predator Verify checks the evidence against the selected policy. The reviewer decides whether to release.
+Midway through the run, the operator asks F4CUS to check guest checkout too. F4CUS compares both orders with [Predator Verify](#try-predator-verify), saves the evidence and reopens the report it attached to the case.
 
 | Mode | Who controls the next step? |
 | --- | --- |
@@ -364,7 +364,7 @@ Median review time fell **30.38%**. Both builds produced the expected outcome in
 
 The draft simulation used one sample application and made no model calls. Memory and takeover trials ran separately. Live model accuracy, real local and server VM boots, managed [Agent Browser](https://github.com/AetherAi4/agent-browser) sessions, native desktop control and live voice remain under evaluation.
 
-[Follow the checkout comparison](docs/guides/f4cus.md#compare-checkout-evidence) · [Check the evaluation method](docs/guides/f4cus.md#how-the-results-were-measured) · [↑ Explore](#explore-predator)
+[Follow the investigation](docs/guides/f4cus.md#one-order-two-receipts) · [Check the evaluation method](docs/guides/f4cus.md#how-the-results-were-measured) · [↑ Explore](#explore-predator)
 
 <a id="p-box-htb-training"></a><a id="p-box"></a>
 <a id="disposable-pwnbox-for-autonomous-missions"></a><a id="p-box-predators-disposable-linux-vm"></a>
