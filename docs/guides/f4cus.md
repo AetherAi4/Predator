@@ -4,7 +4,7 @@
 
 **See continuously. Remember context. Act precisely. Verify outcomes.**
 
-F4CUS is Predator’s private **System 1** computer operator. In this local demonstration it investigates a customer’s question, “I bought one camera and got two confirmation emails. Did I get charged twice?”
+F4CUS is Predator’s private **System 1** computer operator and the control part of [T4LON](../../README.md#t4lon), Predator’s OSINT layer. In this local demonstration it investigates a customer’s question, “I bought one camera and got two confirmation emails. Did I get charged twice?”
 
 <a id="from-request-to-verified-draft"></a>
 <a id="compare-checkout-evidence"></a>

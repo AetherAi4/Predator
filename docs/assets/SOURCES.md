@@ -1,5 +1,9 @@
 # README visual sources
 
+## December 19, 2026 · T4LON
+
+Aether AI LLC supplied the [T4LON logo](t4lon-logo.jpg): a black and red claw above the word T4LON in white pixel letters, with the 4 in red. The README sets its display width and preserves the original file.
+
 ## December 18, 2026 · F4CUS
 
 The [F4CUS banner](f4cus-banner.svg) pairs the repository’s [Aether AI mark](aether-website-mark.svg) with a new geometric wordmark and a six-blade aperture inside four focus brackets. The 1920 × 304 SVG uses a violet and lavender palette on obsidian, with a single focus animation for viewers who allow motion. The [operator guide](../guides/f4cus.md) describes the research build.

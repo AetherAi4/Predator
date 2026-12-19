@@ -15,7 +15,7 @@
 
 **Aether AI LLC** maintains Predator and all of its open-source tools. The Console and operator software are private. This repository includes [public verification tools](packages/README.md), [sample evidence](tools/mission-pack-vectors/valid) and [research](docs/README.md#gen4-validation-records).
 
-**Demos** · [R4D](#engagement-demo) · [Console](#console-demo) · [F4CUS](#f4cus) · [P-BOX](#ghostlink-p-box) · [BLU4](#blu4-demo) · [ATL4S](#atl4s-demo)
+**Demos** · [R4D](#engagement-demo) · [Console](#console-demo) · [T4LON](#t4lon-demo) · [P-BOX](#ghostlink-p-box) · [BLU4](#blu4-demo) · [ATL4S](#atl4s-demo)
 
 <a id="how-it-works"></a><a id="how-a-mission-becomes-reusable-evidence"></a>
 <a id="predator-subsystem-map"></a>
@@ -41,7 +41,7 @@ A reviewer can [check the operator’s signature and the files in a report](#ver
 
 P-BOX provides a disposable environment for rehearsing a change. BLU4 checks signed observations against the owner’s response policy. ATL4S delivers approved repairs to disconnected sites.
 
-[F4CUS](#f4cus) brings System 1 computer interaction to Predator. Its private Studio prototype follows a user’s corrections and checks the result in the application.
+[T4LON](#t4lon) shows what anyone outside can see about the owner’s assets and maps where they sit. R4D can start from that evidence, and BLU4 learns its blind spots. T4LON’s control part, F4CUS, brings System 1 computer interaction to Predator: its private Studio prototype follows a user’s corrections and checks the result in the application.
 
 [Open the subsystem map](docs/assets/predator-subsystem-map.svg) · [Find a workflow by role](docs/guides/reference.md#where-to-start) · [Glossary](docs/guides/reference.md#glossary)
 
@@ -55,7 +55,8 @@ P-BOX provides a disposable environment for rehearsing a change. BLU4 checks sig
 | --- | --- |
 | Trace a finding or inspect coverage | [R4D engagement review](#r4d-engagement) · [Console](#r4d-console) |
 | Run an authorized penetration test | [R4D · Autonomous AI red team](#security-workflows) |
-| Trace duplicate receipts to a single payment | [F4CUS · Continuous computer intelligence](#f4cus) |
+| Find what outsiders can learn about your systems | [T4LON · Recon and map](#t4lon) |
+| Trace duplicate receipts to a single payment | [T4LON · F4CUS control](#t4lon-control) |
 | Open a desktop or build a lab | [P-BOX](#p-box) |
 | Investigate an incident | [BLU4](#defensive-swarm-and-watchdog) |
 | Deliver a repair offline | [ATL4S](#atlas-delivery) |
@@ -309,22 +310,103 @@ The **V17 catalog covers 426 research chains in 18 categories**. Each chain desc
 
 [Nine Console chapters](docs/guides/console.md) · [Approval trial](docs/research/console-approvals-v1.md) · [Report formats](docs/guides/console.md#investigations-and-reports) · [↑ Explore](#explore-predator)
 
-<a id="f4cus"></a>
+<a id="t4lon"></a>
 
-## F4CUS · Continuous computer intelligence
+## T4LON · Open-source intelligence, maps and computer control
 
 <p align="center">
-  <a href="docs/guides/f4cus.md"><img src="docs/assets/f4cus-banner.svg" width="960" alt="F4CUS by Aether AI. Four violet focus brackets surround a camera aperture."></a>
+  <a href="docs/assets/t4lon-logo.jpg"><img src="docs/assets/t4lon-logo.jpg" width="320" alt="T4LON. A black and red claw above the word T4LON in white pixel letters, with the 4 in red."></a>
 </p>
+
+**What can a stranger on the internet learn about your systems?** T4LON helps you find out first. It is Predator’s open-source intelligence (OSINT) layer. It gathers what is already public about your own assets, shows where those assets sit on a map, and lets Predator work inside software for you, with your approval.
+
+T4LON has three parts:
+
+| Part | In plain words | Where it stands |
+| --- | --- | --- |
+| **Recon** · OSINT | Looks at your domains, mail, certificates, public code and web servers the way an outsider would, and keeps what it finds as signed evidence | Built and tested on test data in the private Gen4 build. First runs on real servers are next. |
+| **Map** · Geospatial | Places everything Recon proves is yours on a map of your sites, with each site’s sensor coverage | In development |
+| **Control** · F4CUS | Operates software the way a person does, checks each result and stops the moment you take over | Private Studio prototype. [Results below](#t4lon-control) |
+
+```mermaid
+flowchart LR
+    S["Your signed scope"] --> R
+    A["Your approval"] --> C
+    subgraph T4LON["T4LON"]
+        R["Recon · OSINT<br/>what outsiders can see"] --> M["Map<br/>where your systems are"]
+        C["Control · F4CUS<br/>works in software for you"]
+    end
+    R --> RED["R4D · red<br/>tests start from outside evidence"]
+    R --> BLUE["BLU4 · blue<br/>blind spots and outside changes"]
+    M --> BLUE
+    C --> RED
+    C --> BLUE
+    C --> X["Other work<br/>investigations, checks and reports"]
+    classDef part fill:#161616,stroke:#e11d2a,color:#ffffff
+    classDef red fill:#7f1d1d,stroke:#f87171,color:#ffffff
+    classDef blue fill:#1e3a8a,stroke:#60a5fa,color:#ffffff
+    class R,M,C part
+    class RED red
+    class BLUE blue
+    style T4LON fill:#0b0b0b,stroke:#e11d2a,color:#ffffff
+```
+
+<a id="t4lon-recon"></a>
+
+### Recon · What anyone outside can see
+
+OSINT is information anyone can find in public: the names your domains use, the certificates on them, your mail settings, your public code and what your web servers say about themselves. Attackers start there. Recon looks first, but only at assets your signed scope proves are yours, and it keeps every look as signed evidence that can be replayed offline.
+
+| What Recon checks | The question it answers |
+| --- | --- |
+| Public names | Which public names are proven yours, which are not, and which point at something that no longer exists? |
+| Unwatched names | Which of your names lead to a server that BLU4 isn’t fully watching? |
+| Outside changes | What changed since the last look that you may not have made? |
+| Keys in public code | Are any of your live keys in your public repositories or their forks? |
+| Mail records | What do your domains publish for SPF, DMARC and DKIM, the settings that help stop others sending mail as you? |
+| Certificates | Who issued the certificates on your names, and when do they run out? |
+| Leaks in public code | Do your public repositories hold secret-shaped tokens, internal names or private addresses? |
+| Web servers | What do your own servers say about their software, and which of 35 common admin pages answer? |
+| Known flaws | Do the software versions your servers report fall inside a published advisory’s affected range? |
+
+**What Recon won’t do**
+
+- **Look at people.** It keeps nothing about anyone, and it never guesses names.
+- **Touch anyone else’s systems.** Only the web-server check sends anything. It talks only to servers your scope names, one request a second, and stops the moment you set its stop switch.
+- **Score you.** It reports counts and states, so you see exactly what was found.
+- **Act on its own.** A model can suggest the next investigation. You approve it, and the model never picks a target.
+
+<a id="t4lon-map"></a>
+
+### Map · Where your systems are
+
+The map is T4LON’s geospatial view. You declare your sites, such as an office, a data center or a cloud region, and how exact each location is. T4LON places every public name Recon proved is yours at the sites where its servers sit, with each site’s BLU4 sensor coverage in plain words, such as *Blind on 1 of 2 hosts*. Anything it can’t place is listed with the reason. No place name is turned into coordinates, and no address appears on the map. The map is in development.
+
+<a id="t4lon-red-and-blue"></a>
+
+### How T4LON works with red and blue
+
+| | What T4LON gives it | What stays the same |
+| --- | --- | --- |
+| **[R4D](#security-workflows) · red** | Recon’s evidence goes where R4D already looks: its scanner, each mission’s evidence and the exploration graph. An authorized engagement can start from what is really visible from outside, and every step traces back to that evidence. | Testing still needs the owner’s signed scope. T4LON adds evidence, not permission. |
+| **[BLU4](#defensive-swarm-and-watchdog) · blue** | T4LON is the outside counterpart of [AntiFlock](#signed-route-observations--antiflock--blu4), which watches your routes from the inside. Recon shows BLU4’s blind spots, such as names with no sensor behind them, and changes you didn’t make. | Outside evidence never starts, raises or extends a BLU4 response. Your response policy decides that. |
+
+The record formats are public in the [outside-view format note](docs/research/blu4-outside-view-v1.md).
+
+<a id="t4lon-control"></a><a id="f4cus"></a>
+
+### Control · F4CUS, Predator’s computer operator
 
 **Your computer. Your context. Your control.**
 
-F4CUS is Predator’s computer operator, built on **System 1**. In the private Gen4 research build, you can describe a supported task, correct it as the screen changes and take control at any step.
+F4CUS is T4LON’s control part, built on **System 1**. It works in software the way a person does. It reads the screen, takes a step and checks the result before going on. That lets Predator take on tasks in red missions, blue investigations and everyday work outside security. The aim is any software you can see on a screen. Today it runs in browsers in the private Gen4 research build. You can describe a supported task, correct it as the screen changes and take control at any step.
 
 **One order, two receipts.** Did the customer pay twice? F4CUS reproduces the checkout in a local lab and follows the order into the payment ledger. A retry sent a second receipt. The ledger shows **one $128 charge**.
 
+<a id="t4lon-demo"></a>
+
 <p align="center">
-  <a href="docs/media/f4cus/f4cus-one-order.mp4"><img src="docs/media/f4cus/f4cus-one-order.gif" width="960" alt="F4CUS traces two receipts to one $128 payment, checks guest checkout and reopens the report attached to case NS-042."></a><br>
+  <a href="docs/media/f4cus/f4cus-one-order.mp4"><img src="docs/media/f4cus/f4cus-one-order.gif" width="960" alt="F4CUS, T4LON’s control part, traces two receipts to one $128 payment, checks guest checkout and reopens the report attached to case NS-042."></a><br>
   <sub>Scripted local demo · Synthetic orders · <a href="docs/media/f4cus/f4cus-one-order.mp4">Watch with playback controls (53 seconds)</a></sub>
 </p>
 
@@ -336,14 +418,15 @@ Midway through the run, the operator asks F4CUS to check guest checkout too. F4C
 | **Work with me** | Review each proposed action before it runs. |
 | **Handle it** | Delegate approved, reversible actions. Other changes still require review. |
 
-### What F4CUS can review
+#### What F4CUS can review
 
 - **Engagements and Labs.** Ask the configured Predator text model to suggest a task from a short goal. You can inspect failed baseline checks, review a lab retest or compare the two runs. The Console sends the goal and task descriptions to the model when an authenticated host enables suggestions.
+- **OSINT investigations.** Give F4CUS a goal and it proposes one Recon task. You approve it once, and the host runs it. Any analysis it writes must cite the evidence it rests on. Tested with a stand-in model so far.
 - **Studio and [P-BOX](#ghostlink-p-box).** Open the offline review workspace in Studio or select a review profile for a local or server P-BOX guest. An operator approves guest startup and selects the reports. The model has no shell access through this workflow.
 - **Perception and control.** F4CUS checks that a control stays visible and in place before acting, then reads the result on screen. In the review workspace, press **P** to pause or resume and **Escape** to stop. A changed control or lost focus stops the sequence.
 - **Memory.** Unlimited Context (UCL) can recall a verified review after a restart. The host checks the current task, operator and evidence pair again before showing the earlier result.
 
-### Local performance
+#### Local performance
 
 | Chromium test | Previous median | F4CUS median |
 | --- | ---: | ---: |
@@ -353,7 +436,7 @@ Midway through the run, the operator asks F4CUS to check guest checkout too. F4C
 
 Median review time fell **30.38%**. Both builds produced the expected outcome in **27 of 27 trials**, including nine scripted interruptions per build. Neither took a wrong or late action. The test repeated nine synthetic cases three times on one machine. The control lookup ran separately. These timings exclude model inference, VM startup and remote transport.
 
-### Early qualification results
+#### Early qualification results
 
 | Controlled evaluation | Result |
 | --- | --- |
@@ -364,7 +447,7 @@ Median review time fell **30.38%**. Both builds produced the expected outcome in
 
 The draft simulation used one sample application and made no model calls. Memory and takeover trials ran separately. Live model accuracy, real local and server VM boots, managed [Agent Browser](https://github.com/AetherAi4/agent-browser) sessions, native desktop control and live voice remain under evaluation.
 
-[Follow the investigation](docs/guides/f4cus.md#one-order-two-receipts) · [Check the evaluation method](docs/guides/f4cus.md#how-the-results-were-measured) · [↑ Explore](#explore-predator)
+[Follow the investigation](docs/guides/f4cus.md#one-order-two-receipts) · [Check the evaluation method](docs/guides/f4cus.md#how-the-results-were-measured) · [Outside-view format note](docs/research/blu4-outside-view-v1.md) · [↑ Explore](#explore-predator)
 
 <a id="p-box-htb-training"></a><a id="p-box"></a>
 <a id="disposable-pwnbox-for-autonomous-missions"></a><a id="p-box-predators-disposable-linux-vm"></a>
