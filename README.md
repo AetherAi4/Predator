@@ -15,7 +15,7 @@
 
 **Aether AI LLC** maintains Predator and all of its open-source tools. The Console and operator software are private. This repository includes [public verification tools](packages/README.md), [sample evidence](tools/mission-pack-vectors/valid) and [research](docs/README.md#gen4-validation-records).
 
-**Demos** · [R4D](#engagement-demo) · [Console](#console-demo) · [T4LON](#t4lon-demo) · [P-BOX](#ghostlink-p-box) · [BLU4](#blu4-demo) · [ATL4S](#atl4s-demo)
+**Demos** · [R4D](#engagement-demo) · [Console](#console-demo) · [T4LON](#t4lon-demo) · [DNS → R4D](#t4lon-dns-demo) · [P-BOX](#ghostlink-p-box) · [BLU4](#blu4-demo) · [ATL4S](#atl4s-demo)
 
 <a id="how-it-works"></a><a id="how-a-mission-becomes-reusable-evidence"></a>
 <a id="predator-subsystem-map"></a>
@@ -41,7 +41,7 @@ A reviewer can [check the operator’s signature and the files in a report](#ver
 
 P-BOX provides a disposable environment for rehearsing a change. BLU4 checks signed observations against the owner’s response policy. ATL4S delivers approved repairs to disconnected sites.
 
-[T4LON](#t4lon) shows what anyone outside can see about the owner’s assets and maps where they sit. R4D can start from that evidence, and BLU4 learns its blind spots. T4LON’s control part, F4CUS, brings System 1 computer interaction to Predator: its private Studio prototype follows a user’s corrections and checks the result in the application.
+[T4LON](#t4lon) shows what anyone outside can see about the owner’s assets and maps where they sit. [R4D can start from that evidence](#t4lon-r4d), and BLU4 learns its blind spots. T4LON’s control part, F4CUS, brings System 1 computer interaction to Predator: its private Studio prototype follows a user’s corrections and checks the result in the application.
 
 [Open the subsystem map](docs/assets/predator-subsystem-map.svg) · [Find a workflow by role](docs/guides/reference.md#where-to-start) · [Glossary](docs/guides/reference.md#glossary)
 
@@ -56,6 +56,8 @@ P-BOX provides a disposable environment for rehearsing a change. BLU4 checks sig
 | Trace a finding or inspect coverage | [R4D engagement review](#r4d-engagement) · [Console](#r4d-console) |
 | Run an authorized penetration test | [R4D · Autonomous AI red team](#security-workflows) |
 | Find what outsiders can learn about your systems | [T4LON · Recon and map](#t4lon) |
+| See what your DNS tells an attacker | [T4LON · DNS layer](#t4lon-dns) |
+| Start a test from what outsiders can see | [T4LON → R4D](#t4lon-r4d) |
 | Trace duplicate receipts to a single payment | [T4LON · F4CUS control](#t4lon-control) |
 | Open a desktop or build a lab | [P-BOX](#p-box) |
 | Investigate an incident | [BLU4](#defensive-swarm-and-watchdog) |
@@ -156,19 +158,24 @@ flowchart LR
     C --> BLUE
     C --> X["Other work<br/>investigations, checks and reports"]
     classDef part fill:#161616,stroke:#e11d2a,color:#ffffff
+    classDef input fill:#111827,stroke:#9ca3af,stroke-dasharray:4 3,color:#ffffff
+    classDef other fill:#1f2430,stroke:#9ca3af,color:#ffffff
     classDef red fill:#7f1d1d,stroke:#f87171,color:#ffffff
     classDef blue fill:#1e3a8a,stroke:#60a5fa,color:#ffffff
     class R,M,C part
+    class S,A input
+    class X other
     class RED red
     class BLUE blue
     style T4LON fill:#0b0b0b,stroke:#e11d2a,color:#ffffff
+    linkStyle default stroke:#9ca3af,stroke-width:1.6px
 ```
 
 <a id="t4lon-dns"></a>
 
 #### The DNS layer · The internet’s phone book
 
-DNS is the internet’s phone book. Every name you publish is a listing: it gives the address a computer should call, or forwards to another name, an alias. Anyone can read those listings, and attackers usually start there. T4LON reads them first. It takes your names from the public certificate logs, never guesses one, looks each one up once through a single resolver, and checks every answer against your signed scope.
+**What does your DNS tell an attacker?** Every name you publish is a listing in the internet’s phone book. It gives the address a computer should call, or forwards to another name, an alias. Anyone can read those listings, and attacks usually start there. T4LON reads them first. It takes your names from the public certificate logs, never guesses one, looks each one up once through a single resolver, and checks every answer against your signed scope.
 
 A synthetic example for `aether-demo.test`:
 
@@ -186,7 +193,7 @@ Names in a certificate that aren’t under your domains are counted and dropped,
 
 #### Red · How T4LON feeds R4D
 
-Attackers start with what is public, and so does R4D. T4LON’s evidence opens an authorized engagement. It adds evidence, not permission.
+**Where does an attack start?** With what anyone can see, so R4D starts there too. T4LON’s evidence opens an authorized engagement. It adds evidence, never permission.
 
 <a id="t4lon-dns-demo"></a>
 
@@ -195,13 +202,12 @@ Attackers start with what is public, and so does R4D. T4LON’s evidence opens a
   <sub>Scripted local demo · Synthetic names, addresses and findings · Screens drawn for the demo · <a href="docs/media/t4lon/t4lon-dns-r4d.mp4">Watch with playback controls (45 seconds)</a></sub>
 </p>
 
-1. **Seal it.** T4LON writes what it saw as signed evidence.
-2. **Admit it.** You add the evidence to an R4D engagement under your authorization, with one command.
-3. **Match it.** R4D’s scanner compares it with the look you accepted last time and sorts every change into one of twelve kinds. Each kind leads to the attack chains in R4D’s library that use it: a dangling alias leads to chains about taking over a DNS name, and a weakened mail policy to spoofed-sender phishing.
-4. **Test inside your scope.** A model pinned to a chain reads the evidence with the tools it already has, and outside text reaches it only as quoted data. A step that touches a host runs only inside your signed scope, as a preregistered step you approve. A name outside your scope is left alone.
-5. **Trace it.** The exploration graph draws each outside item as a fact, so every finding traces back to what was visible from outside.
+<p align="center">
+  <a href="docs/guides/t4lon.md#red"><img src="docs/assets/t4lon-r4d-path.svg" width="960" alt="From T4LON to R4D in five steps. 1, Seal: what T4LON saw, as signed evidence. 2, Admit: into an authorized R4D engagement, with your approval. 3, Match: each change leads to attack chains. 4, Test: only inside your signed scope. 5, Trace: every finding back to the outside fact."></a><br>
+  <sub>Built and tested on synthetic data in the private Gen4 build · No live engagement has used T4LON evidence yet · <a href="docs/guides/t4lon.md#red">The whole path</a></sub>
+</p>
 
-Built and tested on synthetic data in the private Gen4 build. No live engagement has used T4LON evidence yet. [The whole path](docs/guides/t4lon.md#red)
+R4D’s scanner sorts every change into one of twelve kinds, and each kind leads to the attack chains that use it. A dangling alias leads to chains about taking over a DNS name. A weakened mail policy leads to spoofed-sender phishing. The model pinned to each chain sees outside text only as quoted data, a step that touches a host needs your approval, and a name outside your scope is left alone.
 
 **Blue.** BLU4 sees its blind spots, such as names with no sensor behind them, and outside changes you didn’t make. Outside evidence never starts, raises or extends a BLU4 response.
 
