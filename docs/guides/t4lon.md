@@ -133,6 +133,8 @@ Attackers start with what is public, and so does [R4D](../../README.md#security-
 | 0:36 | Predator Verify checks both signed items and passes them. |
 | 0:38 | The summary: nine names, four changes, five attack chains, one lead traced and one name left alone. |
 
+<p align="center"><img src="../assets/t4lon-r4d-path.svg" width="960" alt="From T4LON to R4D in five steps. 1, Seal: what T4LON saw, as signed evidence. 2, Admit: into an authorized R4D engagement, with your approval. 3, Match: each change leads to attack chains. 4, Test: only inside your signed scope. 5, Trace: every finding back to the outside fact."></p>
+
 **The path, step by step**
 
 1. **Seal it.** T4LON writes each look as signed evidence, one bundle per feature.
