@@ -1,7 +1,7 @@
 {
   "recorded": "2026-12-19",
-  "subject": "T4LON: Recon on a synthetic domain, the geospatial map at two sites, and F4CUS filing a verified fix",
-  "data": "Synthetic names, hosts and findings under the reserved aether-demo.test domain. Real public places at region and neighborhood precision. Scripted local demo in headless Chromium; nothing contacted.",
+  "subject": "T4LON: Recon, the map and F4CUS on a synthetic domain (t4lon-demo), and the DNS layer feeding an authorized R4D engagement (t4lon-dns-r4d)",
+  "data": "Synthetic names, hosts, addresses and findings under the reserved aether-demo.test domain, with addresses from the documentation ranges (RFC 5737). t4lon-demo shows real public places at region and neighborhood precision. Scripted local demos in headless Chromium; nothing contacted.",
   "source": "Aether AI LLC; map outlines from Natural Earth (world-atlas) and US Census cartographic boundaries (us-atlas); Inter typeface",
   "files": [
     {
@@ -22,6 +22,27 @@
       "codec": "H.264",
       "duration_seconds": 57.0,
       "frame_count": 1710,
+      "frames_per_second": 30,
+      "audio": false
+    },
+    {
+      "path": "t4lon-dns-r4d.gif",
+      "sha256": "d7e3c6dc1177592eb9d3aad07a7818bf4a7ae0473b1a51592f36370b999b524f",
+      "bytes": 3687047,
+      "width": 960,
+      "height": 600,
+      "duration_seconds": 45.0,
+      "frame_count": 450
+    },
+    {
+      "path": "t4lon-dns-r4d.mp4",
+      "sha256": "2358cf0e29d195745072b464b449088757cd7a939f0bfe0233193dd5b0bac46c",
+      "bytes": 1803213,
+      "width": 1440,
+      "height": 900,
+      "codec": "H.264",
+      "duration_seconds": 45.0,
+      "frame_count": 1350,
       "frames_per_second": 30,
       "audio": false
     }
