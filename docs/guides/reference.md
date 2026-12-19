@@ -72,7 +72,7 @@ In the map below, solid lines show documented handoffs. Dashed lines show propos
 - **CFC.** Custom Fanout Controls limit how many options to try and when to stop.
 - **circuit (of a run).** An ATLAS representation of the steps in a run.
 - **evidence bank.** Verified records and receipts used to prepare briefings.
-- **F4CUS.** Predator’s private [computer operator](f4cus.md). It can guide a user, request approval or handle approved, reversible actions.
+- **F4CUS.** Predator’s private [computer operator](f4cus.md), the control part of T4LON. It can guide a user, request approval or handle approved, reversible actions.
 - **fixture.** A test case with a known answer and a repeatable check.
 - **frontier model.** A high-performing commercial model.
 - **halt.** The saved point where Model 1 stopped making progress.
@@ -82,6 +82,7 @@ In the map below, solid lines show documented handoffs. Dashed lines show propos
 - **lockpick.** An early tokenizer that used feedback to narrow the next choice.
 - **mid-cost / free-tier model.** A lower-cost or free model accessed through a gateway.
 - **modelled.** An estimate calculated from measured unit costs.
+- **OSINT.** Open-source intelligence: information anyone can find in public, such as domain names, certificates, mail settings and public code.
 - **noise floor.** The minimum difference a result must exceed. PL1 used eight stalled cases.
 - **packet.** A signed 96-bit reference to an evidence record.
 - **pathway / replayable step.** A verified procedure that can run again on a familiar problem.
@@ -99,6 +100,7 @@ In the map below, solid lines show documented handoffs. Dashed lines show propos
 - **shots.** Repeated runs and measurements of one quantum circuit.
 - **standing permission.** Signed, time-limited authority for one BLU4 rule on one host with a frequency cap.
 - **System 1.** The architecture behind [F4CUS](f4cus.md#how-system-1-keeps-the-task-on-track). It follows interface changes, tracks unfinished actions and checks the saved result.
+- **T4LON.** Predator’s [OSINT layer](../../README.md#t4lon). Recon shows what anyone outside can see about the owner’s assets, the map places them on the owner’s sites, and F4CUS is its control part.
 - **tarpit.** A service that deliberately responds slowly to one source.
 
 ## Gen3 engagements
