@@ -29,7 +29,7 @@ and gap-report modules import no response code.
 | No guessing | A name is only looked up if the receipt names it or a certificate log returned it. No word list is used. |
 | Passive never triggers active | Finding a name is never a reason to probe it. |
 | Nothing about people | No person's name, email address, phone number or profile is collected or stored. |
-| No mailbox is kept | A DMARC record names the mailboxes that receive reports, and a certificate issuer can name one. Mail records are reduced before they are kept: only the SPF and DMARC records, with each address replaced by a short digest. The digest changes when the address does, so a swapped mailbox still shows as a change. |
+| No mailbox is kept | A DMARC record names the mailboxes that receive reports, and a certificate issuer can name one. Mail records are reduced before they are kept: only the SPF and DMARC records, with each address replaced by a short digest, and for a DKIM selector the owner lists, the key's type and a short digest of the key, never the key. The digest changes when the address does, so a swapped mailbox still shows as a change. |
 | A cut-short run says so | A run has fixed limits on requests, bytes and time. A run that hits one, or that a source fails, is marked incomplete and names each gap. Incomplete is never read as "nothing found". |
 | Replay gives the same bytes | Every source answer is recorded once, privately. Replaying the record with the network blocked gives a snapshot with the same digest. |
 
@@ -80,7 +80,7 @@ timings differ between a run and its replay.
 | `receipt_digest` | The scope receipt the run ran under |
 | `complete`, `gaps` | False if any source failed or was cut short, with one code per missing answer |
 | `counts` | `proven`, `unproven`, `foreign` |
-| `roots` | Per root: its name server, mail server, SPF and DMARC values, each present only if the receipt covers the name it is read from. Any mailbox address is replaced by `addr:` and 16 hex characters of its SHA-256 |
+| `roots` | Per root: its name server, mail server, SPF and DMARC values, each present only if the receipt covers the name it is read from. Any mailbox address is replaced by `addr:` and 16 hex characters of its SHA-256. Since T4LON-2 also `spf_all`, `dmarc_policy` and `dkim` (see Mail states and DKIM below) |
 | `rows` | One `subdomain` row per name under the roots, and a `takeover` row where a name is an alias leaving the roots |
 
 A `subdomain` row carries the state, the reason code, the resolver's status, the addresses, and for the newest
@@ -96,18 +96,36 @@ published records: the name servers and mail servers of a root, and the target o
 about neither and contacts neither, though the resolver may follow an alias while it answers a question about
 the owner's name. The gap report copies neither.
 
+## Mail states and DKIM (T4LON-2)
+
+Additive: no existing member changes, and a record made before it replays to the same snapshot, byte for byte. Code:
+AETHER-PREDATOR-M, T4LON-2.
+
+| Member of a root | Meaning |
+| --- | --- |
+| `spf_all` | What the root's one SPF record does with mail nothing else matched: `-all`, `~all`, `?all` or `+all`; `none` when the root has no SPF record or more than one |
+| `dmarc_policy` | The `p=` of the root's one DMARC record: `reject`, `quarantine` or `none`; `missing` when there is no such record, or more than one |
+| `dkim` | One state per selector the owner lists: `present:<key type>:<16 hex>`, `revoked`, `absent` or `lookup-incomplete` |
+
+DKIM is asked about only for the selectors the owner lists in a private file, one TXT question each at
+`<selector>._domainkey.<root>`, through the same resolver, and only when the receipt covers that name. Nothing is
+guessed. The 16 hex are the start of the SHA-256 of the key, so a new key shows as a change and the key itself is
+never kept. `lookup-incomplete` marks the root incomplete with a gap; it is never read as `absent`. A member that is
+missing was not read, and never means `none`, `missing` or `absent`.
+
 ## Diff and drift
 
 A diff (`predator.defense.outside-view.diff/v1`) lists rows added, removed and changed between two snapshots. When
 the newer snapshot is incomplete, nothing is listed as removed: a name missing from a partial answer is not a name
 that went away.
 
-A drift row (`predator.defense.outside-view.drift/v1`) is one of three kinds:
+A drift row (`predator.defense.outside-view.drift/v1`) is one of these kinds:
 
 | Kind | Raised when |
 | --- | --- |
 | `cert-issuer-unexpected` | A certificate, new since the earlier snapshot, for a name under the roots, comes from an issuer not on the owner's expected list |
 | `root-records-changed` | A root's name servers, mail servers, SPF or DMARC records changed |
+| `dkim-changed` | The DKIM state of a selector both snapshots asked about changed (T4LON-2) |
 | `proven-to-unproven` | A name that was proven is now unproven |
 
 Each row carries both snapshot digests, both values, and a command a person can run to check the fact by hand.
@@ -184,7 +202,7 @@ against the receipt before anything is written. The report holds counts and stat
 ## What stays private
 
 Names, addresses and the record of any run. Which resolver is used. The numbers behind a run's limits. The
-owner's expected-issuers list. The names file.
+owner's expected-issuers list. The names file. The owner's DKIM selectors file.
 
 ## Status
 
@@ -192,6 +210,7 @@ owner's expected-issuers list. The names file.
 | --- | --- |
 | Collector, snapshot, diff, record and replay | **measured** in AETHER-PREDATOR-M tests on fixtures: a loopback resolver and recorded certificate-log answers, in a development container |
 | Drift rows | **measured** in tests on fixtures |
+| Mail states and DKIM (T4LON-2) | **measured** in AETHER-PREDATOR-M tests on fixtures; not run against a real zone |
 | Names file and gap report | **measured** in tests on fixtures, with the coverage map built from signed heartbeats by the sensor kit's own command |
 | A run against a real domain | **built-not-run** |
 | A gap report from a real coverage map | **built-not-run** |
