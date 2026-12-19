@@ -1,5 +1,11 @@
 # README visual sources
 
+## December 18, 2026 · F4CUS
+
+The [F4CUS banner](f4cus-banner.svg) pairs the repository’s [Aether AI mark](aether-website-mark.svg) with a new geometric wordmark and a six-blade aperture inside four focus brackets. The 1920 × 304 SVG uses a violet and lavender palette on obsidian, with a single focus animation for viewers who allow motion. The [operator guide](../guides/f4cus.md) describes the research build.
+
+The [screen recording](../media/f4cus/f4cus-report.mp4), [approval screen](../media/f4cus/f4cus-review.png) and [verified draft](../media/f4cus/f4cus-verified.png) were captured from the local System 1 report operator in Chromium using synthetic data. The captures show a reviewed correction and save. The video has no audio. The restart trial is separate. [Media manifest](../media/f4cus/f4cus-media.json)
+
 ## December 18, 2026 · R4D engagement review
 
 [Recording](../media/predator-console/engagement-review.mp4) · [Exploration graph](../media/predator-console/engagement-graph.png) · [Record inspector](../media/predator-console/engagement-record.png) · [Media manifest](../media/predator-console/engagement-media.json)

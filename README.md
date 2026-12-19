@@ -15,7 +15,7 @@
 
 **Aether AI LLC** maintains Predator and all of its open-source tools. The Console and operator software are private. This repository includes [public verification tools](packages/README.md), [sample evidence](tools/mission-pack-vectors/valid) and [research](docs/README.md#gen4-validation-records).
 
-**Demos** · [R4D](#engagement-demo) · [Console](#console-demo) · [P-BOX](#ghostlink-p-box) · [BLU4](#blu4-demo) · [ATL4S](#atl4s-demo)
+**Demos** · [R4D](#engagement-demo) · [Console](#console-demo) · [F4CUS](#f4cus) · [P-BOX](#ghostlink-p-box) · [BLU4](#blu4-demo) · [ATL4S](#atl4s-demo)
 
 <a id="how-it-works"></a><a id="how-a-mission-becomes-reusable-evidence"></a>
 <a id="predator-subsystem-map"></a>
@@ -41,6 +41,8 @@ A reviewer can [check the operator’s signature and the files in a report](#ver
 
 P-BOX provides a disposable environment for rehearsing a change. BLU4 checks signed observations against the owner’s response policy. ATL4S delivers approved repairs to disconnected sites.
 
+[F4CUS](#f4cus) brings System 1 computer interaction to Predator. Its private Studio prototype follows a user’s corrections and checks the result in the application.
+
 [Open the subsystem map](docs/assets/predator-subsystem-map.svg) · [Find a workflow by role](docs/guides/reference.md#where-to-start) · [Glossary](docs/guides/reference.md#glossary)
 
 <a id="where-to-start"></a><a id="what-you-get"></a>
@@ -53,6 +55,7 @@ P-BOX provides a disposable environment for rehearsing a change. BLU4 checks sig
 | --- | --- |
 | Trace a finding or inspect coverage | [R4D engagement review](#r4d-engagement) · [Console](#r4d-console) |
 | Run an authorized penetration test | [R4D · Autonomous AI red team](#security-workflows) |
+| Follow a computer task through a correction and restart | [F4CUS · Continuous computer intelligence](#f4cus) |
 | Open a desktop or build a lab | [P-BOX](#p-box) |
 | Investigate an incident | [BLU4](#defensive-swarm-and-watchdog) |
 | Deliver a repair offline | [ATL4S](#atlas-delivery) |
@@ -322,6 +325,50 @@ The **V17 catalog covers 426 research chains in 18 categories**. Each chain desc
 **Locally verified.** Predator Verify accepted a [sample report pack](docs/research/mission-pack-v1.md) offline. It rejected a one-byte change and a signer outside the trusted set. The repair shown still awaits independent confirmation.
 
 [Nine Console chapters](docs/guides/console.md) · [Approval trial](docs/research/console-approvals-v1.md) · [Report formats](docs/guides/console.md#investigations-and-reports) · [↑ Explore](#explore-predator)
+
+<a id="f4cus"></a>
+
+## F4CUS · Continuous computer intelligence
+
+<p align="center">
+  <a href="docs/guides/f4cus.md"><img src="docs/assets/f4cus-banner.svg" width="960" alt="F4CUS by Aether AI. Four violet focus brackets surround a camera aperture."></a>
+</p>
+
+**Your computer. Your context. Your control.**
+
+F4CUS is Predator’s computer operator, built on **System 1**. In the private Gen4 research build, you can describe a supported task, correct it as the screen changes and take control at any step.
+
+Start with **“Prepare October by region.”** Then change the request to **“Use September by team.”** F4CUS updates the report, asks before saving and checks the result against the application’s records.
+
+<p align="center">
+  <a href="docs/media/f4cus/f4cus-report.mp4"><img src="docs/media/f4cus/f4cus-review.png" width="960" alt="Predator Report operator in Work with me mode. The corrected September team report shows seven rows totaling $420. Saving the draft awaits approval."></a><br>
+  <sub>Private Studio · Synthetic report · <a href="docs/media/f4cus/f4cus-report.mp4">Watch the 34-second correction (MP4)</a> · <a href="docs/media/f4cus/f4cus-verified.png">See the verified draft</a> · <a href="docs/guides/f4cus.md">Read the walkthrough</a></sub>
+</p>
+
+**What if the app saves your work but never confirms it?** In a separate interruption test, F4CUS checked the stored result after restart. It found **one September draft, seven rows, $420 total** and avoided a second save.
+
+| Mode | Who controls the next step? |
+| --- | --- |
+| **Show me** | F4CUS highlights the control. You make the change. |
+| **Work with me** | Review each proposed action before it runs. |
+| **Handle it** | Delegate reversible filters. Saving the draft still needs your approval. |
+
+- **Perception.** System 1 follows changes in the interface and discards decisions tied to an old screen.
+- **Memory.** Unlimited Context (UCL) retrieves verified evidence after an interruption. A separate local journal tracks the goal and any action still awaiting confirmation.
+- **Takeover.** Press **Escape** or choose **Take control**. F4CUS checks work already in progress before it resumes.
+
+### Early qualification results
+
+| Controlled evaluation | Result |
+| --- | --- |
+| Verified drafts in the offline simulation | **800/800** solvable attempts, compared with **400/800** for the previous controller |
+| Permission withdrawn | Each controller correctly refused **200/200** revoked attempts |
+| Evidence recovered after restart | **100/100** sessions across **500,000** background events |
+| Simulated takeovers | **1,000** trials, zero new actions accepted after control was withdrawn |
+
+The simulation used one sample application and made no model calls. The Chromium exercise, memory tests and takeover trials ran separately. Managed [Agent Browser](https://github.com/AetherAi4/agent-browser) sessions, native desktops, guest environments and live voice remain under evaluation.
+
+[Follow the report example](docs/guides/f4cus.md) · [Check the evaluation method](docs/guides/f4cus.md#how-the-results-were-measured) · [↑ Explore](#explore-predator)
 
 <a id="p-box-htb-training"></a><a id="p-box"></a>
 <a id="disposable-pwnbox-for-autonomous-missions"></a><a id="p-box-predators-disposable-linux-vm"></a>
@@ -711,7 +758,7 @@ Aether trains a small adapter with the Qwen3.5-9B base model held fixed. In a 60
 
 ## Public studies and results
 
-[Engagement review benchmarks](docs/research/engagement-review.md) · [Predator and ARTEX](docs/comparisons/artex.md) · [Research archive](#research-archive)
+[Engagement review benchmarks](docs/research/engagement-review.md) · [Predator and ARTEX](docs/comparisons/artex.md) · [F4CUS results](docs/guides/f4cus.md#how-the-results-were-measured) · [Research archive](#research-archive)
 
 ### BLU4 and AntiFlock backend benchmarks
 
