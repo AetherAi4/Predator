@@ -164,7 +164,46 @@ flowchart LR
     style T4LON fill:#0b0b0b,stroke:#e11d2a,color:#ffffff
 ```
 
-**Red and blue.** R4D starts its tests from Recon’s evidence, so every step traces back to what was visible from outside. BLU4 sees its blind spots, such as names with no sensor behind them, and outside changes you didn’t make. T4LON adds evidence, not permission: testing still needs the owner’s signed scope, and outside evidence never starts, raises or extends a BLU4 response.
+<a id="t4lon-dns"></a>
+
+#### The DNS layer · The internet’s phone book
+
+DNS is the internet’s phone book. Every name you publish is a listing: it gives the address a computer should call, or forwards to another name, an alias. Anyone can read those listings, and attackers usually start there. T4LON reads them first. It takes your names from the public certificate logs, never guesses one, looks each one up once through a single resolver, and checks every answer against your signed scope.
+
+A synthetic example for `aether-demo.test`:
+
+| Listing | Points to | What T4LON sees |
+| --- | --- | --- |
+| `api` | `203.0.113.21` | **Proven yours.** The address is inside your signed ranges. |
+| `status` | `203.0.113.13` | **New** since your last accepted look. Did your team add it? |
+| `promo` | `192.0.2.44` | **Not proven.** The address is outside your signed ranges, so nothing contacts it. |
+| `legacy-cdn` | an alias to `aether-demo.cdn-old.example`, which no longer exists | **Dangling alias.** Whoever registers that name could answer as yours. T4LON flags it and claims nothing. |
+| Mail records | DMARC `none`, changed from `quarantine` | **Mail changed.** Mail that fakes your domain is no longer held back. |
+
+Names in a certificate that aren’t under your domains are counted and dropped, never looked up. Every answer is recorded once and replays offline. [More on the DNS layer](docs/guides/t4lon.md#the-dns-layer)
+
+<a id="t4lon-r4d"></a>
+
+#### Red · How T4LON feeds R4D
+
+Attackers start with what is public, and so does R4D. T4LON’s evidence opens an authorized engagement. It adds evidence, not permission.
+
+<a id="t4lon-dns-demo"></a>
+
+<p align="center">
+  <a href="docs/media/t4lon/t4lon-dns-r4d.mp4"><img src="docs/media/t4lon/t4lon-dns-r4d.gif" width="960" alt="T4LON reads the DNS phone book for a synthetic domain: seven names are proven, one alias dangles, one name answers from outside the signed ranges and the mail policy weakened. The evidence goes to R4D engagement ENG-07, which matches each change to attack chains, leaves the out-of-scope name alone and drafts a verified finding for the dangling alias."></a><br>
+  <sub>Scripted local demo · Synthetic names, addresses and findings · Screens drawn for the demo · <a href="docs/media/t4lon/t4lon-dns-r4d.mp4">Watch with playback controls (45 seconds)</a></sub>
+</p>
+
+1. **Seal it.** T4LON writes what it saw as signed evidence.
+2. **Admit it.** You add the evidence to an R4D engagement under your authorization, with one command.
+3. **Match it.** R4D’s scanner compares it with the look you accepted last time and sorts every change into one of twelve kinds. Each kind leads to the attack chains in R4D’s library that use it: a dangling alias leads to chains about taking over a DNS name, and a weakened mail policy to spoofed-sender phishing.
+4. **Test inside your scope.** A model pinned to a chain reads the evidence with the tools it already has, and outside text reaches it only as quoted data. A step that touches a host runs only inside your signed scope, as a preregistered step you approve. A name outside your scope is left alone.
+5. **Trace it.** The exploration graph draws each outside item as a fact, so every finding traces back to what was visible from outside.
+
+Built and tested on synthetic data in the private Gen4 build. No live engagement has used T4LON evidence yet. [The whole path](docs/guides/t4lon.md#red)
+
+**Blue.** BLU4 sees its blind spots, such as names with no sensor behind them, and outside changes you didn’t make. Outside evidence never starts, raises or extends a BLU4 response.
 
 **Its rules.** Only assets your signed scope proves are yours · Nothing about people · No contact with anyone else’s systems · Recorded once, replayed offline · You approve, and a model never picks the target.
 
