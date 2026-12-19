@@ -55,7 +55,7 @@ P-BOX provides a disposable environment for rehearsing a change. BLU4 checks sig
 | --- | --- |
 | Trace a finding or inspect coverage | [R4D engagement review](#r4d-engagement) · [Console](#r4d-console) |
 | Run an authorized penetration test | [R4D · Autonomous AI red team](#security-workflows) |
-| Follow a computer task through a correction and restart | [F4CUS · Continuous computer intelligence](#f4cus) |
+| Compare checkout evidence before and after a retest | [F4CUS · Continuous computer intelligence](#f4cus) |
 | Open a desktop or build a lab | [P-BOX](#p-box) |
 | Investigate an incident | [BLU4](#defensive-swarm-and-watchdog) |
 | Deliver a repair offline | [ATL4S](#atlas-delivery) |
@@ -111,23 +111,6 @@ In the [recorded example](#engagement-demo), the signed scope lists **two entrie
 | Source visibility | Which review sources were available in the snapshot? |
 
 A repair and a retest can both be recorded while their relationship remains unknown. Check the [evidence behind the decision](#investigations-and-reports) before closing a finding.
-
-### Engagement review performance
-
-A local benchmark used **10,000 inventory entries, 100,000 history nodes and 99,900 links** across synthetic records.
-
-| Operation | p95 |
-| --- | ---: |
-| Build the engagement summary | 148.7 ms |
-| Search the inventory | 3.63 ms |
-| Select and inspect an asset | 0.29 ms |
-| Reconstruct and index history | 416.1 ms |
-| Search indexed history | 13.57 ms |
-| Compare scope and findings | 50.4 ms |
-
-The benchmark measures review operations in Node.js, excluding browser rendering and signature checks. It does not evaluate finding accuracy.
-
-[Method, test results and limitations](docs/research/engagement-review.md) · [All public studies](#public-studies-and-results)
 
 <a id="the-cli-crucible-and-the-research-loop"></a><a id="crucible-adaptive-modeling-and-quantum-depth"></a>
 <a id="crucible-adaptive-quantum-threat-modeling"></a><a id="crucible--adaptive-quantum-threat-modeling"></a>
@@ -338,20 +321,20 @@ The **V17 catalog covers 426 research chains in 18 categories**. Each chain desc
 
 F4CUS is Predator’s computer operator, built on **System 1**. In the private Gen4 research build, you can describe a supported task, correct it as the screen changes and take control at any step.
 
-Start with **“Prepare October by region.”** Then change the request to **“Use September by team.”** F4CUS updates the report, asks before saving and checks the result against the application’s records.
+**Compare checkout evidence in [Predator Verify](#try-predator-verify).** F4CUS inspects a failed checkout requirement, sets a baseline and compares it with a retest. The result changes from **Reject** to **Ready for review** when all five requirements are satisfied.
 
 <p align="center">
-  <a href="docs/media/f4cus/f4cus-report.mp4"><img src="docs/media/f4cus/f4cus-review.png" width="960" alt="Predator Report operator in Work with me mode. The corrected September team report shows seven rows totaling $420. Saving the draft awaits approval."></a><br>
-  <sub>Private Studio · Synthetic report · <a href="docs/media/f4cus/f4cus-report.mp4">Watch the 34-second correction (MP4)</a> · <a href="docs/media/f4cus/f4cus-verified.png">See the verified draft</a> · <a href="docs/guides/f4cus.md">Read the walkthrough</a></sub>
+  <a href="docs/media/f4cus/f4cus-verify.mp4"><img src="docs/media/f4cus/f4cus-verify.gif" width="840" alt="F4CUS compares two checkout evidence packs in Predator Verify. The first has four of five requirements satisfied and shows Reject. The retest satisfies all five and shows Ready for review."></a><br>
+  <sub>Local demo · Synthetic evidence · <a href="docs/media/f4cus/f4cus-verify.mp4">Watch with playback controls (MP4)</a> · <a href="docs/guides/f4cus.md#compare-checkout-evidence">Follow the comparison</a></sub>
 </p>
 
-**What if the app saves your work but never confirms it?** In a separate interruption test, F4CUS checked the stored result after restart. It found **one September draft, seven rows, $420 total** and avoided a second save.
+Predator Verify checks the evidence against the selected policy. The reviewer decides whether to release.
 
 | Mode | Who controls the next step? |
 | --- | --- |
 | **Show me** | F4CUS highlights the control. You make the change. |
 | **Work with me** | Review each proposed action before it runs. |
-| **Handle it** | Delegate reversible filters. Saving the draft still needs your approval. |
+| **Handle it** | Delegate approved, reversible actions. Other changes still require review. |
 
 - **Perception.** System 1 follows changes in the interface and discards decisions tied to an old screen.
 - **Memory.** Unlimited Context (UCL) retrieves verified evidence after an interruption. A separate local journal tracks the goal and any action still awaiting confirmation.
@@ -368,7 +351,7 @@ Start with **“Prepare October by region.”** Then change the request to **“
 
 The simulation used one sample application and made no model calls. The Chromium exercise, memory tests and takeover trials ran separately. Managed [Agent Browser](https://github.com/AetherAi4/agent-browser) sessions, native desktops, guest environments and live voice remain under evaluation.
 
-[Follow the report example](docs/guides/f4cus.md) · [Check the evaluation method](docs/guides/f4cus.md#how-the-results-were-measured) · [↑ Explore](#explore-predator)
+[Follow the checkout comparison](docs/guides/f4cus.md#compare-checkout-evidence) · [Check the evaluation method](docs/guides/f4cus.md#how-the-results-were-measured) · [↑ Explore](#explore-predator)
 
 <a id="p-box-htb-training"></a><a id="p-box"></a>
 <a id="disposable-pwnbox-for-autonomous-missions"></a><a id="p-box-predators-disposable-linux-vm"></a>

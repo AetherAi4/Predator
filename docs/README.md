@@ -8,7 +8,7 @@ Start with the [Predator overview](../README.md), browse the [HTB demo collectio
 | --- | --- |
 | [Console](guides/console.md) | Walkthrough chapters, evidence, approvals and reports |
 | [R4D](guides/r4d.md) | Autonomous AI red team for authorized penetration testing, analysis and retesting |
-| [F4CUS](guides/f4cus.md) | System 1 computer operation, user corrections, takeover and verified drafts |
+| [F4CUS](guides/f4cus.md) | System 1 computer operation, checkout evidence comparison and takeover |
 | [P-BOX](guides/p-box.md) | Linux desktops, lab design, experiments, lessons and portability |
 | [BLU4](guides/blu4.md) | Incident records, enterprise watchdogs, AntiFlock and Scrambler |
 | [ATL4S](guides/atl4s.md) | Offline delivery, installation, rollback and recovery tests |
@@ -22,7 +22,7 @@ Start with the [Predator overview](../README.md), browse the [HTB demo collectio
 
 [Review a synthetic R4D engagement](guides/console.md#engagement-review) from its signed inventory to a modeled finding. See [the recording](media/predator-console/engagement-review.mp4), [the seven coverage measures](research/engagement-review.md) and [the ARTEX comparison](comparisons/artex.md).
 
-[Watch a F4CUS report correction](media/f4cus/f4cus-report.mp4) from the initial request to a single verified draft in a local Chromium session.
+[Watch F4CUS compare checkout evidence](guides/f4cus.md#compare-checkout-evidence) in Predator Verify. The first pack fails one requirement. The retest satisfies all five.
 
 The [redacted P-BOX replay](pbox-vercel-ai-sdk-showcase.md) shows the actual terminal during a local Vercel AI SDK security test while blurring private commands and finding details.
 
