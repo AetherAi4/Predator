@@ -10,7 +10,7 @@
 - **National security programs.** Review who can approve work in the [Console](console.md#r4d-console). [Rehearse a repair](p-box.md#p-box-verification), follow [delivery to a disconnected site](atl4s.md#atlas-delivery) and [verify the incident record offline](blu4.md#checking-a-blu4-record-yourself).
 - **New to Predator.** If your website loads but customers can’t finish checkout, see how [browser checks](r4d.md#agent-browser-and-http) and a [lab rehearsal](blu4.md#web-policy-review) help narrow down what changed. The [subsystem map](#predator-subsystem-map) and [glossary](#glossary) explain the tools.
 - **Instructors and researchers.** [Build a lab](p-box.md#build-your-own-lab), turn it into a [private lesson](p-box.md#creator-studio) or explore how [GenPool tests a proposed improvement](../../README.md#genpool-research).
-- **Computer operators.** See how [F4CUS](f4cus.md#compare-checkout-evidence) compares checkout evidence before and after a retest in Predator Verify. [Compare the control modes](f4cus.md#who-has-control).
+- **Computer operators.** See how [T4LON control](t4lon.md#compare-checkout-evidence) compares checkout evidence before and after a retest in Predator Verify. [Compare the control modes](t4lon.md#who-has-control).
 - **Security engineers.** Explore [application security testing](r4d.md#agent-browser-and-http), [software supply chain checks](r4d.md#enterprise-security) and [CVE and dependency review](r4d.md#cve-catalog-and-database). See how [BLU4 uses findings to check defenses](blu4.md#defensive-swarm-and-watchdog).
 
 ## How it works
@@ -72,7 +72,6 @@ In the map below, solid lines show documented handoffs. Dashed lines show propos
 - **CFC.** Custom Fanout Controls limit how many options to try and when to stop.
 - **circuit (of a run).** An ATLAS representation of the steps in a run.
 - **evidence bank.** Verified records and receipts used to prepare briefings.
-- **F4CUS.** Predator’s private [computer operator](f4cus.md). It can guide a user, request approval or handle approved, reversible actions.
 - **fixture.** A test case with a known answer and a repeatable check.
 - **frontier model.** A high-performing commercial model.
 - **halt.** The saved point where Model 1 stopped making progress.
@@ -98,7 +97,8 @@ In the map below, solid lines show documented handoffs. Dashed lines show propos
 - **self-improvement loop.** A research design for turning verified examples into training and testing on fresh cases.
 - **shots.** Repeated runs and measurements of one quantum circuit.
 - **standing permission.** Signed, time-limited authority for one BLU4 rule on one host with a frequency cap.
-- **System 1.** The architecture behind [F4CUS](f4cus.md#how-system-1-keeps-the-task-on-track). It follows interface changes, tracks unfinished actions and checks the saved result.
+- **System 1.** The architecture behind [T4LON control](t4lon.md#how-system-1-keeps-the-task-on-track). It follows interface changes, tracks unfinished actions and checks the saved result.
+- **T4LON.** Predator’s outside intelligence and [computer control](t4lon.md). Its computer control can guide a user, request approval or handle approved, reversible actions.
 - **tarpit.** A service that deliberately responds slowly to one source.
 
 ## Gen3 engagements
