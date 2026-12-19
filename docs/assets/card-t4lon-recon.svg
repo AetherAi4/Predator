@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="400" height="250" viewBox="0 0 400 250" role="img" aria-labelledby="title description">
+<title id="title">T4LON RECON</title><desc id="description">Recon. Nine checks on names, DNS, mail, certificates, code and servers. YOUR ASSETS ONLY · SIGNED EVIDENCE.</desc>
+<defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#150b0e"/><stop offset="1" stop-color="#07080b"/></linearGradient></defs>
+<rect x="1" y="1" width="398" height="248" rx="18" fill="url(#bg)" stroke="#3d1d22"/>
+<path d="M24 20H376" stroke="#e5323b" stroke-width="3"/>
+<g transform="translate(24,38)"><circle cx="20" cy="20" r="17" fill="none" stroke="#ff5a61" stroke-width="2"/><circle cx="20" cy="20" r="10" fill="none" stroke="#ff5a61" stroke-opacity=".55" stroke-width="1.6"/><path d="M20 20 L33 9" stroke="#ff5a61" stroke-width="2.2" stroke-linecap="round"/><circle cx="27" cy="25" r="2.6" fill="#ff5a61"/></g>
+<text x="76" y="63" font-family="Helvetica,Arial,sans-serif" font-size="12.5" font-weight="700" letter-spacing="1.2" fill="#ff5a61">WHAT OUTSIDERS CAN SEE</text>
+<text x="24" y="122" font-family="Helvetica,Arial,sans-serif" font-size="31" font-weight="700" fill="#f4f5f8">Recon</text>
+<text x="24" y="156" font-family="Helvetica,Arial,sans-serif" font-size="17" fill="#c9ccd5">Nine checks on names, DNS, mail,</text>
+<text x="24" y="180" font-family="Helvetica,Arial,sans-serif" font-size="17" fill="#c9ccd5">certificates, code and servers.</text>
+<rect x="24" y="203" width="352" height="28" rx="9" fill="#1b0d11" stroke="#3d1d22"/>
+<circle cx="40" cy="217" r="3" fill="#ff5a61"/>
+<text x="52" y="221.5" font-family="Helvetica,Arial,sans-serif" font-size="11.5" font-weight="700" letter-spacing=".6" fill="#f2dadc">YOUR ASSETS ONLY  ·  SIGNED EVIDENCE</text>
+</svg>

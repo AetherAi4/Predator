@@ -8,7 +8,7 @@ Start with the [Predator overview](../README.md), browse the [HTB demo collectio
 | --- | --- |
 | [Console](guides/console.md) | Walkthrough chapters, evidence, approvals and reports |
 | [R4D](guides/r4d.md) | Autonomous AI red team for authorized penetration testing, analysis and retesting |
-| [T4LON](../README.md#t4lon) | Open-source intelligence on your own assets, the geospatial map, and how both feed R4D and BLU4 |
+| [T4LON](guides/t4lon.md) | Open-source intelligence on your own assets, the geospatial map, and how both feed R4D and BLU4 |
 | [F4CUS](guides/f4cus.md) | T4LON’s control part: System 1 computer operation, checkout investigation and takeover |
 | [P-BOX](guides/p-box.md) | Linux desktops, lab design, experiments, lessons and portability |
 | [BLU4](guides/blu4.md) | Incident records, enterprise watchdogs, AntiFlock and Scrambler |
