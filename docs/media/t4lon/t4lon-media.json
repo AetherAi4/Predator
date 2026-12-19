@@ -1,0 +1,29 @@
+{
+  "recorded": "2026-12-19",
+  "subject": "T4LON: Recon on a synthetic domain, the geospatial map at two sites, and F4CUS filing a verified fix",
+  "data": "Synthetic names, hosts and findings under the reserved aether-demo.test domain. Real public places at region and neighborhood precision. Scripted local demo in headless Chromium; nothing contacted.",
+  "source": "Aether AI LLC; map outlines from Natural Earth (world-atlas) and US Census cartographic boundaries (us-atlas); Inter typeface",
+  "files": [
+    {
+      "path": "t4lon-demo.gif",
+      "sha256": "a52146cc17b6be1137e151b752684f8c2fed4731bab900fc944ecfeb98fe9e5e",
+      "bytes": 7831862,
+      "width": 960,
+      "height": 600,
+      "duration_seconds": 57.0,
+      "frame_count": 500
+    },
+    {
+      "path": "t4lon-demo.mp4",
+      "sha256": "04d3b531bde9de21d9b332715da2ec65ee5fad489fc2516f13e9332f98d4c12c",
+      "bytes": 4778513,
+      "width": 1440,
+      "height": 900,
+      "codec": "H.264",
+      "duration_seconds": 57.0,
+      "frame_count": 1710,
+      "frames_per_second": 30,
+      "audio": false
+    }
+  ]
+}

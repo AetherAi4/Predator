@@ -320,6 +320,15 @@ The **V17 catalog covers 426 research chains in 18 categories**. Each chain desc
 
 **What can a stranger on the internet learn about your systems?** T4LON helps you find out first. It is Predator’s open-source intelligence (OSINT) layer. It gathers what is already public about your own assets, shows where those assets sit on a map, and lets Predator work inside software for you, with your approval.
 
+<a id="t4lon-demo"></a>
+
+<p align="center">
+  <a href="docs/media/t4lon/t4lon-demo.mp4"><img src="docs/media/t4lon/t4lon-demo.gif" width="960" alt="T4LON runs Recon on a synthetic domain and maps its names and servers at an office in Lakewood Ranch, Florida and the DigitalOcean NYC1 region. F4CUS then finds the server no sensor watches, flags a dangling DNS name and files a fix that Predator Verify checks."></a><br>
+  <sub>Scripted local demo · Synthetic names, hosts and findings · Map view in development · <a href="docs/media/t4lon/t4lon-demo.mp4">Watch with playback controls (57 seconds)</a></sub>
+</p>
+
+**In 57 seconds:** Recon checks nine things anyone outside can see about a domain. The map flies to each site and shows what runs there. Then F4CUS finds the one server nobody is watching, flags a DNS name that points at something gone, and files a fix with signed evidence that Predator Verify checks.
+
 T4LON has three parts:
 
 | Part | In plain words | Where it stands |
@@ -403,7 +412,7 @@ F4CUS is T4LON’s control part, built on **System 1**. It works in software the
 
 **One order, two receipts.** Did the customer pay twice? F4CUS reproduces the checkout in a local lab and follows the order into the payment ledger. A retry sent a second receipt. The ledger shows **one $128 charge**.
 
-<a id="t4lon-demo"></a>
+<a id="f4cus-demo"></a>
 
 <p align="center">
   <a href="docs/media/f4cus/f4cus-one-order.mp4"><img src="docs/media/f4cus/f4cus-one-order.gif" width="960" alt="F4CUS, T4LON’s control part, traces two receipts to one $128 payment, checks guest checkout and reopens the report attached to case NS-042."></a><br>
