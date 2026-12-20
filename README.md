@@ -37,11 +37,15 @@ flowchart LR
     G --> I["Signed report"]
 ```
 
-A reviewer can [check the operator’s signature and the files in a report](#verify-a-mission) without access to the Console. Closing a finding still requires independent evidence that the repair worked.
+Anyone can [check the signature and files in a report](#verify-a-mission) without the Console. A finding stays open until independent evidence shows the repair worked.
 
-P-BOX provides a disposable environment for rehearsing a change. BLU4 checks signed observations against the owner’s response policy. ATL4S delivers approved repairs to disconnected sites.
+Each part has one job:
 
-[T4LON](#t4lon) shows what anyone outside can see about the owner’s assets and maps where they sit. [R4D can start from that evidence](#t4lon-r4d), and BLU4 learns its blind spots. T4LON’s control part, F4CUS, brings System 1 computer interaction to Predator: its private Studio prototype follows a user’s corrections and checks the result in the application.
+- **[R4D](#security-workflows)** tests what the owner approved and records every step.
+- **[T4LON](#t4lon)** shows what outsiders can see. [R4D starts from it](#t4lon-r4d), and BLU4 learns its blind spots. Its control part, [F4CUS](#t4lon-control), works inside software the way a person does and checks each result.
+- **[P-BOX](#p-box)** gives you a throwaway Linux machine to rehearse a change.
+- **[BLU4](#defensive-swarm-and-watchdog)** checks what the sensors report against the owner’s response policy.
+- **[ATL4S](#atlas-delivery)** delivers approved repairs to sites with no internet connection.
 
 [Open the subsystem map](docs/assets/predator-subsystem-map.svg) · [Find a workflow by role](docs/guides/reference.md#where-to-start) · [Glossary](docs/guides/reference.md#glossary)
 
@@ -209,9 +213,13 @@ Names in a certificate that aren’t under your domains are counted and dropped,
 
 R4D’s scanner sorts every change into one of twelve kinds, and each kind leads to the attack chains that use it. A dangling alias leads to chains about taking over a DNS name. A weakened mail policy leads to spoofed-sender phishing. The model pinned to each chain sees outside text only as quoted data, a step that touches a host needs your approval, and a name outside your scope is left alone.
 
-**Blue.** BLU4 sees its blind spots, such as names with no sensor behind them, and outside changes you didn’t make. Outside evidence never starts, raises or extends a BLU4 response.
+<a id="t4lon-blue"></a>
 
-**Its rules.** Only assets your signed scope proves are yours · Nothing about people · No contact with anyone else’s systems · Recorded once, replayed offline · You approve, and a model never picks the target.
+#### Blue · How T4LON helps BLU4
+
+T4LON shows your defenders what they can’t see from inside: names with no sensor behind them, and outside changes nobody on your team made. It only informs. It never starts, raises or extends a BLU4 response; BLU4’s own response policy decides that.
+
+**T4LON’s ground rules.** It looks only at assets your signed scope proves are yours. It keeps nothing about people and never touches anyone else’s systems. Every answer is recorded once and replayed offline. Nothing runs without your approval, and a model never picks the target.
 
 <a id="t4lon-control"></a><a id="f4cus"></a><a id="what-f4cus-can-review"></a>
 
@@ -242,9 +250,11 @@ In offline tests, F4CUS verified **800 of 800** drafts where the previous contro
 <a id="crucible-adaptive-quantum-threat-modeling"></a><a id="crucible--adaptive-quantum-threat-modeling"></a>
 <a id="adaptive-quantum-threat-modeling--crucible"></a>
 
-### Crucible · Review a decision
+<a id="crucible-adaptive-lockpick"></a><a id="crucible--review-a-decision"></a>
 
-**What evidence changed the reviewer’s mind?** Crucible saves the question, source revision and supporting observations at each checkpoint. Reopen one to compare a model’s suggestion with what the software actually did.
+### Crucible · Adaptive lockpick
+
+**How does R4D choose what to try next?** The way a lockpick works a lock. Crucible holds on to what is already proven, tries the most promising pin first and adapts after every click or miss.
 
 <a id="crucible-fan-out-depth"></a><a id="the-lock-part-by-part"></a>
 
@@ -256,12 +266,16 @@ In offline tests, F4CUS verified **800 of 800** drafts where the previous contro
 <a id="what-happens-in-one-cycle"></a><a id="the-compounding-loop"></a>
 <a id="the-compounding-loop-quantum-depth-over-ratchet-cycles"></a><a id="quantum-depth"></a>
 
-- **Checkpoint.** The tension wrench represents evidence already gathered, passing tests and open questions.
-- **Candidate explanations.** Each pin represents a hypothesis. A scoring model can rank checks when one is available.
-- **Verification.** A click represents a confirmed result backed by a receipt from the software. Crucible keeps misses, conflicts and inconclusive results too.
-- **Repair review.** A proposed correction gets its own regression test. Reopen the original decision to see what was known before a change or rollback.
+- **Tension wrench · the checkpoint.** What is already proven: evidence gathered, tests that pass and questions still open. It holds the lock steady between rounds.
+- **Pins · the candidates.** Each pin is one candidate the models propose from the checkpoint: a possible explanation of a failure, or a possible repair.
+- **Choosing the next pin · the ranking.** When a scoring model is available, Crucible turns the candidates into one scoring problem, a QUBO (quadratic unconstrained binary optimization), and tries the best-scoring pin first. The problem can be solved classically, in a quantum circuit simulator or on IBM quantum hardware, and every run records which method it used. The score only sets the order.
+- **The click · the proof.** A pin sets only when a check on the real software returns a receipt. Misses, conflicts and inconclusive results are kept too.
+- **Ratchet · the next round.** Each result becomes the next checkpoint (C0 → Q1 → C1 → Q2 → …), so every round starts from verified evidence instead of from scratch. Quantum depth counts how many quantum-method steps build on each other this way.
+- **Working the set pin · the repair.** A proposed fix gets its own regression test. Reopen the original decision to see what was known before a change or rollback.
 
-[Crucible review cycle](docs/guides/r4d.md#what-happens-in-one-cycle) · [Crucible evidence rules](docs/research/crucible-evidence-contract.md)
+In the [CharLS study](docs/research/charls-q3.md), on real image-codec source with faults put in on purpose, the third round closed a repair left open at the second checkpoint. Protected tests went from 16 of 24 to 24 of 24, with every earlier pass kept. None of these studies has shown a quantum advantage yet.
+
+[How one round works](docs/guides/r4d.md#what-happens-in-one-cycle) · [Quantum depth](docs/guides/r4d.md#quantum-depth) · [Crucible evidence rules](docs/research/crucible-evidence-contract.md)
 
 <a id="engineering-and-operator-tools"></a><a id="clean-worktrees-and-unlimited-context"></a>
 <a id="predator-rc-browser-views-and-ctf-work"></a><a id="the-private-cli-around-it"></a>
@@ -270,21 +284,21 @@ In offline tests, F4CUS verified **800 of 800** drafts where the previous contro
 
 ### Operator tools and shared context
 
-- **Predator CLI.** Tie each task to an approved mission, source revision, workspace and evidence pool.
-- **Predator RC.** Watch an approved session, take control and hand it back. RC is in private preview.
-- **CodePro.** Assign work within the approved scope and supply each model with the relevant mission records.
-- **System-2.** Bring workers’ claims, sources and unresolved questions into [one shared record](docs/research/quantum-comm-ops.md#system2-evidence-accounting).
-- **Protocol 1.** Request an advisory review from JEV. A check on the software determines the result.
+- **Predator CLI.** Every task runs against an approved mission, a pinned source revision, its own workspace and its own evidence pool.
+- **Predator RC.** Watch a live session, take the controls and hand them back. Private preview.
+- **CodePro.** Hands out work inside the approved scope and gives each model the mission records it needs.
+- **System-2.** Keeps [one shared record](docs/research/quantum-comm-ops.md#system2-evidence-accounting) of what each worker claimed, the sources behind it and what is still open.
+- **Protocol 1.** Ask JEV for a second opinion. It only advises; a check on the real software decides.
 
 <a id="ucl"></a><a id="ucl--model-agnostic-context-and-memory"></a>
 <a id="model-agnostic-context-and-memory--ucl"></a><a id="agentpool-circuitpool-and-protocol-1"></a>
 
 #### Memory and coordination
 
-- **[Unlimited Context (UCL)](docs/guides/r4d.md#ucl).** Preserve mission records with their sources across sessions. In engagement review, an authenticated host can enable recall of approved summaries. Recall checks current access, expiry and revocation. A summary cannot verify a finding.
-- **AgentPool.** [Coordinate workers](docs/guides/r4d.md#engineering-and-operator-tools) and collect evidence for the approved mission.
-- **CircuitPool.** Save verified procedures alongside failed attempts. Before replay, check compatibility, current evidence and authorization. Each new repair needs separate approval.
-- **[GenPool](#genpool-research).** Turn unresolved findings into proposed follow-up experiments. Local training requires separate consent in [Training Studio](#training-studio).
+- **[Unlimited Context (UCL)](docs/guides/r4d.md#ucl).** Keeps mission records and their sources across sessions. When a host turns on recall of approved summaries, every recall checks access, expiry and revocation again. A summary never counts as proof of a finding.
+- **AgentPool.** [Coordinates the workers](docs/guides/r4d.md#engineering-and-operator-tools) on a mission and collects their evidence.
+- **CircuitPool.** Keeps procedures that worked next to the attempts that failed. Before one is reused, it checks compatibility, current evidence and authorization. Every new repair needs its own approval.
+- **[GenPool](#genpool-research).** Turns open findings into proposed follow-up experiments. Training on them locally needs separate consent in [Training Studio](#training-studio).
 
 <a id="agent-browser-and-http"></a>
 
@@ -431,8 +445,6 @@ The **V17 catalog covers 426 research chains in 18 categories**. Each chain desc
 - **Signed reports.** Choose from 12 designs and export PDF, DOCX, HTML, Markdown or JSON. Check the revision, files and signer offline.
 - **Control references.** Map report items to NIST SP 800-171 requirements and flag unmapped items. The mapping uses synthetic examples and awaits assessor review.
 
-**Locally verified.** Predator Verify accepted a [sample report pack](docs/research/mission-pack-v1.md) offline. It rejected a one-byte change and a signer outside the trusted set. The repair shown still awaits independent confirmation.
-
 [Nine Console chapters](docs/guides/console.md) · [Approval trial](docs/research/console-approvals-v1.md) · [Report formats](docs/guides/console.md#investigations-and-reports) · [↑ Explore](#explore-predator)
 
 <a id="p-box-htb-training"></a><a id="p-box"></a>
@@ -495,32 +507,30 @@ Choose **Systems → Launch P-BOX** on a configured Linux/KVM workstation. The 1
 
 ### Build your own lab
 
-**Will a new policy break checkout?** Save a working shop as a baseline, change one rule and compare the same customer journey in both versions. [Watch the simulated shop demo](docs/media/pbox-studio/build-your-own-lab.mp4)
+**Will a new policy break checkout?** Save a working copy of your shop, change one rule, then run the same customer journey on both versions and see exactly what changed. [Watch the simulated shop demo](docs/media/pbox-studio/build-your-own-lab.mp4)
 
-- **Environment Studio.** Choose from 12 templates and 36 defensive exercises, or connect your own components.
-  - Review permissions and resource needs, save a blueprint and restore an earlier revision.
-- **Experiment Studio.** Specify what must keep working. Compare browser results, HTTP responses and neighboring services.
-  - Schedule repeat checks, suppress duplicates and reopen signed evidence after an interruption.
-- **Research Director.** Turn an unresolved question into a [GenPool experiment](#genpool-research). Review the proposed checks before authorizing a campaign.
-- **Session controls.** Pause at a checkpoint, resume an approved session or cancel the exercise. Simulated sessions released their reservations when approval expired or the owner revoked access.
+- **Environment Studio · build the lab.** Start from one of 12 templates or 36 defensive exercises, or plug in your own components. Check what the lab needs before it runs, save it as a blueprint and go back to an earlier version whenever you like.
+- **Experiment Studio · test a change.** List what must keep working, then compare browser results, HTTP responses and nearby services before and after. Repeat checks run on a schedule, duplicates are folded together, and signed evidence can be reopened after an interruption.
+- **Research Director · chase an open question.** Turn it into a [GenPool experiment](#genpool-research). You review the proposed checks before anything runs.
+- **You stay in control.** Pause at a checkpoint, resume or cancel. In simulated runs, the lab gave back its resources as soon as approval expired or the owner revoked access.
 
 <a id="creator-studio"></a><a id="research-grounds"></a>
 
 ### Teach and practice
 
-- **[Creator Studio](docs/guides/p-box.md#creator-studio).** Choose from 14 original exercises or write a private lesson. Preview the learner’s view and freeze a course revision.
-- **[Research Grounds](docs/guides/p-box.md#research-grounds).** Preserve the learner’s first decision and cited evidence. Compare later attempts and check whether a proposed fix restored the expected behavior.
-- **Offline practice.** Export signed lessons, workbooks and printable PDFs. Sending reviewed practice to [Training Studio](#training-studio) requires separate consent.
+- **[Creator Studio](docs/guides/p-box.md#creator-studio) · write a course.** Start from 14 original exercises or write your own private lesson, see it the way a learner will and freeze a version.
+- **[Research Grounds](docs/guides/p-box.md#research-grounds) · see how people solve it.** Keeps each learner’s first decision and the evidence behind it, so you can compare later attempts and check whether a fix really brought back the expected behavior.
+- **Offline practice.** Export signed lessons, workbooks and printable PDFs. Sending practice to [Training Studio](#training-studio) needs separate consent.
 
 ### Portable labs
 
-- **Package a lab.** Choose from five profiles, review the recipient and sign a `.pbox` file.
-- **Inspect before importing.** Check the publisher, signature and revision before opening a new design. Running, sharing and training each require separate approval.
-- **Manage transfers.** Resume an interrupted transfer or revoke future access. Downloaded copies remain with their recipients.
+- **Package it.** Pick one of five profiles, choose who receives it and sign it as a `.pbox` file.
+- **Check it before you open it.** Confirm who published it, its signature and its version first. Running, sharing and training on it each need their own approval.
+- **Share it safely.** An interrupted transfer picks up where it stopped, and you can revoke future access. Copies already downloaded stay with the people who have them.
 
 <a id="p-box-verification"></a><a id="defensive-verification-for-national-security-programs"></a>
 
-**Local evaluation.** Aether tested the studios with local applications and simulated resources. The transfer preview used synthetic data. Native Linux/KVM qualification, independent cleanup on customer hardware and disconnected transfers under customer keys remain pending.
+**Where this stands.** Aether has tested the studios on local apps with simulated resources, and the transfer preview on synthetic data. Still to come: qualification on native Linux/KVM, independent cleanup checks on customer hardware and offline transfers under a customer’s own keys.
 
 [P-BOX guide](docs/guides/p-box.md) · [Defensive verification](docs/guides/p-box.md#p-box-verification) · [Package formats](docs/guides/p-box.md#portable-labs) · [↑ Explore](#explore-predator)
 
