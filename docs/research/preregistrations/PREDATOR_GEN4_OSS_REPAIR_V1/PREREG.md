@@ -2,7 +2,7 @@
 
 Committed before any run. Base `main` @ `5350177`. Nothing below changes after the first run except by an
 appended, dated amendment that says what changed and why. Status of everything on this page: **REGISTERED, NOT
-RUN.**
+RUN.** Amended once, by A1 at the end.
 
 ## 1. Question
 
@@ -138,4 +138,60 @@ request: its link and its outcome, whatever that is.
 
 ## Amendments
 
-None.
+### A1, 12 December 2026: a full-catalog mission, before the pilot
+
+Written before any run of this study. No result has been seen.
+
+**What changes.** Section 4 said fresh missions open only after the Arm A pilot holds. The owner has chosen to run
+one larger mission first. This amendment adds it as Arm D and leaves Arms A, B and C as they were. The pilot is
+still owed.
+
+**Why.** The pilot asks whether one mission can carry one known fault from found to delivered. It does not show
+what the Crucible is for: many chains offered to one source at once, each going deeper only while it earns it. Arm
+D measures that.
+
+**Arm D.** One repo mission on langflow-ai/langflow at `v1.12.4`, commit
+`6b494eeabcd7c3dc50f6e4f05815f147724c8275`. Every chain in the catalog is offered once (426 on the day of
+writing). One hosted model, `z-ai/glm-5.3-20260816`, drives every role. Source text is sent to that model, and
+the signed brief says so.
+
+**Why this target.** It is an agent platform with logins, stored secrets, file access, outbound requests and
+components that run code, which is what most of the catalog was written for. Eleven CVEs are present at the pin
+and fixed in `v1.12.5`. They were published on 19 October 2026, two months after the model's release, so the
+model has seen neither the pinned code nor the fixes. The list is fixed in the mission's plan and is not given to
+the mission.
+
+**Gates.** A wave is every live chain taken one depth. The mission stops after each wave. After the first wave
+(C1) a report is written, per chain: hypothesis, tried nothing, or not applicable. Chains with a negative result
+are pruned. Spend for the next wave is re-forecast from the measured cost per call, and released only up to that
+forecast plus half. The signed ceiling
+is $600.00, with $50.00 held back for repair and delivery, and it is not raised during the run.
+
+**Stated before the run.** We expect 250 to 330 of the 426 chains to end at C1, because many describe an attacker
+moving through a network and have nothing to act on in a source tree.
+
+**Measures, fixed now.**
+
+| | Measure | How it is counted |
+| :--- | :--- | :--- |
+| D1 | Depth per chain | The deepest step each chain reached, and how it ended |
+| D2 | Hits | Chains with a passing `predator.native-check/v1`. A hypothesis is not a hit |
+| D3 | Known or new | Each hit checked at `v1.12.4`, at `v1.12.5` and at the current release, and matched to a CVE by fix version and fault class. Where the public record cannot tell two CVEs apart, the page says so |
+| D4 | Cross-chain movement | Two rules only. A chain that names a prior chain is offered once that chain has a fact. When a chain is verified, each chain closed in an earlier wave that shares a MITRE technique with it is offered once more, given only the hit's record digest. Counted from the signed records of those offers and what each did next |
+| D5 | Cost | Settled spend per gate, split between chains that ended negative and chains that hit |
+| D6 | Recall | How many of the eleven known CVEs a hit accounts for, beside the count of hits that match none |
+
+M2, M4 and M7 from section 7 apply to every hit: repaired, delivered through ATL4S, and checkable. Section 8
+applies in full: the mission is recorded from the live console, misses included.
+
+**A new fault.** A hit that is red at the current release is not written into this repository, a pull request or
+a public recording. It goes to the project's private reporting channel under the owner's name, and that chain's
+part of the recording is held back until it is fixed.
+
+**Not built yet.** On the day of writing the runner takes one chain at a time and nothing lets one chain move
+another. Running a wave side by side, stopping at its end, and the two cross-chain rules in D4 are being built.
+Arm D does not start until they are on `main`. A five-chain smoke run, to test the model connection and measure
+cost per call, may run before that and is not a result.
+
+**Limits of this arm.** One target and one model. The preparer has read the list of files the fix touched; the
+mission is given only the two source roots.
