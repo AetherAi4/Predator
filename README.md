@@ -266,13 +266,13 @@ In offline tests, F4CUS verified **800 of 800** drafts where the previous contro
 <a id="what-happens-in-one-cycle"></a><a id="the-compounding-loop"></a>
 <a id="the-compounding-loop-quantum-depth-over-ratchet-cycles"></a><a id="quantum-depth"></a>
 
-- **Tension wrench · the checkpoint.** What is already proven: evidence gathered, tests that pass and questions still open. It holds the lock steady between rounds.
-- **Pins · the candidates.** Each pin is one candidate the models propose from the checkpoint: a possible explanation of a failure, or a possible repair.
+- **Tension wrench · evidence gathered, tests that pass and questions still open. It holds the lock steady between rounds.
+- **Pins · Each pin is one candidate the models idea from the checkpoint: a possible explanation of an attack, failure, or a possible repair.
 - **Choosing the next pin · the ranking.** When a scoring model is available, Crucible turns the candidates into one scoring problem, a QUBO (quadratic unconstrained binary optimization), and tries the best-scoring pin first. The problem can be solved classically, in a quantum circuit simulator or on IBM quantum hardware, and every run records which method it used. The score only sets the order.
 - **The click · the proof.** A pin sets only when a check on the real software returns a receipt. Misses, conflicts and inconclusive results are kept too.
 - **Ratchet · the next round.** Each result becomes the next checkpoint (C0 → Q1 → C1 → Q2 → …), so every round starts from verified evidence instead of from scratch. Quantum depth counts how many quantum-method steps build on each other this way.
 - **Working the set pin · the repair.** A proposed fix gets its own regression test. Reopen the original decision to see what was known before a change or rollback.
-
+the result produces an attack and repair chain to pinned fixes.
 In the [CharLS study](docs/research/charls-q3.md), on real image-codec source with faults put in on purpose, the third round closed a repair left open at the second checkpoint. Protected tests went from 16 of 24 to 24 of 24, with every earlier pass kept. None of these studies has shown a quantum advantage yet.
 
 [How one round works](docs/guides/r4d.md#what-happens-in-one-cycle) · [Quantum depth](docs/guides/r4d.md#quantum-depth) · [Crucible evidence rules](docs/research/crucible-evidence-contract.md)
