@@ -1,0 +1,164 @@
+{
+ "cases": [
+  {
+   "argv": [
+    "chain",
+    "study/0000.link.json",
+    "study/0001.link.json",
+    "study/0002.link.json",
+    "study/0003.link.json",
+    "study/0004.link.json",
+    "study/0005.link.json",
+    "study/0006.link.json",
+    "--trusted",
+    "runner-keys.json"
+   ],
+   "exit": 0,
+   "last": "Verdict PASS (integrity only: signatures and chain links verify under the trusted keys)",
+   "line": "Study agreement PASS | \"fill-short\" | the run-start check agrees with the check the mission was admitted on",
+   "name": "study"
+  },
+  {
+   "argv": [
+    "blu4",
+    "operator/target.signed.json",
+    "operator/mission.json",
+    "--trust",
+    "trust.json"
+   ],
+   "exit": 0,
+   "last": "Verdict PASS (BLU4: signatures, parents, generations and capability scope verify under the trusted keys)",
+   "line": null,
+   "name": "blu4-target-then-mission"
+  },
+  {
+   "argv": [
+    "chain",
+    "edited-check/0000.link.json",
+    "edited-check/0001.link.json",
+    "edited-check/0002.link.json",
+    "edited-check/0003.link.json",
+    "edited-check/0004.link.json",
+    "edited-check/0005.link.json",
+    "edited-check/0006.link.json",
+    "--trusted",
+    "runner-keys.json"
+   ],
+   "exit": 1,
+   "last": "Verdict FAIL",
+   "line": "Chain FAIL | link 2: record edited-check/0002.json does not match the digest its link signed (changed after signing)",
+   "name": "edited-check"
+  },
+  {
+   "argv": [
+    "chain",
+    "resigned-other-check/0000.link.json",
+    "resigned-other-check/0001.link.json",
+    "resigned-other-check/0002.link.json",
+    "--trusted",
+    "runner-keys.json"
+   ],
+   "exit": 1,
+   "last": "Verdict FAIL",
+   "line": "Chain FAIL | link 2: study check breaks its format (is not the check record link 0's mission names)",
+   "name": "resigned-other-check"
+  },
+  {
+   "argv": [
+    "chain",
+    "resigned-no-study-links/0000.link.json",
+    "resigned-no-study-links/0001.link.json",
+    "--trusted",
+    "runner-keys.json"
+   ],
+   "exit": 1,
+   "last": "Verdict FAIL",
+   "line": "Chain FAIL | link 1: a study mission's chain carries its signed target as link 1",
+   "name": "resigned-no-study-links"
+  },
+  {
+   "argv": [
+    "chain",
+    "wrong-subject/0000.link.json",
+    "wrong-subject/0001.link.json",
+    "--trusted",
+    "runner-keys.json"
+   ],
+   "exit": 1,
+   "last": "Verdict FAIL",
+   "line": "Chain FAIL | link 1: a study mission's chain carries its signed target as link 1",
+   "name": "wrong-subject"
+  },
+  {
+   "argv": [
+    "blu4",
+    "operator/target-edited.signed.json",
+    "--trust",
+    "trust.json"
+   ],
+   "exit": 1,
+   "last": "Verdict FAIL",
+   "line": "operator/target-edited.signed.json FAIL | Ed25519 signature does not verify",
+   "name": "blu4-target-edited"
+  },
+  {
+   "argv": [
+    "blu4",
+    "operator/target.signed.json",
+    "operator/mission-other-goal.json",
+    "--trust",
+    "trust.json"
+   ],
+   "exit": 1,
+   "last": "Verdict FAIL",
+   "line": "operator/mission-other-goal.json FAIL | study mission is not its signed target's mission (repo, commit, paths and goal)",
+   "name": "blu4-mission-not-its-targets"
+  },
+  {
+   "argv": [
+    "chain",
+    "disagree/0000.link.json",
+    "disagree/0001.link.json",
+    "disagree/0002.link.json",
+    "disagree/0003.link.json",
+    "--trusted",
+    "runner-keys.json"
+   ],
+   "exit": 1,
+   "last": "Verdict FAIL",
+   "line": "Chain FAIL | link 3: the run-start check does not agree with the study check (the build differs)",
+   "name": "disagree"
+  },
+  {
+   "argv": [
+    "chain",
+    "zlib-1303/0000.link.json",
+    "zlib-1303/0001.link.json",
+    "zlib-1303/0002.link.json",
+    "zlib-1303/0003.link.json",
+    "zlib-1303/0004.link.json",
+    "zlib-1303/0005.link.json",
+    "zlib-1303/0006.link.json",
+    "--trusted",
+    "runner-keys.json"
+   ],
+   "exit": 0,
+   "last": "Verdict PASS (integrity only: signatures and chain links verify under the trusted keys)",
+   "line": "Study target PASS | \"zlib-1303\" | madler/zlib at e3dc0a85b703 | signed by fixture-study-target-signer | 1 input | the one link 0's mission names",
+   "name": "zlib-1303"
+  },
+  {
+   "argv": [
+    "blu4",
+    "operator/zlib.signed.json",
+    "operator/zlib-mission.json",
+    "--trust",
+    "trust.json"
+   ],
+   "exit": 0,
+   "last": "Verdict PASS (BLU4: signatures, parents, generations and capability scope verify under the trusted keys)",
+   "line": null,
+   "name": "blu4-zlib"
+  }
+ ]
+}

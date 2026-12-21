@@ -354,7 +354,10 @@ MISSION = "predator.mission/v1"
 STEER = "predator.mission-steer/v1"
 DRIVER = "predator.driver/v1"
 MCOV = "predator.mission-coverage/v1"
-CONSOLE = (APPR, TSTART, MISSION, STEER)
+# Lane 186b: a study target signed by an enrolled operator (docs/research/r4d-signed-target-v1.md). An operator
+# record like a mission, so the blu4 command verifies it under the same trust file.
+SIGNED_TARGET = "predator.study-target-signed/v1"
+CONSOLE = (APPR, TSTART, MISSION, STEER, SIGNED_TARGET)
 MISSION_ROLES = ["SCOUT", "TRACE", "FIXER", "SKEPTIC", "CLASSICAL_AUDITOR", "QUANTUM_PLANNER", "AQRC"]
 MISSION_MODES = ["full", "category", "picked", "suggested"]
 MISSION_SPEEDS = ["step", "to_finding", "to_budget"]
@@ -430,16 +433,17 @@ BLU4_FIELDS = {
               "data_leaves_machine", "scope_receipt_digest", "brief", "nonce", "at_ms"],
     STEER: ["schema", "signer", "signer_key_fingerprint", "mission_id", "mission_digest", "node_id", "action", "with",
             "speed", "nonce", "at_ms"],
+    SIGNED_TARGET: ["schema", "signer", "signer_key_fingerprint", "target", "inputs", "nonce", "at_ms"],
 }
-# Members a statement may carry or leave out (Lane 182, additive): absent means unused, never null.
-BLU4_OPTIONAL = {STEER: ["limits"]}
+# Members a statement may carry or leave out (Lanes 182 and 186b, additive): absent means unused, never null.
+BLU4_OPTIONAL = {STEER: ["limits"], MISSION: ["study"]}
 MISSION_LIMITS = ["usd_per_role", "usd_total", "wrap_up_reserve_usd", "fanout_width", "max_depth", "speed"]
 HOLD_LAPSE_MIN, HOLD_LAPSE_MAX = 10, 604800
 STEER_LIMITS = ["usd_total", "usd_per_role", "fanout_width"]
 BLU4_ROLE = {OBS: "sensor", HOLD: "receiver", WOULD: "receiver", CAP: "owner", ACT: "receiver", REC: "receiver",
              ANS: "operator", GANS: "operator", POLICY: "owner", PROMO: "owner", DEMO: "receiver",
              LSTOP: "receiver", LRES: "receiver", APPR: "operator", TSTART: "operator",
-             MISSION: "operator", STEER: "operator"}
+             MISSION: "operator", STEER: "operator", SIGNED_TARGET: "operator"}
 BLU4_PARENTS = {OBS: [OBS], HOLD: [OBS], WOULD: [OBS], CAP: [CAP], ACT: [HOLD, REC], REC: [ACT],
                 ANS: [HOLD, WOULD], POLICY: [POLICY], PROMO: [PROMO, DEMO], DEMO: [PROMO], LSTOP: [LSTOP, LRES],
                 LRES: [LSTOP]}
@@ -770,6 +774,15 @@ def _check_console_statement(s, bad):
     if s["schema"] in (MISSION, STEER):
         _check_mission_statement(s, bad)
         return
+    if s["schema"] == SIGNED_TARGET:
+        why = signed_target_problem(s)
+        if why:
+            refuse("invalid signed study target (" + why + ")")
+        if not _is_nonce(s["nonce"]):
+            bad("nonce")
+        if not _is_time(s["at_ms"]):
+            bad("at_ms")
+        return
     if s["schema"] == APPR:
         if not _is_console_id(s["card_id"]):
             bad("card_id")
@@ -861,7 +874,7 @@ def check_console_links(r, cards, used):
     s = r["statement"]
     if s["nonce"] in used["nonces"]:
         refuse("nonce already used in this run (replay)")
-    if s["schema"] in (MISSION, STEER):
+    if s["schema"] in (MISSION, STEER, SIGNED_TARGET):
         check_mission_links(r, used)
     if s["schema"] == APPR:
         if s["card_id"] in used["cards"]:
@@ -1043,6 +1056,10 @@ def _check_mission_statement(s, bad):
         bad("scope_receipt_digest")
     if not _mission_text(s["brief"], 2048):
         bad("brief")
+    if "study" in s and (not _same_members(s["study"], ["target_digest", "check_digest"])
+                         or not is_digest(s["study"]["target_digest"]) or not is_digest(s["study"]["check_digest"])
+                         or where["kind"] != "repo"):
+        bad("study")
     if not _is_nonce(s["nonce"]):
         bad("nonce")
     if not _is_time(s["at_ms"]):
@@ -1127,9 +1144,17 @@ def check_mission_coverage(c, missions):
 
 
 def check_mission_links(r, used):
-    """A mission's drivers, and a steer's mission, when they are given earlier in the run."""
+    """A mission's drivers, and a steer's mission, when they are given earlier in the run. Lane 186b: a study
+    mission is its signed target's mission (repo, commit, paths, goal) when that target is given earlier."""
     s = r["statement"]
+    if s["schema"] == SIGNED_TARGET:
+        used["targets"][r["digest"]] = s["target"]
+        return
     if s["schema"] == MISSION:
+        t = used["targets"].get(s["study"]["target_digest"]) if "study" in s else None
+        if t is not None and (s["where"]["repo"] != t["repo"] or s["where"]["commit"] != t["commit"]
+                              or s["where"]["paths"] != t["paths"] or s["what"]["goal"] != t["goal"]):
+            refuse("study mission is not its signed target's mission (repo, commit, paths and goal)")
         named = sorted({d for ds in s["who"]["roles"].values() for d in ds})
         given = used["drivers"]
         for d in named:
@@ -1156,14 +1181,22 @@ def check_mission_links(r, used):
 
 def mission_note(r, used):
     s = r["statement"]
+    if s["schema"] == SIGNED_TARGET:
+        t, n = s["target"], len(s["inputs"])
+        return (" | study target " + t["target_id"] + " " + t["repo"] + "@" + t["commit"][:12] + " | " + str(n)
+                + (" input" if n == 1 else " inputs"))
     if s["schema"] == MISSION:
         w = s["where"]
         place = w["repo"] + "@" + w["commit"][:12] if w["kind"] == "repo" else "guest " + w["target"]
         named = sorted({d for ds in s["who"]["roles"].values() for d in ds})
         missing = [d for d in named if d not in used["drivers"]]
         hold = s["limits"].get("hold_lapse_seconds")
+        study = ""
+        if "study" in s:
+            study = (" | study target " + ("given" if s["study"]["target_digest"] in used["targets"] else "not given")
+                     + ", check " + s["study"]["check_digest"][:19])
         return (" | mission " + s["mission_id"] + " " + place + " " + s["what"]["mode"]
-                + (" | holds wait " + str(hold) + "s" if hold is not None else "")
+                + (" | holds wait " + str(hold) + "s" if hold is not None else "") + study
                 + (" | drivers not given: " + ", ".join(missing) if missing else " | drivers given"))
     lim = s.get("limits", {})
     return (" | steer " + s["action"] + " " + s["node_id"] + " of " + s["mission_id"]
@@ -1173,7 +1206,7 @@ def mission_note(r, used):
 
 def console_note(r, cards, used=None):
     s = r["statement"]
-    if s["schema"] in (MISSION, STEER):
+    if s["schema"] in (MISSION, STEER, SIGNED_TARGET):
         return mission_note(r, used)
     if s["schema"] == APPR:
         return (" | " + s["answer"] + " card " + s["card_id"]
@@ -1440,7 +1473,7 @@ def _blu4_run(opts, cwd):
     seen = {}
     order = []
     cards = {}
-    used = {"nonces": set(), "cards": set(), "drivers": {}, "missions": {}}
+    used = {"nonces": set(), "cards": set(), "drivers": {}, "missions": {}, "targets": {}}
     for name in opts["positional"]:
         try:
             try:
@@ -3072,7 +3105,13 @@ def mission_chain_records(names, results, cwd, problems, notes):
             continue
         checked += 1
         study_record(i, r["statement"], value, results, problems, notes, seen)
-        seen.append((r["statement"].get("subject"), value, r["statement"]["payload_digest"]))
+        # Lane 186b: a signed study target also carries the digest of the target inside it, which its check names.
+        inner = None
+        if (type(r["statement"].get("subject")) is str and r["statement"]["subject"].startswith("study-target/")
+                and type(value) is dict and type(value.get("statement")) is dict
+                and type(value["statement"].get("target")) is dict):
+            inner = "sha256:" + sha256hex(canonical_json(value["statement"]["target"]).encode("utf-8"))
+        seen.append((r["statement"].get("subject"), value, r["statement"]["payload_digest"], inner))
     return checked
 
 
@@ -3250,9 +3289,154 @@ def repair_problem(st, v, results, seen):
     return None
 
 
+# Lane 186b (docs/research/r4d-signed-target-v1.md): a study mission's chain carries its signed target as link 1
+# and the check it was admitted on as link 2, both named by digest in the mission record (link 0), and its run-start
+# registered check (link 3) agrees with that check. The signed target's signature is checked by the blu4 command
+# under the trust record; here, its shape, and that it is the one the mission names.
+STUDY_CHECK = "predator.study-check/v1"
+STUDY_CHECK_FIELDS = sorted(["at_ms", "commit", "repo", "result", "schema", "signed_target_digest", "target_digest",
+                             "target_id", "tree"])
+SIGNED_TARGET_FIELDS = sorted(["at_ms", "inputs", "nonce", "schema", "signer", "signer_key_fingerprint", "target"])
+SIGNED_TARGET_TARGET = sorted(["check", "commit", "goal", "paths", "repo", "schema", "target_id"])
+SIGNED_TARGET_FILE = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]*(\.[A-Za-z0-9_-]+)*\Z")
+
+
+def signed_target_problem(s):
+    """None when a signed study target's statement keeps the rules the verifier reads; else the first it breaks."""
+    if type(s) is not dict or s.get("schema") != SIGNED_TARGET or sorted(s) != SIGNED_TARGET_FIELDS:
+        return "not a " + SIGNED_TARGET + " with " + ", ".join(SIGNED_TARGET_FIELDS)
+    t = s["target"]
+    if type(t) is not dict or sorted(set(t) - {"suite"}) != SIGNED_TARGET_TARGET or t["schema"] != "predator.study-target/v1":
+        return "target is a predator.study-target/v1"
+    if (type(t["target_id"]) is not str or not STUDY_ID.fullmatch(t["target_id"])
+            or type(t["repo"]) is not str or not STUDY_REPO.fullmatch(t["repo"])
+            or type(t["commit"]) is not str or not STUDY_SHA.fullmatch(t["commit"])):
+        return "target names its target_id, its repo and the full commit it is pinned at"
+    paths = t["paths"]
+    if (type(paths) is not list or not paths or len(paths) > 64 or paths != sorted(set(paths))
+            or not all(type(x) is str and STUDY_PATH.fullmatch(x) and ".." not in x.split("/") for x in paths)):
+        return "target paths is a sorted list of distinct relative paths"
+    if not _mission_text(t["goal"], 200):
+        return "target goal is one line of text"
+    c = t["check"]
+    if type(c) is not dict or type(c.get("source")) is not str or not study_digest(c.get("source_digest")):
+        return "target check names its source and source_digest"
+    ins = s["inputs"]
+    if (type(ins) is not list or not 1 <= len(ins) <= 16
+            or not all(type(x) is dict and sorted(x) == ["digest", "name"] and type(x["name"]) is str
+                       and len(x["name"]) <= 64 and SIGNED_TARGET_FILE.fullmatch(x["name"])
+                       and x["name"] not in ("target.json", "target.signed.json") and study_digest(x["digest"])
+                       for x in ins)
+            or [x["name"] for x in ins] != sorted(set(x["name"] for x in ins))):
+        return "inputs is a list of 1 to 16 {name, digest}, sorted by name"
+    if dict((x["name"], x["digest"]) for x in ins).get(c["source"]) != c["source_digest"]:
+        return "inputs names the check source with the digest the target gives it"
+    return None
+
+
+def _mission_study(seen):
+    """The study a chain's mission record names (link 0, matched to its digest), or None."""
+    if not seen or seen[0][0] != "mission" or type(seen[0][1]) is not dict:
+        return None
+    st = seen[0][1].get("statement")
+    study = st.get("study") if type(st) is dict else None
+    return study if type(study) is dict else None
+
+
+def study_target_problem(i, st, value, seen):
+    study = _mission_study(seen)
+    if study is None:
+        return "a study target in the chain of a mission that names none"
+    if i != 1:
+        return "a study mission's signed target is link 1"
+    if type(value) is not dict or sorted(value) != ["signatures", "statement"] or type(value["statement"]) is not dict:
+        return "not a signed envelope"
+    why = signed_target_problem(value["statement"])
+    if why:
+        return why
+    if value["statement"]["target"]["target_id"] != st["subject"][len("study-target/"):]:
+        return "target_id differs from its link's subject"
+    if st["payload_digest"] != study.get("target_digest"):
+        return "is not the signed target link 0's mission names"
+    return None
+
+
+def study_check_problem(i, st, value, seen):
+    study = _mission_study(seen)
+    if study is None:
+        return "a study check in the chain of a mission that names none"
+    if i != 2 or len(seen) < 2 or type(seen[1][0]) is not str or not seen[1][0].startswith("study-target/"):
+        return "a study mission's check record is link 2, after its signed target"
+    if type(value) is not dict or value.get("schema") != STUDY_CHECK or sorted(value) != STUDY_CHECK_FIELDS:
+        return "not a " + STUDY_CHECK + " with " + ", ".join(STUDY_CHECK_FIELDS)
+    if value["target_id"] != st["subject"][len("study-check/"):] or not STUDY_ID.fullmatch(str(value["target_id"])):
+        return "target_id differs from its link's subject"
+    if not study_digest(value["target_digest"]) or not study_digest(value["signed_target_digest"]):
+        return "target_digest and signed_target_digest are digests"
+    if (type(value["repo"]) is not str or not STUDY_REPO.fullmatch(value["repo"])
+            or type(value["commit"]) is not str or not STUDY_SHA.fullmatch(value["commit"])
+            or type(value["tree"]) is not str or not STUDY_SHA.fullmatch(value["tree"])):
+        return "names the repo, the full commit and that commit's tree"
+    if not study_int(value["at_ms"], 2 ** 53 - 1):
+        return "at_ms is a whole number"
+    why = check_result_problem(value["result"])
+    if why:
+        return why
+    target = seen[1][1]["statement"]["target"]
+    if (value["signed_target_digest"] != seen[1][2] or value["target_digest"] != seen[1][3]
+            or value["target_id"] != target["target_id"] or value["repo"] != target["repo"]
+            or value["commit"] != target["commit"]):
+        return "is not a check of link 1's target at its pinned commit"
+    if st["payload_digest"] != study.get("check_digest"):
+        return "is not the check record link 0's mission names"
+    return None
+
+
+STUDY_AGREE = (("target_digest", "target"), ("repo", "repo"), ("commit", "commit"), ("tree", "tree"),
+               ("source_digest", "copy's files"), ("build_digest", "build"), ("verdict", "verdict"))
+
+
+def study_disagreement(k, r):
+    for key, what in STUDY_AGREE:
+        a = k["result"][key] if key in ("source_digest", "build_digest", "verdict") else k[key]
+        b = r["result"][key] if key in ("source_digest", "build_digest", "verdict") else r[key]
+        if a != b:
+            return "the " + what + " differs"
+    return None
+
+
 def study_record(i, st, value, results, problems, notes, seen):
     subject = st.get("subject")
     if type(subject) is not str:
+        return
+    study = _mission_study(seen)
+    if study is not None and i in (1, 2) and not subject.startswith(("study-target/", "study-check/")[i - 1]):
+        problems.append("link %d: a study mission's chain carries its %s as link %d"
+                        % (i, ("signed target", "check record")[i - 1], i))
+        return
+    if subject.startswith("study-target/"):
+        why = study_target_problem(i, st, value, seen)
+        if why:
+            problems.append("link %d: study target breaks its format (%s)" % (i, why))
+            return
+        t, n = value["statement"]["target"], len(value["statement"]["inputs"])
+        notes.append("Study target PASS | %s | %s at %s | signed by %s | %d input%s | the one link 0's mission names"
+                     % (quote(t["target_id"]), t["repo"], t["commit"][:12], value["statement"]["signer"], n,
+                        "" if n == 1 else "s"))
+        return
+    if type(value) is dict and type(value.get("statement")) is dict and value["statement"].get("schema") == SIGNED_TARGET:
+        problems.append("link %d: a signed study target is linked as study-target/<target_id>" % i)
+        return
+    if subject.startswith("study-check/"):
+        why = study_check_problem(i, st, value, seen)
+        if why:
+            problems.append("link %d: study check breaks its format (%s)" % (i, why))
+            return
+        notes.append("Study check PASS | %s | %s at %s | the check link 0's mission was admitted on"
+                     % (quote(value["target_id"]), value["result"]["verdict"], value["commit"][:12]))
+        return
+    if type(value) is dict and value.get("schema") == STUDY_CHECK:
+        problems.append("link %d: a study check is linked as study-check/<target_id>" % i)
         return
     if subject.startswith("repair/"):
         why = repair_problem(st, value, results, seen)
@@ -3275,6 +3459,16 @@ def study_record(i, st, value, results, problems, notes, seen):
         notes.append("Registered check PASS | %s | %s at %s | %d run%s"
                      % (quote(value["target_id"]), value["result"]["verdict"], value["commit"][:12], n,
                         "" if n == 1 else "s"))
+        if study is not None:
+            if i != 3 or len(seen) < 3 or seen[2][0] != "study-check/" + value["target_id"]:
+                problems.append("link %d: a study mission's registered check is link 3, after its check record" % i)
+                return
+            why = study_disagreement(seen[2][1], value)
+            if why:
+                problems.append("link %d: the run-start check does not agree with the study check (%s)" % (i, why))
+                return
+            notes.append("Study agreement PASS | %s | the run-start check agrees with the check the mission was "
+                         "admitted on" % quote(value["target_id"]))
     elif type(value) is dict and value.get("schema") == REGISTERED_CHECK:
         problems.append("link %d: a registered check is linked as registered-check/<target_id>" % i)
 
