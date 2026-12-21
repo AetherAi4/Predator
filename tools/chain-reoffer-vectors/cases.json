@@ -1,0 +1,234 @@
+{
+ "cases": [
+  {
+   "argv": [
+    "chain",
+    "reoffer/0000.link.json",
+    "reoffer/0001.link.json",
+    "reoffer/0002.link.json",
+    "reoffer/0003.link.json",
+    "reoffer/0004.link.json",
+    "reoffer/0005.link.json",
+    "reoffer/0006.link.json",
+    "reoffer/0007.link.json",
+    "reoffer/0008.link.json",
+    "reoffer/0009.link.json",
+    "reoffer/0010.link.json",
+    "reoffer/0011.link.json",
+    "reoffer/0012.link.json",
+    "reoffer/0013.link.json",
+    "reoffer/0014.link.json",
+    "--trusted",
+    "runner-keys.json"
+   ],
+   "exit": 0,
+   "last": "Verdict PASS (integrity only: signatures and chain links verify under the trusted keys)",
+   "line": "Reoffer PASS | \"IA03\" | after a hit on \"IA16\" | shared T1190",
+   "name": "reoffer"
+  },
+  {
+   "argv": [
+    "chain",
+    "reoffer/0000.link.json",
+    "reoffer/0001.link.json",
+    "reoffer/0002.link.json",
+    "reoffer/0003.link.json",
+    "reoffer/0004.link.json",
+    "reoffer/0005.link.json",
+    "reoffer/0006.link.json",
+    "reoffer/0007.link.json",
+    "reoffer/0008.link.json",
+    "reoffer/0009.link.json",
+    "reoffer/0010.link.json",
+    "reoffer/0011.link.json",
+    "reoffer/0012.link.json",
+    "reoffer/0013.link.json",
+    "reoffer/0014.link.json",
+    "--trusted",
+    "runner-keys.json"
+   ],
+   "exit": 0,
+   "last": "Verdict PASS (integrity only: signatures and chain links verify under the trusted keys)",
+   "line": "Reoffer cited PASS | \"IA03\" | native check exit 0",
+   "name": "reoffer-cited"
+  },
+  {
+   "argv": [
+    "chain",
+    "no-hit/0000.link.json",
+    "no-hit/0001.link.json",
+    "no-hit/0002.link.json",
+    "no-hit/0003.link.json",
+    "no-hit/0004.link.json",
+    "no-hit/0005.link.json",
+    "no-hit/0006.link.json",
+    "no-hit/0007.link.json",
+    "no-hit/0008.link.json",
+    "no-hit/0009.link.json",
+    "--trusted",
+    "runner-keys.json"
+   ],
+   "exit": 0,
+   "last": "Verdict PASS (integrity only: signatures and chain links verify under the trusted keys)",
+   "line": "Records PASS | 10 records beside their links match the digests the links signed",
+   "name": "no-hit"
+  },
+  {
+   "argv": [
+    "chain",
+    "edited-technique/0000.link.json",
+    "edited-technique/0001.link.json",
+    "edited-technique/0002.link.json",
+    "edited-technique/0003.link.json",
+    "edited-technique/0004.link.json",
+    "edited-technique/0005.link.json",
+    "edited-technique/0006.link.json",
+    "edited-technique/0007.link.json",
+    "edited-technique/0008.link.json",
+    "edited-technique/0009.link.json",
+    "edited-technique/0010.link.json",
+    "edited-technique/0011.link.json",
+    "edited-technique/0012.link.json",
+    "edited-technique/0013.link.json",
+    "edited-technique/0014.link.json",
+    "--trusted",
+    "runner-keys.json"
+   ],
+   "exit": 1,
+   "last": "Verdict FAIL",
+   "line": "Chain FAIL | link 6: record edited-technique/0006.json does not match the digest its link signed (changed after signing)",
+   "name": "edited-technique"
+  },
+  {
+   "argv": [
+    "chain",
+    "resigned-wrong-technique/0000.link.json",
+    "resigned-wrong-technique/0001.link.json",
+    "resigned-wrong-technique/0002.link.json",
+    "resigned-wrong-technique/0003.link.json",
+    "resigned-wrong-technique/0004.link.json",
+    "resigned-wrong-technique/0005.link.json",
+    "resigned-wrong-technique/0006.link.json",
+    "--trusted",
+    "runner-keys.json"
+   ],
+   "exit": 1,
+   "last": "Verdict FAIL",
+   "line": "Chain FAIL | link 6: re-offer breaks its format (technique is the first technique both chains name)",
+   "name": "resigned-wrong-technique"
+  },
+  {
+   "argv": [
+    "chain",
+    "resigned-closed-after-hit/0000.link.json",
+    "resigned-closed-after-hit/0001.link.json",
+    "resigned-closed-after-hit/0002.link.json",
+    "resigned-closed-after-hit/0003.link.json",
+    "resigned-closed-after-hit/0004.link.json",
+    "resigned-closed-after-hit/0005.link.json",
+    "resigned-closed-after-hit/0006.link.json",
+    "resigned-closed-after-hit/0007.link.json",
+    "--trusted",
+    "runner-keys.json"
+   ],
+   "exit": 1,
+   "last": "Verdict FAIL",
+   "line": "Chain FAIL | link 7: re-offer breaks its format (does not rest on a negative chain result of its chain linked before the hit)",
+   "name": "resigned-closed-after-hit"
+  },
+  {
+   "argv": [
+    "chain",
+    "resigned-failed-hit/0000.link.json",
+    "resigned-failed-hit/0001.link.json",
+    "resigned-failed-hit/0002.link.json",
+    "resigned-failed-hit/0003.link.json",
+    "resigned-failed-hit/0004.link.json",
+    "resigned-failed-hit/0005.link.json",
+    "resigned-failed-hit/0006.link.json",
+    "--trusted",
+    "runner-keys.json"
+   ],
+   "exit": 1,
+   "last": "Verdict FAIL",
+   "line": "Chain FAIL | link 6: re-offer breaks its format (does not rest on a passing native check of its hit chain earlier in this chain)",
+   "name": "resigned-failed-hit"
+  },
+  {
+   "argv": [
+    "chain",
+    "reoffered-twice/0000.link.json",
+    "reoffered-twice/0001.link.json",
+    "reoffered-twice/0002.link.json",
+    "reoffered-twice/0003.link.json",
+    "reoffered-twice/0004.link.json",
+    "reoffered-twice/0005.link.json",
+    "reoffered-twice/0006.link.json",
+    "reoffered-twice/0007.link.json",
+    "reoffered-twice/0008.link.json",
+    "--trusted",
+    "runner-keys.json"
+   ],
+   "exit": 1,
+   "last": "Verdict FAIL",
+   "line": "Chain FAIL | link 8: re-offer breaks its format (its chain was re-offered before; a chain is re-offered once)",
+   "name": "reoffered-twice"
+  },
+  {
+   "argv": [
+    "chain",
+    "uncited-check/0000.link.json",
+    "uncited-check/0001.link.json",
+    "uncited-check/0002.link.json",
+    "uncited-check/0003.link.json",
+    "uncited-check/0004.link.json",
+    "uncited-check/0005.link.json",
+    "uncited-check/0006.link.json",
+    "uncited-check/0007.link.json",
+    "uncited-check/0008.link.json",
+    "uncited-check/0009.link.json",
+    "--trusted",
+    "runner-keys.json"
+   ],
+   "exit": 1,
+   "last": "Verdict FAIL",
+   "line": "Chain FAIL | link 9: native check after its chain's re-offer does not cite it",
+   "name": "uncited-check"
+  },
+  {
+   "argv": [
+    "chain",
+    "cites-nothing/0000.link.json",
+    "cites-nothing/0001.link.json",
+    "cites-nothing/0002.link.json",
+    "cites-nothing/0003.link.json",
+    "cites-nothing/0004.link.json",
+    "cites-nothing/0005.link.json",
+    "--trusted",
+    "runner-keys.json"
+   ],
+   "exit": 1,
+   "last": "Verdict FAIL",
+   "line": "Chain FAIL | link 5: native check cites no re-offer of its chain earlier in this chain",
+   "name": "cites-nothing"
+  },
+  {
+   "argv": [
+    "chain",
+    "wrong-subject/0000.link.json",
+    "wrong-subject/0001.link.json",
+    "wrong-subject/0002.link.json",
+    "wrong-subject/0003.link.json",
+    "wrong-subject/0004.link.json",
+    "wrong-subject/0005.link.json",
+    "wrong-subject/0006.link.json",
+    "--trusted",
+    "runner-keys.json"
+   ],
+   "exit": 1,
+   "last": "Verdict FAIL",
+   "line": "Chain FAIL | link 6: a re-offer is linked as reoffer/<chain_id>",
+   "name": "wrong-subject"
+  }
+ ]
+}

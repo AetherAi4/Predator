@@ -2868,9 +2868,93 @@ function repairProblem(st, v, results, seen) {
   return null;
 }
 
+// Cross-chain (docs/research/r4d-cross-chain-v1.md): a chain closed negative is re-offered once after a hit on a
+// chain that shares a MITRE technique with it. The re-offer rests on the hit and on the closure, both earlier in this
+// chain, and a native check on the re-offered chain after it cites it.
+const REOFFER = 'predator.chain-reoffer/v1';
+const REOFFER_FIELDS = ['at_ms', 'chain_id', 'closed_digest', 'hit_chain_id', 'hit_digest', 'hit_techniques',
+  'mission_digest', 'mission_id', 'schema', 'technique', 'techniques'].sort();
+const REOFFER_CHAIN = /^[A-Za-z0-9][A-Za-z0-9._:/@-]{0,127}$/;
+const REOFFER_TECHNIQUE = /^(?:AML\.)?T[0-9]{4}(?:\.[0-9]{3})?$/;
+const REOFFER_NEGATIVE = ['tried_nothing', 'not_applicable'];
+
+const seenAt = (seen, digest) => seen.findIndex(x => x[2] === digest);
+
+function reofferProblem(st, v, results, seen) {
+  const missionId = st.chain_id.slice(MISSION_CHAIN_PREFIX.length);
+  if (!isPlainObject(v) || v.schema !== REOFFER || !sameKeys(v, REOFFER_FIELDS)) {
+    return 'not a ' + REOFFER + ' with ' + REOFFER_FIELDS.join(', ');
+  }
+  if (v.mission_id !== missionId || v.mission_digest !== results[0].statement.payload_digest) {
+    return 'names another mission than link 0';
+  }
+  if (!['chain_id', 'hit_chain_id'].every(k => typeof v[k] === 'string' && REOFFER_CHAIN.test(v[k]))) {
+    return 'chain_id and hit_chain_id are chain ids';
+  }
+  if (v.chain_id !== st.subject.slice('reoffer/'.length)) return "chain_id differs from its link's subject";
+  if (v.chain_id === v.hit_chain_id) return 'a hit re-offers other chains, never its own';
+  for (const k of ['techniques', 'hit_techniques']) {
+    const t = v[k];
+    if (!Array.isArray(t) || !t.length || t.length > 64 ||
+        !t.every(x => typeof x === 'string' && REOFFER_TECHNIQUE.test(x)) ||
+        JSON.stringify(t) !== JSON.stringify([...new Set(t)].sort())) {
+      return k + ' is a sorted list of distinct technique ids';
+    }
+  }
+  const both = v.techniques.filter(x => v.hit_techniques.includes(x)).sort();
+  if (!both.length || v.technique !== both[0]) return 'technique is the first technique both chains name';
+  if (!studyDigest(v.hit_digest) || !studyDigest(v.closed_digest)) return 'hit_digest and closed_digest are digests';
+  if (!studyInt(v.at_ms, 2 ** 53 - 1)) return 'at_ms is a whole number';
+  const hit = seenAt(seen, v.hit_digest);
+  if (hit < 0 || seen[hit][0] !== 'native-check/' + v.hit_chain_id || !isPlainObject(seen[hit][1]) ||
+      !Number.isInteger(seen[hit][1].exit_code) || seen[hit][1].exit_code !== 0) {
+    return 'does not rest on a passing native check of its hit chain earlier in this chain';
+  }
+  const closed = seenAt(seen, v.closed_digest);
+  if (closed < 0 || closed > hit || seen[closed][0] !== 'chain-result/' + v.chain_id ||
+      !isPlainObject(seen[closed][1]) || !REOFFER_NEGATIVE.includes(seen[closed][1].outcome)) {
+    return 'does not rest on a negative chain result of its chain linked before the hit';
+  }
+  if (seen.some(x => x[0] === st.subject)) return 'its chain was re-offered before; a chain is re-offered once';
+  return null;
+}
+
+// A native check on a chain after that chain's re-offer cites it, and one that cites a re-offer has one.
+function reofferCitation(i, st, value, problems, notes, seen) {
+  const cid = st.subject.slice('native-check/'.length);
+  const offers = seen.filter(x => x[0] === 'reoffer/' + cid);
+  const cites = isPlainObject(value) && Object.prototype.hasOwnProperty.call(value, 'reoffer_digest');
+  if (cites) {
+    if (!offers.length || value.reoffer_digest !== offers[offers.length - 1][2]) {
+      problems.push('link ' + i + ': native check cites no re-offer of its chain earlier in this chain');
+      return;
+    }
+    const code = value.exit_code;
+    notes.push('Reoffer cited PASS | ' + quote(cid) + ' | native check exit ' +
+      (Number.isInteger(code) ? String(code) : 'unknown'));
+  } else if (offers.length) {
+    problems.push('link ' + i + ": native check after its chain's re-offer does not cite it");
+  }
+}
+
 function studyRecord(i, st, value, results, problems, notes, seen) {
   const subject = st.subject;
   if (typeof subject !== 'string') return;
+  if (subject.startsWith('reoffer/')) {
+    const why = reofferProblem(st, value, results, seen);
+    if (why) {
+      problems.push('link ' + i + ': re-offer breaks its format (' + why + ')');
+      return;
+    }
+    notes.push('Reoffer PASS | ' + quote(value.chain_id) + ' | after a hit on ' + quote(value.hit_chain_id) +
+      ' | shared ' + value.technique);
+    return;
+  }
+  if (isPlainObject(value) && value.schema === REOFFER) {
+    problems.push('link ' + i + ': a re-offer is linked as reoffer/<chain_id>');
+    return;
+  }
+  if (subject.startsWith('native-check/')) reofferCitation(i, st, value, problems, notes, seen);
   if (subject.startsWith('repair/')) {
     const why = repairProblem(st, value, results, seen);
     if (why) {
