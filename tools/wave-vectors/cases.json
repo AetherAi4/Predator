@@ -1,0 +1,302 @@
+{
+ "cases": [
+  {
+   "argv": [
+    "blu4",
+    "missions/waves-8.json",
+    "--trust",
+    "trust.json"
+   ],
+   "exit": 0,
+   "last": "Verdict PASS (BLU4: signatures, parents, generations and capability scope verify under the trusted keys)",
+   "line": "missions/waves-8.json PASS | predator.mission/v1 | ed25519 | operator fixture-wave-operator-01 | sha256:bde743f5ff77ab13d3b802d26892ec66269b963eb88479bf328a61e92aa4eea6 | mission m-waves-1 langflow-ai/langflow@6b494eeabcd7 picked | waves, 8 chains at once | drivers not given: scripted-1, scripted-2",
+   "name": "wave-mission"
+  },
+  {
+   "argv": [
+    "blu4",
+    "missions/waves-0.json",
+    "--trust",
+    "trust.json"
+   ],
+   "exit": 1,
+   "last": "Verdict FAIL",
+   "line": "missions/waves-0.json FAIL | invalid limits",
+   "name": "mission-waves-0"
+  },
+  {
+   "argv": [
+    "blu4",
+    "missions/waves-33.json",
+    "--trust",
+    "trust.json"
+   ],
+   "exit": 1,
+   "last": "Verdict FAIL",
+   "line": "missions/waves-33.json FAIL | invalid limits",
+   "name": "mission-waves-33"
+  },
+  {
+   "argv": [
+    "blu4",
+    "missions/waves-null.json",
+    "--trust",
+    "trust.json"
+   ],
+   "exit": 1,
+   "last": "Verdict FAIL",
+   "line": "missions/waves-null.json FAIL | invalid limits",
+   "name": "mission-waves-null"
+  },
+  {
+   "argv": [
+    "blu4",
+    "missions/waves-text.json",
+    "--trust",
+    "trust.json"
+   ],
+   "exit": 1,
+   "last": "Verdict FAIL",
+   "line": "missions/waves-text.json FAIL | invalid limits",
+   "name": "mission-waves-text"
+  },
+  {
+   "argv": [
+    "blu4",
+    "missions/waves-step-brief.json",
+    "--trust",
+    "trust.json"
+   ],
+   "exit": 1,
+   "last": "Verdict FAIL",
+   "line": "missions/waves-step-brief.json FAIL | the brief is not the sentence this mission makes",
+   "name": "mission-brief-without-waves"
+  },
+  {
+   "argv": [
+    "blu4",
+    "missions/no-waves.json",
+    "--trust",
+    "trust.json"
+   ],
+   "exit": 0,
+   "last": "Verdict PASS (BLU4: signatures, parents, generations and capability scope verify under the trusted keys)",
+   "line": "missions/no-waves.json PASS | predator.mission/v1 | ed25519 | operator fixture-wave-operator-01 | sha256:e3bcaecdcfa22f5951dbd459c4b4bb76257aa7f3d9fb21eb6daa9d06541dfee8 | mission m-waves-1 langflow-ai/langflow@6b494eeabcd7 picked | drivers not given: scripted-1, scripted-2",
+   "name": "mission-without-waves"
+  },
+  {
+   "argv": [
+    "chain",
+    "waves/0000.link.json",
+    "waves/0001.link.json",
+    "waves/0002.link.json",
+    "waves/0003.link.json",
+    "waves/0004.link.json",
+    "waves/0005.link.json",
+    "waves/0006.link.json",
+    "waves/0007.link.json",
+    "waves/0008.link.json",
+    "waves/0009.link.json",
+    "waves/0010.link.json",
+    "waves/0011.link.json",
+    "waves/0012.link.json",
+    "waves/0013.link.json",
+    "waves/0014.link.json",
+    "waves/0015.link.json",
+    "waves/0016.link.json",
+    "waves/0017.link.json",
+    "waves/0018.link.json",
+    "waves/0019.link.json",
+    "waves/0020.link.json",
+    "waves/0021.link.json",
+    "waves/0022.link.json",
+    "waves/0023.link.json",
+    "waves/0024.link.json",
+    "waves/0025.link.json",
+    "waves/0026.link.json",
+    "waves/0027.link.json",
+    "waves/0028.link.json",
+    "waves/0029.link.json",
+    "waves/0030.link.json",
+    "waves/0031.link.json",
+    "waves/0032.link.json",
+    "waves/0033.link.json",
+    "waves/0034.link.json",
+    "waves/0035.link.json",
+    "waves/0036.link.json",
+    "waves/0037.link.json",
+    "waves/0038.link.json",
+    "waves/0039.link.json",
+    "waves/0040.link.json",
+    "waves/0041.link.json",
+    "waves/0042.link.json",
+    "waves/0043.link.json",
+    "--trusted",
+    "runner-keys.json"
+   ],
+   "exit": 0,
+   "last": "Verdict PASS (integrity only: signatures and chain links verify under the trusted keys)",
+   "line": "Wave report PASS | wave 1 | 40 chains: 6 hypothesis, 32 closed, 2 held, 0 not reached | $1.33, $0.035 per call | complete",
+   "name": "waves"
+  },
+  {
+   "argv": [
+    "chain",
+    "edited-report/0000.link.json",
+    "edited-report/0001.link.json",
+    "edited-report/0002.link.json",
+    "edited-report/0003.link.json",
+    "edited-report/0004.link.json",
+    "edited-report/0005.link.json",
+    "edited-report/0006.link.json",
+    "edited-report/0007.link.json",
+    "edited-report/0008.link.json",
+    "edited-report/0009.link.json",
+    "edited-report/0010.link.json",
+    "edited-report/0011.link.json",
+    "edited-report/0012.link.json",
+    "edited-report/0013.link.json",
+    "edited-report/0014.link.json",
+    "edited-report/0015.link.json",
+    "edited-report/0016.link.json",
+    "edited-report/0017.link.json",
+    "edited-report/0018.link.json",
+    "edited-report/0019.link.json",
+    "edited-report/0020.link.json",
+    "edited-report/0021.link.json",
+    "edited-report/0022.link.json",
+    "edited-report/0023.link.json",
+    "edited-report/0024.link.json",
+    "edited-report/0025.link.json",
+    "edited-report/0026.link.json",
+    "edited-report/0027.link.json",
+    "edited-report/0028.link.json",
+    "edited-report/0029.link.json",
+    "edited-report/0030.link.json",
+    "edited-report/0031.link.json",
+    "edited-report/0032.link.json",
+    "edited-report/0033.link.json",
+    "edited-report/0034.link.json",
+    "edited-report/0035.link.json",
+    "edited-report/0036.link.json",
+    "edited-report/0037.link.json",
+    "edited-report/0038.link.json",
+    "edited-report/0039.link.json",
+    "edited-report/0040.link.json",
+    "edited-report/0041.link.json",
+    "edited-report/0042.link.json",
+    "edited-report/0043.link.json",
+    "--trusted",
+    "runner-keys.json"
+   ],
+   "exit": 1,
+   "last": "Verdict FAIL",
+   "line": "Chain FAIL | link 1: record edited-report/0001.json does not match the digest its link signed (changed after signing)",
+   "name": "edited-report"
+  },
+  {
+   "argv": [
+    "chain",
+    "resigned-open-chain-closed/0000.link.json",
+    "resigned-open-chain-closed/0001.link.json",
+    "--trusted",
+    "runner-keys.json"
+   ],
+   "exit": 1,
+   "last": "Verdict FAIL",
+   "line": "Chain FAIL | link 1: wave report breaks its format (a chain is closed exactly when its step ended tried_nothing or not_applicable)",
+   "name": "resigned-open-chain-closed"
+  },
+  {
+   "argv": [
+    "chain",
+    "resigned-families/0000.link.json",
+    "resigned-families/0001.link.json",
+    "--trusted",
+    "runner-keys.json"
+   ],
+   "exit": 1,
+   "last": "Verdict FAIL",
+   "line": "Chain FAIL | link 1: wave report breaks its format (families are not what the chain rows add up to)",
+   "name": "resigned-families"
+  },
+  {
+   "argv": [
+    "chain",
+    "resigned-per-call/0000.link.json",
+    "resigned-per-call/0001.link.json",
+    "--trusted",
+    "runner-keys.json"
+   ],
+   "exit": 1,
+   "last": "Verdict FAIL",
+   "line": "Chain FAIL | link 1: wave report breaks its format (usd_per_call is spent_usd over the answered calls, rounded down to the millionth)",
+   "name": "resigned-per-call"
+  },
+  {
+   "argv": [
+    "chain",
+    "resigned-held-answered/0000.link.json",
+    "resigned-held-answered/0001.link.json",
+    "--trusted",
+    "runner-keys.json"
+   ],
+   "exit": 1,
+   "last": "Verdict FAIL",
+   "line": "Chain FAIL | link 1: wave report breaks its format (a held chain had a call no driver answered)",
+   "name": "resigned-held-answered"
+  },
+  {
+   "argv": [
+    "chain",
+    "resigned-other-mission/0000.link.json",
+    "resigned-other-mission/0001.link.json",
+    "--trusted",
+    "runner-keys.json"
+   ],
+   "exit": 1,
+   "last": "Verdict FAIL",
+   "line": "Chain FAIL | link 1: wave report breaks its format (names another mission than link 0)",
+   "name": "resigned-other-mission"
+  },
+  {
+   "argv": [
+    "chain",
+    "resigned-wrong-number/0000.link.json",
+    "resigned-wrong-number/0001.link.json",
+    "--trusted",
+    "runner-keys.json"
+   ],
+   "exit": 1,
+   "last": "Verdict FAIL",
+   "line": "Chain FAIL | link 1: wave report breaks its format (wave differs from its link's subject)",
+   "name": "resigned-wrong-number"
+  },
+  {
+   "argv": [
+    "chain",
+    "second-wave-first/0000.link.json",
+    "second-wave-first/0001.link.json",
+    "--trusted",
+    "runner-keys.json"
+   ],
+   "exit": 1,
+   "last": "Verdict FAIL",
+   "line": "Chain FAIL | link 1: wave report breaks its format (waves are linked in order, from 1)",
+   "name": "second-wave-first"
+  },
+  {
+   "argv": [
+    "chain",
+    "wrong-subject/0000.link.json",
+    "wrong-subject/0001.link.json",
+    "--trusted",
+    "runner-keys.json"
+   ],
+   "exit": 1,
+   "last": "Verdict FAIL",
+   "line": "Chain FAIL | link 1: a wave report is linked as wave-report/<wave>",
+   "name": "wrong-subject"
+  }
+ ]
+}

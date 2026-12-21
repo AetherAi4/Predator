@@ -1,0 +1,14 @@
+{
+ "keys": [
+  {
+   "id": "fixture-wave-operator-01",
+   "key_fingerprint": "sha256:93eff4dd6007b01e440f7b86995b4dea70bbbea917aafe2c19aac5f7513479aa",
+   "plane": null,
+   "public_keys": {
+    "Ed25519": "MCowBQYDK2VwAyEAbUT5Ofgp1DWYvN7dqQ3gHbafqlDKoz6MbDKKS5ANTaw"
+   },
+   "role": "operator"
+  }
+ ],
+ "schema": "blu4.trust/v1"
+}

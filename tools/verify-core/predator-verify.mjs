@@ -455,6 +455,9 @@ const BLU4_OPTIONAL = { [STEER]: ['limits'] };
 const MISSION_LIMITS = ['usd_per_role', 'usd_total', 'wrap_up_reserve_usd', 'fanout_width', 'max_depth', 'speed'];
 const HOLD_LAPSE_MIN = 10;
 const HOLD_LAPSE_MAX = 604800;
+// Lane "waves" (docs/research/r4d-mission-waves-v1.md): a mission may sign how many chains run side by side.
+const CHAINS_AT_ONCE_MAX = 32;
+const MISSION_LIMITS_OPTIONAL = ['hold_lapse_seconds', 'chains_at_once'];
 const STEER_LIMITS = ['usd_total', 'usd_per_role', 'fanout_width'];
 const BLU4_ROLE = { [OBS]: 'sensor', [HOLD]: 'receiver', [WOULD]: 'receiver', [CAP]: 'owner',
   [ACT]: 'receiver', [REC]: 'receiver', [ANS]: 'operator', [GANS]: 'operator', [POLICY]: 'owner', [PROMO]: 'owner', [DEMO]: 'receiver',
@@ -893,9 +896,13 @@ function missionBrief(s) {
       : 'no run data leaves this machine';
   }
   const goal = what.goal ? ' toward the goal: ' + what.goal : '';
-  const stops = { step: 'it stops after every step for you to steer',
+  let stops = { step: 'it stops after every step for you to steer',
     to_finding: 'it runs until its first hypothesis, or until only the wrap-up reserve is left',
     to_budget: 'it runs until only the wrap-up reserve is left' }[limits.speed];
+  if (Object.hasOwn(limits, 'chains_at_once')) {
+    stops = 'it takes every live chain one depth per wave, up to ' + limits.chains_at_once +
+      ' chains at once, and stops at the end of each wave for you to steer';
+  }
   const caps = 'capped at $' + limits.usd_per_role + ' per role and $' + limits.usd_total + ' in all with $' +
     limits.wrap_up_reserve_usd + ' kept to wrap up, fan-out ' + limits.fanout_width + ', depth ' + limits.max_depth;
   return 'Mission ' + s.mission_id + ' ' + place + ', with ' + chains + goal + '; ' + drivers + '; ' + caps + '; ' +
@@ -952,9 +959,11 @@ function checkMissionStatement(s, bad) {
   }
   const limits = s.limits;
   if (!sameMembers(limits, [...MISSION_LIMITS,
-    ...(isObject(limits) && Object.hasOwn(limits, 'hold_lapse_seconds') ? ['hold_lapse_seconds'] : [])])) {
+    ...(isObject(limits) ? MISSION_LIMITS_OPTIONAL.filter(m => Object.hasOwn(limits, m)) : [])])) {
     bad('limits');
   }
+  if (Object.hasOwn(limits, 'chains_at_once') && (!Number.isSafeInteger(limits.chains_at_once) ||
+      limits.chains_at_once < 1 || limits.chains_at_once > CHAINS_AT_ONCE_MAX)) bad('limits');
   if (Object.hasOwn(limits, 'hold_lapse_seconds') && (!Number.isSafeInteger(limits.hold_lapse_seconds) ||
       limits.hold_lapse_seconds < HOLD_LAPSE_MIN || limits.hold_lapse_seconds > HOLD_LAPSE_MAX)) bad('limits');
   const [perRole, total, reserve] = ['usd_per_role', 'usd_total', 'wrap_up_reserve_usd'].map(m => cents(limits[m]));
@@ -1081,8 +1090,10 @@ function missionNote(r, used) {
     const place = w.kind === 'repo' ? w.repo + '@' + w.commit.slice(0, 12) : 'guest ' + w.target;
     const missing = [...new Set(Object.values(s.who.roles).flat())].sort().filter(d => !used.drivers.has(d));
     const hold = s.limits.hold_lapse_seconds;
+    const waves = s.limits.chains_at_once;
     return ' | mission ' + s.mission_id + ' ' + place + ' ' + s.what.mode +
       (hold !== undefined ? ' | holds wait ' + hold + 's' : '') +
+      (waves !== undefined ? ' | waves, ' + waves + ' chains at once' : '') +
       (missing.length ? ' | drivers not given: ' + missing.join(', ') : ' | drivers given');
   }
   const lim = s.limits ?? {};
@@ -2868,9 +2879,134 @@ function repairProblem(st, v, results, seen) {
   return null;
 }
 
+const WAVE_REPORT = 'predator.wave-report/v1';
+const WAVE_FIELDS = ['at_ms', 'chains', 'cost', 'ended', 'families', 'journal_head', 'limits', 'mission_digest',
+  'mission_id', 'schema', 'started_at_ms', 'wave'];
+const WAVE_LIMIT_FIELDS = ['chains_at_once', 'fanout_width', 'usd_per_role', 'usd_total'];
+const WAVE_ROW_FIELDS = ['calls', 'chain_id', 'closed', 'depth', 'family', 'node_id', 'outcome', 'reason', 'used_usd'];
+const WAVE_OUTCOMES = ['hypothesis', 'tried_nothing', 'not_applicable', 'held', 'not_reached'];
+const WAVE_ENDS = ['complete', 'budget', 'over_budget'];
+const WAVE_USD = /^(0|[1-9][0-9]{0,8})\.[0-9]{2,6}$/;
+const WAVE_NUMBER = /^[1-9][0-9]{0,3}$/;
+const sortedKeys = v => Object.keys(v).sort();
+const sameList = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
+
+// Exact USD text as millionths, or null.
+function waveMicro(v) {
+  if (typeof v !== 'string' || !WAVE_USD.test(v)) return null;
+  const [whole, frac] = v.split('.');
+  return Number(whole) * 1000000 + Number(frac.padEnd(6, '0'));
+}
+
+function waveUsd(micro) {
+  const whole = Math.floor(micro / 1000000);
+  const frac = String(micro % 1000000).padStart(6, '0').replace(/0+$/, '');
+  return whole + '.' + frac.padEnd(2, '0');
+}
+
+function waveFamilies(rows) {
+  const out = new Map();
+  for (const row of rows) {
+    if (!out.has(row.family)) {
+      out.set(row.family, { family: row.family, chains: 0, closed: 0, ...Object.fromEntries(WAVE_OUTCOMES.map(o => [o, 0])) });
+    }
+    const f = out.get(row.family);
+    f.chains += 1;
+    f[row.outcome] += 1;
+    f.closed += row.closed ? 1 : 0;
+  }
+  return [...out.keys()].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)).map(k => out.get(k));
+}
+
+// null when a wave report keeps its rules (docs/research/r4d-mission-waves-v1.md); else the first it breaks.
+function waveReportProblem(st, v, results, seen) {
+  const missionId = st.chain_id.slice(MISSION_CHAIN_PREFIX.length);
+  if (!isPlainObject(v) || v.schema !== WAVE_REPORT || !sameList(sortedKeys(v), WAVE_FIELDS)) {
+    return 'not a ' + WAVE_REPORT + ' with ' + WAVE_FIELDS.join(', ');
+  }
+  if (v.mission_id !== missionId || v.mission_digest !== results[0].statement.payload_digest) {
+    return 'names another mission than link 0';
+  }
+  const number = st.subject.slice('wave-report/'.length);
+  if (!WAVE_NUMBER.test(number) || v.wave !== Number(number)) return "wave differs from its link's subject";
+  const before = seen.filter(x => typeof x[0] === 'string' && x[0].startsWith('wave-report/')).length;
+  if (v.wave !== before + 1) return 'waves are linked in order, from 1';
+  if (!WAVE_ENDS.includes(v.ended)) return 'ended is ' + WAVE_ENDS.join(', ');
+  if (!studyDigest(v.journal_head) || !studyInt(v.at_ms, 2 ** 53 - 1) || !studyInt(v.started_at_ms, 2 ** 53 - 1) ||
+      v.started_at_ms > v.at_ms) {
+    return 'names the journal head it was written after, and starts before it ends';
+  }
+  const lim = v.limits;
+  if (!isPlainObject(lim) || !sameList(sortedKeys(lim), WAVE_LIMIT_FIELDS) ||
+      !(studyInt(lim.fanout_width, 32) && lim.fanout_width >= 1) ||
+      !(studyInt(lim.chains_at_once, CHAINS_AT_ONCE_MAX) && lim.chains_at_once >= 1) ||
+      waveMicro(lim.usd_per_role) === null || waveMicro(lim.usd_total) === null) {
+    return "limits are the wave's fanout_width, usd_per_role, usd_total and chains_at_once";
+  }
+  const rows = v.chains;
+  if (!Array.isArray(rows) || rows.length === 0 || rows.length > 512) return 'one row per chain the wave planned';
+  let calls = 0; let spent = 0;
+  for (const row of rows) {
+    if (!isPlainObject(row) || !sameList(sortedKeys(row), WAVE_ROW_FIELDS) || !isConsoleId(row.chain_id) ||
+        !isConsoleId(row.family) || !(studyInt(row.depth, 32) && row.depth >= 1)) {
+      return 'a row names chain_id, family, node_id, depth, outcome, reason, closed, calls and used_usd';
+    }
+    if (!WAVE_OUTCOMES.includes(row.outcome) || typeof row.closed !== 'boolean') return 'outcome is ' + WAVE_OUTCOMES.join(', ');
+    if (row.closed !== ['tried_nothing', 'not_applicable'].includes(row.outcome)) {
+      return 'a chain is closed exactly when its step ended tried_nothing or not_applicable';
+    }
+    if ((row.outcome === 'not_applicable') !== (row.reason !== null) || (row.reason !== null && !missionText(row.reason, 256))) {
+      return 'only not_applicable carries a reason, and always one';
+    }
+    const used = waveMicro(row.used_usd);
+    if (used === null || !studyInt(row.calls, 32)) return 'calls is a count and used_usd exact USD text';
+    const reached = row.outcome !== 'not_reached';
+    if (reached !== (row.node_id !== null) || reached !== (row.calls > 0) || (!reached && used)) {
+      return 'a chain the wave reached names its step and its calls; one it did not names neither';
+    }
+    if (reached && !STUDY_ID.test(String(row.node_id))) return 'node_id is an id';
+    calls += row.calls;
+    spent += used;
+  }
+  if (!rows.every((r, i) => i === 0 || rows[i - 1].chain_id < r.chain_id)) return 'rows are sorted by chain_id with no repeats';
+  if (canonicalJson(v.families) !== canonicalJson(waveFamilies(rows))) return 'families are not what the chain rows add up to';
+  const c = v.cost;
+  if (!isPlainObject(c) || !sameList(sortedKeys(c), ['answered', 'calls', 'spent_usd', 'usd_per_call'])) {
+    return 'cost is calls, answered, spent_usd and usd_per_call';
+  }
+  if (c.calls !== calls || waveMicro(c.spent_usd) !== spent) return 'cost is not what the chain rows add up to';
+  if (!studyInt(c.answered, calls)) return 'answered is at most every call';
+  if (rows.some(r => r.outcome === 'held') && c.answered === calls) return 'a held chain had a call no driver answered';
+  if (c.usd_per_call !== (c.answered === 0 ? null : waveUsd(Math.floor(spent / c.answered)))) {
+    return 'usd_per_call is spent_usd over the answered calls, rounded down to the millionth';
+  }
+  return null;
+}
+
+function waveNote(v) {
+  const n = Object.fromEntries(WAVE_OUTCOMES.map(o => [o, v.chains.filter(r => r.outcome === o).length]));
+  const per = v.cost.usd_per_call !== null ? ', $' + v.cost.usd_per_call + ' per call' : '';
+  return 'Wave report PASS | wave ' + v.wave + ' | ' + v.chains.length + ' chains: ' + n.hypothesis + ' hypothesis, ' +
+    (n.tried_nothing + n.not_applicable) + ' closed, ' + n.held + ' held, ' + n.not_reached + ' not reached | $' +
+    v.cost.spent_usd + per + ' | ' + v.ended;
+}
+
 function studyRecord(i, st, value, results, problems, notes, seen) {
   const subject = st.subject;
   if (typeof subject !== 'string') return;
+  if (subject.startsWith('wave-report/')) {
+    const why = waveReportProblem(st, value, results, seen);
+    if (why) {
+      problems.push('link ' + i + ': wave report breaks its format (' + why + ')');
+      return;
+    }
+    notes.push(waveNote(value));
+    return;
+  }
+  if (isPlainObject(value) && value.schema === WAVE_REPORT) {
+    problems.push('link ' + i + ': a wave report is linked as wave-report/<wave>');
+    return;
+  }
   if (subject.startsWith('repair/')) {
     const why = repairProblem(st, value, results, seen);
     if (why) {
