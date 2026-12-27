@@ -1,5 +1,9 @@
 # README visual sources
 
+## December 27, 2026 · Model 2
+
+The [Predator Model 2 logo](predator-model-2-logo.jpg) is original artwork drawn in code for Aether AI LLC, in the style of the [Model 1 logo](predator-model-1-logo.jpg). The JPG is rendered from the [SVG source](predator-model-2-logo.svg). Its text is outlined from DejaVu Sans Mono. No image generator was used.
+
 ## December 19, 2026 · T4LON
 
 Aether AI LLC supplied the [T4LON logo](t4lon-logo.jpg): a black and red claw above the word T4LON in white pixel letters, with the 4 in red. The README sets its display width and preserves the original file.
