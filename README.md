@@ -820,7 +820,9 @@ GenPool ran **eight follow-up cases** in a local P-BOX lab.
 
 <p align="center"><img src="docs/assets/predator-model-1-logo.jpg" width="252" alt="Predator Model 1"></p>
 
-**Should a model replace the current one?** The evaluation counts both correct diagnoses and cases closed in error.
+**Model 1 is Aether’s local security model, built on the 9-billion-parameter Qwen3.5-9B.** Its successor, [Model 2](#model-2), moves to a newer, larger Qwen base: Qwen4-35B-A3B-OBLITERATED.
+
+**Should a new version replace the current one?** The evaluation counts both correct diagnoses and cases closed in error.
 
 ### Training Studio
 
@@ -859,30 +861,41 @@ The candidate diagnosed three more cases correctly and closed three more in erro
 
 ### Model 1 · Learning from earlier decisions
 
-Aether trains a small adapter with the Qwen3.5-9B base model held fixed. In a 60-case replay study, following a complete decision path recovered 27 of 32 findings. False alarms remained high. Sustained improvement across generations remains unproven.
+Aether keeps Model 1’s Qwen3.5-9B base unchanged and trains a small adapter on top. In a 60-case replay study, following a complete decision path recovered 27 of 32 findings. False alarms remained high. Sustained improvement across generations remains unproven.
 
 <a id="model-2"></a>
 
 ### Model 2 · The successor to Model 1
 
-<p align="center"><img src="docs/assets/predator-model-2-logo.jpg" width="252" alt="Predator Model 2. A red armored mask with glowing eyes and the numeral two on its brow, inside a targeting ring."></p>
+<p align="center"><img src="docs/assets/predator-model-2-logo.jpg" width="252" alt="Predator Model 2, the successor to Model 1. A red mask drawn in terminal characters, with glowing eyes and the numeral two on its brow, inside a targeting ring."></p>
 
-**Is it safe to close this security case?** Model 2 runs locally. It reads a rule and the facts, then gives one of three answers: close the case, investigate further, or say the evidence isn’t enough to decide.
+**Model 2 reviews security cases on a local machine.** Give it a rule and the facts, and it picks one of three answers: close the case, investigate further, or say there isn’t enough evidence to decide.
 
-A second training run made far fewer mistakes than the current Model 2. Both versions answered the same 180 new synthetic tasks, four times each.
+Model 2 is built on a newer, larger Qwen base than Model 1. Both follow the same plan: leave the base unchanged and train an adapter, a small add-on that adjusts its answers. Model 1’s adapter can’t move across, because the two bases are different models, so Model 2 gets its own. For now, Model 2 runs on its base alone. No adapter has been promoted yet.
 
-| Outcome | Current Model 2 | After training run 2 |
+| | Model 1 | Model 2 |
+| --- | --- | --- |
+| Base model | [Qwen3.5-9B](https://huggingface.co/Qwen/Qwen3.5-9B) | [Qwen4-35B-A3B-OBLITERATED](https://huggingface.co/OBLITERATUS/Qwen4-35B-A3B-OBLITERATED) |
+| Size | 9 billion parameters | 35 billion parameters, about 3 billion used at a time, plus a 20-billion-parameter lookup table for short word sequences (n-gram embedding) |
+| Adapter | Trained | Trained, but not in use until it passes a promotion test |
+
+- **OBLITERATED base.** This is a version of Qwen4-35B-A3B, published by OBLITERATUS, with the model’s built-in habit of refusing certain requests removed.
+- **Q4 quantization.** Quantization shrinks a model by storing its weights, the numbers it learned in training, with fewer bits. Model 2 runs from a 36.1 GB `Q4_K_M` file, which uses about four bits for most weights. An importance matrix (imatrix) measures which weights affect the output most, so those keep more of their accuracy.
+- **Model 1’s role now.** Its base, without the trained adapter, is a fixed reference in Model 2’s promotion test. Its scores are reported alongside but don’t affect the result. The owner makes the final decision.
+
+**In a synthetic test, the adapter from training run 2 sharply cut Model 2’s mistakes.** Run 2 trained it on top of the same Q4 model that Model 2 runs from. Model 2 then answered the same 180 new tasks with and without the adapter, four times each.
+
+| Outcome | Current Model 2, no adapter | With the run 2 adapter |
 | --- | ---: | ---: |
 | Correct answers | 76.3% | **92.5%** |
 | Cases closed by mistake | 14.5% | **3.6%** |
 | False alarms | 7.0% | **0.4%** |
 
-- **Training.** Run 2 used 414 pairs of better and worse answers. It took 208 steps and 3 hours 16 minutes, peaked at 7 GB of GPU memory and recorded no GPU errors.
-- **First run.** Run 1 showed no measurable improvement.
-- **How to read the table.** Closing by mistake is counted on the 112 tasks that should have stayed open, and false alarms on the 68 that were safe to close. Some answers hit the length limit and were finished afterwards, and the table includes them. Under the scoring rule set before the test, correct answers rose from 76.0% to 86.0%.
-- **Still open.** The clear gains came on three kinds of task it trained on. On a fourth it never trained on, the gain wasn’t statistically clear. Other work, such as code and general answers, hasn’t been tested and could have got worse. The independent promotion test hasn’t run, and there is no comparison with Model 1 yet.
+- **Training.** Run 2 learned from 414 pairs of better and worse answers. It took 208 steps and 3 hours 16 minutes, and peaked at 7 GB of GPU memory with no GPU errors. Run 1, a lighter pass over the same pairs, made no measurable difference.
+- **How to read the table.** Cases closed by mistake are counted on the 112 tasks that should have stayed open, and false alarms on the 68 that were safe to close. Some answers hit the length limit: 71 of 720 with the adapter and 5 of 720 without. The table includes them after they were finished, a step added once the first results were in. Under the scoring rule set before the test, correct answers rose from 76.0% to 86.0%, and cases closed by mistake fell from 14.3% to 1.1%.
+- **Still open.** The clear gains came on three kinds of task the adapter was trained on. Scores were also higher on a fourth kind it never saw in training, but that difference could be chance. Both runs were judged on these same 180 tasks, so the promotion test needs different ones. Other work, such as code and general answers, hasn’t been tested and could have gotten worse. Model 1 and Model 2 haven’t been compared yet.
 
-**Status: not promoted.** The version from run 2 won’t replace the current Model 2 unless it passes that test.
+**Status: not promoted.** The current Model 2 stays in place unless the run 2 adapter passes the promotion test, which hasn’t run yet.
 
 [Model 1 and Nano guide](docs/guides/model-and-nano.md) · [Selection experiments](docs/guides/model-and-nano.md#choosing-the-next-defensive-check) · [Replay study](docs/guides/studies.md#model-1-experiments) · [↑ Explore](#explore-predator)
 
