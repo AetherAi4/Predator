@@ -2,7 +2,7 @@
 
 ## December 27, 2026 · Model 2
 
-The [Predator Model 2 logo](predator-model-2-logo.jpg) is original artwork drawn in code for Aether AI LLC, in the style of the [Model 1 logo](predator-model-1-logo.jpg). The JPG is rendered from the [SVG source](predator-model-2-logo.svg). Its text is outlined from DejaVu Sans Mono. No image generator was used.
+Aether AI LLC supplied the [Predator Model 2 logo](predator-model-2-logo.jpg), a version of the first Model 2 logo redrawn in terminal characters. It was converted from WebP to JPG at its original 1024 × 1024 size. The [first version](predator-model-2-logo.svg) is kept as an SVG. It was drawn in code in the style of the [Model 1 logo](predator-model-1-logo.jpg), with text outlined from DejaVu Sans Mono.
 
 ## December 19, 2026 · T4LON
 
