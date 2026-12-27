@@ -68,7 +68,7 @@ Each part has one job:
 | Deliver a repair offline | [ATL4S](#atlas-delivery) |
 | Verify an assessment offline | [Predator Verify](#try-predator-verify) |
 | Compare experiments | [GenPool](#genpool-research) |
-| Train and replay | [Model 1 and Nano](#model-1-and-self-improvement-research) |
+| Train and replay | [Model 1 and Nano](#model-1-and-self-improvement-research) · [Model 2](#model-2) |
 
 [Benchmarks](#public-studies-and-results) · [Research archive](#gen3-private-security) · [All guides](docs/README.md#product-guides)
 
@@ -145,6 +145,11 @@ A repair and a retest can both be recorded while their relationship remains unkn
   <sub>Recon is built and tested on test data · The map is in development · F4CUS is a private Studio prototype</sub>
 </p>
 
+**Also in T4LON**
+
+- **Services outsiders can see.** T4LON can record what a public scanner lists on addresses you’ve proven are yours, then show what appeared, disappeared or changed. Tested on sample data; it hasn’t used the live scanner yet.
+- **Fewer false certificate alerts.** The daily countdown to a certificate’s end date no longer counts as a change. A certificate that was replaced, has ended or is newly close to its end still does.
+
 <a id="t4lon-red-and-blue"></a>
 
 ```mermaid
@@ -211,7 +216,7 @@ Names in a certificate that aren’t under your domains are counted and dropped,
   <sub>Built and tested on synthetic data in the private Gen4 build · No live engagement has used T4LON evidence yet · <a href="docs/guides/t4lon.md#red">The whole path</a></sub>
 </p>
 
-R4D’s scanner sorts every change into one of twelve kinds, and each kind leads to the attack chains that use it. A dangling alias leads to chains about taking over a DNS name. A weakened mail policy leads to spoofed-sender phishing. The model pinned to each chain sees outside text only as quoted data, a step that touches a host needs your approval, and a name outside your scope is left alone.
+R4D’s scanner sorts every change into one of thirteen kinds, and most kinds lead to the attack chains that use them. The newest, a change in a listed service, doesn’t lead to one yet. A dangling alias leads to chains about taking over a DNS name. A weakened mail policy leads to spoofed-sender phishing. The model pinned to each chain sees outside text only as quoted data, a step that touches a host needs your approval, and a name outside your scope is left alone.
 
 <a id="t4lon-blue"></a>
 
@@ -242,7 +247,32 @@ T4LON shows your defenders what they can’t see from inside: names with no sens
 | **Work with me** | Review each proposed action before it runs. |
 | **Handle it** | Delegate approved, reversible actions. Other changes still require review. |
 
-In offline tests, F4CUS verified **800 of 800** drafts where the previous controller managed 400, refused all **200** revoked attempts, recovered its evidence after **100 of 100** restarts and took no new action in **1,000** takeovers. Its median review in local Chromium tests was **30% faster**. The draft simulation used one sample app and made no model calls. Live model accuracy and desktop control are still being evaluated.
+**What F4CUS can do now**
+
+- **Count what you mean.** Ask for a word count that leaves out blank lines, and it asks which passage to count instead of guessing.
+- **Answer during slow moments.** Simple commands, such as a word count or a CSV check, still work while the model loads. This was tested with a simulated load, not a real model.
+- **Compare spreadsheets.** Find real changes in dates, times, true/false values and formulas. Many differences that come only from how a file was saved are ignored.
+- **Edit one passage in a Word document.** You approve the change, and the rest of the document keeps its formatting.
+- **Check slides and charts.** It spots hidden slides and refuses a chart scale that would hide the bars.
+- **Read tables in PDFs.** Before it reads a scanned page, it checks that English text recognition (OCR) is installed and tells you if it’s missing.
+- **Review web pages and forms.** Compare saved pages and preview a form change. Nothing is submitted.
+- **Find duplicate files with less work.** Only files of the same size get the full check.
+- **Stop when you speak.** Talking cancels the reply it was preparing. This was tested with generated audio, not a live microphone.
+- **Show Chinese and Japanese replies sentence by sentence** as they are written.
+- **Ignore out-of-date answers.** If you change the draft or pick another file, a late result can’t replace your newer work.
+- **Recover saved work.** It checks each exported file again, tells you if the check fails and can restore earlier versions after a restart.
+- **Keep edits and their sources together.** When a suggested edit comes with citations, you accept or reject them as one choice.
+
+| Test on sample files · December 26, 2026 | Result |
+| --- | --- |
+| Browser reviews, all on the same build | **75 of 75** passed (74 with an older version of the test tool) |
+| Developer tasks, in Node.js and again in the Studio app | **12** of 50 planned tasks run, all passed both times |
+| Documents and slides in LibreOffice | **4** of 75 planned tasks run, all passed |
+| Spreadsheets in LibreOffice | **3** of 75 planned tasks run, all passed |
+
+The full 500-task test isn’t finished. Word, Excel and PowerPoint files were tested in LibreOffice, not yet in the Microsoft apps.
+
+In earlier offline tests, F4CUS verified **800 of 800** drafts where the previous controller managed 400, refused all **200** revoked attempts, recovered its evidence after **100 of 100** restarts and took no new action in **1,000** takeovers. Its median review in local Chromium tests was **30% faster**. The draft simulation used one sample app and made no model calls. Live model accuracy and desktop control are still being evaluated.
 
 [T4LON guide](docs/guides/t4lon.md) · [F4CUS guide](docs/guides/f4cus.md) · [How F4CUS was measured](docs/guides/f4cus.md#how-the-results-were-measured) · [Outside-view format note](docs/research/blu4-outside-view-v1.md) · [↑ Explore](#explore-predator)
 
@@ -376,6 +406,7 @@ The **V17 catalog covers 426 research chains in 18 categories**. Each chain desc
 
 <a id="research-mode-start-with-a-chain-follow-the-cves"></a><a id="ax--anthropic-sdk"></a>
 
+- **Recorded results.** 13 of the 426 chains now have at least one recorded test result, misses included. The rest are marked unmeasured. Predator doesn’t use these results to choose chains yet. Another 12 radio chains are research only and sit outside the catalog.
 - **Categories.** The map separates [MITRE ATT&CK tactics](https://attack.mitre.org/tactics/) from AI injection, [MCP](https://owasp.org/www-project-mcp-top-10/) and memory safety.
 - **Dependencies and sources.** Review the conditions a hypothesis assumes and trace each assumption back to the supporting record.
 - **Research mode.** Compare explanations with CVE records and look for contrary evidence. Confirm the behavior on the software before recording a finding.
@@ -557,6 +588,10 @@ Choose **Systems → Launch P-BOX** on a configured Linux/KVM workstation. The 1
 ### Incident analysis
 
 - **Sensor coverage.** [Sensors](docs/research/blu4-sensor-kit-v1.md) report on routes, web traffic, hosts and tool calls. A silent sensor leaves a visible gap.
+- **Radio sensor.** BLU4 can read a small ESP32 radio sensor that only listens. Missing data shows up as missing, never as “nothing heard.”
+  - **Phone alerts.** A strong match sends an encrypted alert to your iPhone, and repeats are grouped.
+  - **Drive map.** After a drive, see known cameras, what the sensor heard and where it wasn’t listening. If your phone loses its location for a while, a spot can look more exact than it is. A fix is planned.
+  - Safari, online map tiles and a real drive are still untested. The sensor’s own software is a separate project.
 - **Response authority.** New rules start in observation mode. The owner [limits each action](docs/research/blu4-promotion-ladder-v1.md) by scope and duration.
 - **Corroboration.** A [service-wide hold](docs/research/blu4-contract-v1.md) requires two independent types of sensor. In the [sample incident](tools/blu4-incident-vectors/valid/bundle.json), an edge sensor and a host sensor agreed.
 - **Incident history.** Match observations to the same asset and revision. Count repeated copies once, preserve disagreements and reopen recurring incidents.
@@ -825,6 +860,29 @@ The candidate diagnosed three more cases correctly and closed three more in erro
 ### Model 1 · Learning from earlier decisions
 
 Aether trains a small adapter with the Qwen3.5-9B base model held fixed. In a 60-case replay study, following a complete decision path recovered 27 of 32 findings. False alarms remained high. Sustained improvement across generations remains unproven.
+
+<a id="model-2"></a>
+
+### Model 2 · The successor to Model 1
+
+<p align="center"><img src="docs/assets/predator-model-2-logo.jpg" width="252" alt="Predator Model 2. A red armored mask with glowing eyes and the numeral two on its brow, inside a targeting ring."></p>
+
+**Is it safe to close this security case?** Model 2 runs locally. It reads a rule and the facts, then gives one of three answers: close the case, investigate further, or say the evidence isn’t enough to decide.
+
+A second training run made far fewer mistakes than the current Model 2. Both versions answered the same 180 new synthetic tasks, four times each.
+
+| Outcome | Current Model 2 | After training run 2 |
+| --- | ---: | ---: |
+| Correct answers | 76.3% | **92.5%** |
+| Cases closed by mistake | 14.5% | **3.6%** |
+| False alarms | 7.0% | **0.4%** |
+
+- **Training.** Run 2 used 414 pairs of better and worse answers. It took 208 steps and 3 hours 16 minutes, peaked at 7 GB of GPU memory and recorded no GPU errors.
+- **First run.** Run 1 showed no measurable improvement.
+- **How to read the table.** Closing by mistake is counted on the 112 tasks that should have stayed open, and false alarms on the 68 that were safe to close. Some answers hit the length limit and were finished afterwards, and the table includes them. Under the scoring rule set before the test, correct answers rose from 76.0% to 86.0%.
+- **Still open.** The clear gains came on three kinds of task it trained on. On a fourth it never trained on, the gain wasn’t statistically clear. Other work, such as code and general answers, hasn’t been tested and could have got worse. The independent promotion test hasn’t run, and there is no comparison with Model 1 yet.
+
+**Status: not promoted.** The version from run 2 won’t replace the current Model 2 unless it passes that test.
 
 [Model 1 and Nano guide](docs/guides/model-and-nano.md) · [Selection experiments](docs/guides/model-and-nano.md#choosing-the-next-defensive-check) · [Replay study](docs/guides/studies.md#model-1-experiments) · [↑ Explore](#explore-predator)
 

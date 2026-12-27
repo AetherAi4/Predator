@@ -140,11 +140,11 @@ Attackers start with what is public, and so does [R4D](../../README.md#security-
 1. **Seal it.** T4LON writes each look as signed evidence, one bundle per feature.
 2. **Check it.** Anyone can check its signature.
 3. **Admit it.** You add the bundle to an engagement’s evidence with one command, under your authorization. The first time, you also mark the look you accept as the baseline.
-4. **Match it.** R4D’s scanner compares the bundle with the accepted look, item by item, and gives each difference one of twelve kinds (below). A bundle that is incomplete, stale or taken under a different scope gets “cannot tell”, never “matches”. Each kind leads to the attack chains in R4D’s library that use it.
+4. **Match it.** R4D’s scanner compares the bundle with the accepted look, item by item, and gives each difference one of thirteen kinds (below). A bundle that is incomplete, stale or taken under a different scope gets “cannot tell”, never “matches”. Most kinds lead to the attack chains in R4D’s library that use them.
 5. **Test inside your scope.** A model pinned to a chain reads the result with the tools it already has. Outside text reaches it only as quoted data, never as an instruction. A step that touches a host runs only inside your signed scope, as a preregistered step you approve. A model never picks a file, a target or a scope.
 6. **Trace it.** The exploration graph draws every item as a fact, marked verified when the bundle was taken under the engagement’s own scope, so each finding traces back to what was visible from outside.
 
-**The twelve kinds of change**
+**The thirteen kinds of change**
 
 | Kind | What changed |
 | --- | --- |
@@ -159,6 +159,7 @@ Attackers start with what is public, and so does [R4D](../../README.md#security-
 | `fingerprint-changed` | One of your admitted hosts says something new about itself. |
 | `directory-answers` | A fixed admin path answers. |
 | `flaw-in-range` | A reported version falls inside a published advisory’s range. |
+| `service-changed` | What a public scanner lists on one of your addresses changed. It leads to no attack chain yet. |
 
 Built and tested on synthetic data in the private Gen4 build. No live engagement has used T4LON evidence yet.
 
