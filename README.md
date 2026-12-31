@@ -88,7 +88,7 @@ R4D coordinates AI agents on an authorized engagement. The owner specifies the s
 - **Analysis.** Keep model suggestions separate from observations that a reviewer can verify.
 - **Reporting.** Trace each finding to its source, record conflicting evidence and follow the repair through retest in the [Console](#investigations-and-reports).
 
-[T4LON](#t4lon) · [Enterprise security](#enterprise-security) · [Diagnostics](#diagnostics-and-evidence) · [Operator tools](#engineering-and-operator-tools) · [Crucible](#crucible-adaptive-quantum-threat-modeling) · [Attack-chain map](#attack-chain-library) · [CVE catalog](#cve-catalog-and-database) · [Nano × R4D](#nano-language-and-its-search-mechanics)
+[T4LON](#t4lon) · [Radio check](#radio-check) · [Enterprise security](#enterprise-security) · [Diagnostics](#diagnostics-and-evidence) · [Operator tools](#engineering-and-operator-tools) · [Crucible](#crucible-adaptive-quantum-threat-modeling) · [Attack-chain map](#attack-chain-library) · [CVE catalog](#cve-catalog-and-database) · [Nano × R4D](#nano-language-and-its-search-mechanics)
 
 <a id="r4d-engagement"></a>
 
@@ -341,6 +341,21 @@ In the [CharLS study](docs/research/charls-q3.md), on real image-codec source wi
 - **Publication review.** Check scripts, assets and third-party integrations against the approved release.
 - **Application retests.** Repeat a customer journey before and after a change. In a local trial, the browser followed an order through confirmation while HTTP checks measured availability. [Browser and HTTP evidence](docs/guides/r4d.md#agent-browser-and-http)
 
+<a id="radio-check"></a>
+
+### Daily radio check · ESP32 × R4D
+
+**Did anything new show up near your site today?** R4D compares the kinds of signals a small ESP32 radio sensor heard in a day with what you’ve already accepted.
+
+- **What it looks for.** Camera-like signals, some tracker tags that may follow you while you carry the sensor, bursts of Wi-Fi disconnects and unknown devices that stay nearby. A match is a hint, not proof.
+- **Silence isn’t an all-clear.** If the sensor was off or missed too much, R4D says so.
+- **Once per change.** Each change queues the attack chains you linked to it once, not again every day. Nothing runs them yet, and any step on a host needs your signed approval.
+- **Daily brief.** One short page shows what changed, what to look at next and what isn’t known.
+
+**Not automatic yet.** Aether tested these parts together on synthetic data. For now, you run the check and the brief by hand. The radio chains are still unproven research.
+
+[Radio sensor and phone alerts](#radio-sensor) · [Attack-chain library](#attack-chain-library)
+
 ### Enterprise security
 
 Review owner-approved exports and software artifacts offline. A check can report a match, a difference or insufficient evidence. Stale and incomplete exports stay unresolved.
@@ -574,7 +589,7 @@ Choose **Systems → Launch P-BOX** on a configured Linux/KVM workstation. The 1
 
 **What justified the hold, and when was it safe to lift?** Follow the signed observations, owner policy and recovery checks for one sample incident.
 
-[Windows review](#windows-security-review) · [Enterprise watchdogs](#enterprise-watchdogs) · [Web policy](#web-policy-review) · [AntiFlock](#antiflock) · [Scrambler](#scrambler)
+[Radio sensor](#radio-sensor) · [Windows review](#windows-security-review) · [Enterprise watchdogs](#enterprise-watchdogs) · [Web policy](#web-policy-review) · [AntiFlock](#antiflock) · [Scrambler](#scrambler)
 
 <a id="blu4-demo"></a>
 
@@ -588,13 +603,23 @@ Choose **Systems → Launch P-BOX** on a configured Linux/KVM workstation. The 1
 ### Incident analysis
 
 - **Sensor coverage.** [Sensors](docs/research/blu4-sensor-kit-v1.md) report on routes, web traffic, hosts and tool calls. A silent sensor leaves a visible gap.
-- **Radio sensor.** BLU4 can read a small ESP32 radio sensor that only listens. Missing data shows up as missing, never as “nothing heard.”
-  - **Phone alerts.** A strong match sends an encrypted alert to your iPhone, and repeats are grouped.
-  - **Drive map.** After a drive, see known cameras, what the sensor heard and where it wasn’t listening. If your phone loses its location for a while, a spot can look more exact than it is. A fix is planned.
-  - Safari, online map tiles and a real drive are still untested. The sensor’s own software is a separate project.
 - **Response authority.** New rules start in observation mode. The owner [limits each action](docs/research/blu4-promotion-ladder-v1.md) by scope and duration.
 - **Corroboration.** A [service-wide hold](docs/research/blu4-contract-v1.md) requires two independent types of sensor. In the [sample incident](tools/blu4-incident-vectors/valid/bundle.json), an edge sensor and a host sensor agreed.
 - **Incident history.** Match observations to the same asset and revision. Count repeated copies once, preserve disagreements and reopen recurring incidents.
+
+<a id="radio-sensor"></a>
+
+### Radio sensor · ESP32 × BLU4
+
+BLU4 can read a small ESP32 sensor that only listens to nearby Wi-Fi and Bluetooth signals.
+
+- **Coverage.** See when the sensor was listening and when data is missing.
+- **Phone alerts.** A strong match sends an encrypted alert to your iPhone, and repeats are grouped.
+- **Drive map.** After a drive, see known cameras, what the sensor heard and where it wasn’t listening.
+
+**Still untested.** Alerts and maps in Safari, online map tiles and a real drive. If your phone loses its location for a while, a spot on the map can look more exact than it is. The sensor’s own software is a separate project.
+
+[Daily radio check in R4D](#radio-check)
 
 ### Windows security review
 
