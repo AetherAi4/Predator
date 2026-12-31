@@ -1,7 +1,7 @@
 {
   "recorded": "2026-12-19",
-  "subject": "T4LON: Recon, the map and F4CUS on a synthetic domain (t4lon-demo), and the DNS layer feeding an authorized R4D engagement (t4lon-dns-r4d)",
-  "data": "Synthetic names, hosts, addresses and findings under the reserved aether-demo.test domain, with addresses from the documentation ranges (RFC 5737). t4lon-demo shows real public places at region and neighborhood precision. Scripted local demos in headless Chromium; nothing contacted.",
+  "subject": "T4LON: Recon, the map and F4CUS on a synthetic domain (t4lon-demo), the DNS layer feeding an authorized R4D engagement (t4lon-dns-r4d), and one synthetic hour of a satellite link (t4lon-satellite)",
+  "data": "Synthetic names, hosts, addresses and findings under the reserved aether-demo.test domain, with addresses from the documentation ranges (RFC 5737). t4lon-demo shows real public places at region and neighborhood precision. Scripted local demos in headless Chromium; nothing contacted. t4lon-satellite replays the private build's own page over its synthetic demo readings, with captions added.",
   "source": "Aether AI LLC; map outlines from Natural Earth (world-atlas) and US Census cartographic boundaries (us-atlas); Inter typeface",
   "files": [
     {
@@ -43,6 +43,29 @@
       "codec": "H.264",
       "duration_seconds": 45.0,
       "frame_count": 1350,
+      "frames_per_second": 30,
+      "audio": false
+    },
+    {
+      "path": "t4lon-satellite.gif",
+      "recorded": "2026-12-30",
+      "sha256": "0d2e14c4bb8cc16ee8fad8e22656a11ae68317ad18994aab9c5fcc402f48dfe5",
+      "bytes": 1019341,
+      "width": 960,
+      "height": 930,
+      "duration_seconds": 43.8,
+      "frame_count": 438
+    },
+    {
+      "path": "t4lon-satellite.mp4",
+      "recorded": "2026-12-30",
+      "sha256": "95e17597f792ac22b0e62e9d9c5b9b561356e958ff16278526c968f9c6ec1027",
+      "bytes": 1657529,
+      "width": 1440,
+      "height": 1394,
+      "codec": "H.264",
+      "duration_seconds": 43.8,
+      "frame_count": 1314,
       "frames_per_second": 30,
       "audio": false
     }

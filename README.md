@@ -61,6 +61,8 @@ Each part has one job:
 | Run an authorized penetration test | [R4D · Autonomous AI red team](#security-workflows) |
 | Find what outsiders can learn about your systems | [T4LON · Recon and map](#t4lon) |
 | See what your DNS tells an attacker | [T4LON · DNS layer](#t4lon-dns) |
+| Spot wireless attacks near you | [T4LON · Wireless attacks](#radio-check) |
+| Check a satellite link and its record | [T4LON · Satellite link](#satellite) |
 | Start a test from what outsiders can see | [T4LON → R4D](#t4lon-r4d) |
 | Trace duplicate receipts to a single payment | [T4LON · F4CUS control](#t4lon-control) |
 | Open a desktop or build a lab | [P-BOX](#p-box) |
@@ -88,7 +90,7 @@ R4D coordinates AI agents on an authorized engagement. The owner specifies the s
 - **Analysis.** Keep model suggestions separate from observations that a reviewer can verify.
 - **Reporting.** Trace each finding to its source, record conflicting evidence and follow the repair through retest in the [Console](#investigations-and-reports).
 
-[T4LON](#t4lon) · [Wireless attacks](#radio-check) · [Enterprise security](#enterprise-security) · [Diagnostics](#diagnostics-and-evidence) · [Operator tools](#engineering-and-operator-tools) · [Crucible](#crucible-adaptive-quantum-threat-modeling) · [Attack-chain map](#attack-chain-library) · [CVE catalog](#cve-catalog-and-database) · [Nano × R4D](#nano-language-and-its-search-mechanics)
+[T4LON](#t4lon) · [Wireless attacks](#radio-check) · [Satellite link](#satellite) · [Enterprise security](#enterprise-security) · [Diagnostics](#diagnostics-and-evidence) · [Operator tools](#engineering-and-operator-tools) · [Crucible](#crucible-adaptive-quantum-threat-modeling) · [Attack-chain map](#attack-chain-library) · [CVE catalog](#cve-catalog-and-database) · [Nano × R4D](#nano-language-and-its-search-mechanics)
 
 <a id="r4d-engagement"></a>
 
@@ -149,6 +151,7 @@ A repair and a retest can both be recorded while their relationship remains unkn
 
 - **Services outsiders can see.** T4LON can record what a public scanner lists on addresses you’ve proven are yours, then show what appeared, disappeared or changed. Tested on sample data; it hasn’t used the live scanner yet.
 - **Fewer false certificate alerts.** The daily countdown to a certificate’s end date no longer counts as a change. A certificate that was replaced, has ended or is newly close to its end still does.
+- **Beyond the internet.** Spot [wireless attacks](#radio-check) near you and check whether a [satellite link](#satellite) is working and its record is intact.
 
 <a id="t4lon-red-and-blue"></a>
 
@@ -198,6 +201,76 @@ A synthetic example for `aether-demo.test`:
 
 Names in a certificate that aren’t under your domains are counted and dropped, never looked up. Every answer is recorded once and replays offline. [More on the DNS layer](docs/guides/t4lon.md#the-dns-layer)
 
+<a id="radio-check"></a>
+
+#### Wireless attacks · What the ESP32 hears
+
+**Is someone using Wi-Fi or Bluetooth against you?** A small ESP32 sensor listens to the signals around you. R4D compares a day of those signals with a normal day you approved and points out what changed.
+
+| Attack | What happens | What the sensor picks up |
+| --- | --- | --- |
+| **Fake Wi-Fi network** | Someone knocks your devices off Wi-Fi so they join a fake network with the same name, where passwords can be stolen. | A burst of disconnect messages |
+| **Planted device** | Someone leaves a small gadget at your site as a way into your network. | An unknown Bluetooth device that stays for 20 minutes or more |
+| **Hidden tracker** | Someone hides a tracking tag in your bag or car to follow you. | The same tag in several places while you carry the sensor |
+| **Camera surveillance** | Roadside cameras record where you go along your usual routes. | A signal like a known camera’s |
+| **Sensor tampering** | Someone blocks, removes or copies the sensor so it misses everything else. | The sensor goes silent, stops hearing signals or shows up twice |
+
+- **A clue, not proof.** A faulty router can also cause disconnects, and an unknown device may belong to a neighbor.
+- **Silence isn’t an all-clear.** If the sensor was off or missed too much, R4D tells you.
+- **Daily brief.** One short page shows what changed, what to check next and what’s still unknown.
+- **You stay in control.** The sensor never connects to the devices it hears. Any follow-up step on one of your systems needs your signed approval.
+
+**Early version.** Aether has tested this only on synthetic data, and you run it by hand. It can’t identify the fake network itself yet, only the disconnects, and it can’t confirm some tracker tags. None of these attack patterns has been verified in real use.
+
+[Radio sensor and phone alerts](#radio-sensor) · [Attack-chain library](#attack-chain-library)
+
+<a id="satellite"></a>
+
+#### Satellite link · Health, attacks and defense
+
+**Is your satellite link working, and can you trust the record that says so?** For a remote site, that link may be the only way to reach the outside world. Give Predator a file of readings from your own equipment. It shows when the link was up, when it was down and when nobody knows, and it checks that the record hasn’t been changed.
+
+<a id="satellite-demo"></a>
+
+<p align="center">
+  <a href="docs/media/t4lon/t4lon-satellite.mp4"><img src="docs/media/t4lon/t4lon-satellite.gif" width="960" alt="T4LON’s satellite page replays one synthetic hour. Solar X-rays pass the warning level, then link readings stop and the status turns unknown. Later the link reports down for five minutes, comes back, and the equipment runs hot. An edited copy of the file is then refused, and a replay gives the same history."></a><br>
+  <sub>T4LON’s own satellite page, replayed minute by minute · Captions added · Synthetic readings · No real satellite shown · <a href="docs/media/t4lon/t4lon-satellite.mp4">Watch with playback controls (44 seconds)</a></sub>
+</p>
+
+**What it watches**
+
+| Signal | What it tells you | When it stands out |
+| --- | --- | --- |
+| **Satellite link** | Whether you’re connected | It reports down |
+| **Ground station** | Whether the equipment on the ground is working | It reports a fault |
+| **Solar activity** | Whether the Sun is giving off strong X-rays, which can disrupt some radio signals | X-rays reach the level of a medium (M-class) solar flare |
+| **Equipment temperature** | Whether an ESP32 sensor reads too hot or too cold | Above 60 °C or below −20 °C |
+
+**What you get**
+
+- **One clear status.** Healthy, degraded, outage or unknown. It only says healthy when the link and the ground station both have fresh, good readings.
+- **Honest uptime.** Missing time isn’t counted as up or down. In the demo, the link was down for 5 minutes and unknown for about 4, and Predator shows both.
+- **T4LON shows it.** One offline page has the last hour of readings and the latest changes.
+- **BLU4 judges it.** Each signal is marked normal, warning, down or unknown, with the reason and the time.
+- **ATL4S replays it.** It records when each outage began and how it ended. The same file always gives the same history, so someone else can check it offline.
+
+**Attacks and defenses**
+
+| Attack | What happens | What Predator does |
+| --- | --- | --- |
+| **Jamming** | Someone drowns out the signal with radio noise, and the link drops. | Records when the link went down and came back, beside the ground station and solar readings. It can’t tell jamming from a fault. |
+| **Cutting off the data** | Someone stops the readings so nobody notices a problem. | Marks the signal unknown after 3 minutes. It never assumes the link is fine. |
+| **Editing the file** | Someone changes the readings to erase an outage. | Refuses the file, because it no longer matches the fingerprint you saved, a short code made from the original. |
+| **Replaying old readings** | Someone passes off yesterday’s good readings as today’s. | Sees they’re too old and marks every signal unknown. |
+| **Faking the time** | Someone adds readings dated in the future. | Leaves them out and shows how many there were. |
+| **Adding a second answer** | Someone adds a conflicting reading for the same moment. | Refuses the whole file. |
+| **Rewriting the history** | Someone edits the outage record after the fact. | Replays the original file and rejects a record that doesn’t match. |
+| **Booby-trapping the file** | Someone hides code, impossible values or far too much data in it. | Refuses the file. The page it makes can’t run scripts. |
+
+**What it can’t catch.** If someone controls your equipment, they can send false readings that look normal. If you never saved a fingerprint of the original, an edited file also gets through, marked only as not verified. Keep the fingerprint somewhere separate. Predator doesn’t detect jamming or fake satellite signals directly, and it doesn’t say why a link failed.
+
+**Files only, for now.** Aether has tested this on synthetic files, not on a real satellite link. It doesn’t connect to a satellite, forecast space weather or fix anything. The warning levels are examples, not limits for your equipment.
+
 <a id="t4lon-r4d"></a>
 
 #### Red · How T4LON feeds R4D
@@ -224,7 +297,7 @@ R4D’s scanner sorts every change into one of thirteen kinds, and most kinds le
 
 T4LON shows your defenders what they can’t see from inside: names with no sensor behind them, and outside changes nobody on your team made. It only informs. It never starts, raises or extends a BLU4 response; BLU4’s own response policy decides that.
 
-**T4LON’s ground rules.** It looks only at assets your signed scope proves are yours. It keeps nothing about people and never touches anyone else’s systems. Every answer is recorded once and replayed offline. Nothing runs without your approval, and a model never picks the target.
+**T4LON’s ground rules.** Its internet checks look only at assets your signed scope proves are yours and keep nothing about people. T4LON never touches anyone else’s systems. Every answer is recorded once and replayed offline. Nothing runs without your approval, and a model never picks the target.
 
 <a id="t4lon-control"></a><a id="f4cus"></a><a id="what-f4cus-can-review"></a>
 
@@ -340,29 +413,6 @@ In the [CharLS study](docs/research/charls-q3.md), on real image-codec source wi
 - **HTTP checks.** Compare a service response with the rendered page. Keep both observations when they disagree.
 - **Publication review.** Check scripts, assets and third-party integrations against the approved release.
 - **Application retests.** Repeat a customer journey before and after a change. In a local trial, the browser followed an order through confirmation while HTTP checks measured availability. [Browser and HTTP evidence](docs/guides/r4d.md#agent-browser-and-http)
-
-<a id="radio-check"></a>
-
-### Spot wireless attacks · ESP32 × R4D
-
-**Is someone using Wi-Fi or Bluetooth against you?** A small ESP32 sensor listens to the signals around you. R4D compares a day of those signals with a normal day you approved and points out what changed.
-
-| Attack | What happens | What the sensor picks up |
-| --- | --- | --- |
-| **Fake Wi-Fi network** | Someone knocks your devices off Wi-Fi so they join a fake network with the same name, where passwords can be stolen. | A burst of disconnect messages |
-| **Planted device** | Someone leaves a small gadget at your site as a way into your network. | An unknown Bluetooth device that stays for 20 minutes or more |
-| **Hidden tracker** | Someone hides a tracking tag in your bag or car to follow you. | The same tag in several places while you carry the sensor |
-| **Camera surveillance** | Roadside cameras record where you go along your usual routes. | A signal like a known camera’s |
-| **Sensor tampering** | Someone blocks, removes or copies the sensor so it misses everything else. | The sensor goes silent, stops hearing signals or shows up twice |
-
-- **A clue, not proof.** A faulty router can also cause disconnects, and an unknown device may belong to a neighbor.
-- **Silence isn’t an all-clear.** If the sensor was off or missed too much, R4D tells you.
-- **Daily brief.** One short page shows what changed, what to check next and what’s still unknown.
-- **You stay in control.** The sensor never connects to the devices it hears. Any follow-up step on one of your systems needs your signed approval.
-
-**Early version.** Aether has tested this only on synthetic data, and you run it by hand. It can’t identify the fake network itself yet, only the disconnects, and it can’t confirm some tracker tags. None of these attack patterns has been verified in real use.
-
-[Radio sensor and phone alerts](#radio-sensor) · [Attack-chain library](#attack-chain-library)
 
 ### Enterprise security
 
@@ -627,7 +677,7 @@ BLU4 can read a small ESP32 sensor that only listens to nearby Wi-Fi and Bluetoo
 
 **Still untested.** Alerts and maps in Safari, online map tiles and a real drive. If your phone loses its location for a while, a spot on the map can look more exact than it is. The sensor’s own software is a separate project.
 
-[Spot wireless attacks with R4D](#radio-check)
+[Wireless attacks in T4LON](#radio-check)
 
 ### Windows security review
 
