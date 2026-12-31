@@ -15,7 +15,7 @@
 
 **Aether AI LLC** maintains Predator and all of its open-source tools. The Console and operator software are private. This repository includes [public verification tools](packages/README.md), [sample evidence](tools/mission-pack-vectors/valid) and [research](docs/README.md#gen4-validation-records).
 
-**Demos** · [R4D](#engagement-demo) · [Console](#console-demo) · [T4LON](#t4lon-demo) · [DNS → R4D](#t4lon-dns-demo) · [P-BOX](#ghostlink-p-box) · [BLU4](#blu4-demo) · [ATL4S](#atl4s-demo)
+**Demos** · [R4D](#engagement-demo) · [Console](#console-demo) · [T4LON](#t4lon-demo) · [DNS → R4D](#t4lon-dns-demo) · [P-BOX](#ghostlink-p-box) · [BLU4](#blu4-demo) · [Satellite → BLU4](#satellite-demo) · [ATL4S](#atl4s-demo)
 
 <a id="how-it-works"></a><a id="how-a-mission-becomes-reusable-evidence"></a>
 <a id="predator-subsystem-map"></a>
@@ -62,11 +62,11 @@ Each part has one job:
 | Find what outsiders can learn about your systems | [T4LON · Recon and map](#t4lon) |
 | See what your DNS tells an attacker | [T4LON · DNS layer](#t4lon-dns) |
 | Spot wireless attacks near you | [T4LON · Wireless attacks](#radio-check) |
-| Check a satellite link and its record | [T4LON · Satellite link](#satellite) |
 | Start a test from what outsiders can see | [T4LON → R4D](#t4lon-r4d) |
 | Trace duplicate receipts to a single payment | [T4LON · F4CUS control](#t4lon-control) |
 | Open a desktop or build a lab | [P-BOX](#p-box) |
 | Investigate an incident | [BLU4](#defensive-swarm-and-watchdog) |
+| Check a satellite link and its record | [BLU4 · Satellite link](#satellite) |
 | Deliver a repair offline | [ATL4S](#atlas-delivery) |
 | Verify an assessment offline | [Predator Verify](#try-predator-verify) |
 | Compare experiments | [GenPool](#genpool-research) |
@@ -90,7 +90,7 @@ R4D coordinates AI agents on an authorized engagement. The owner specifies the s
 - **Analysis.** Keep model suggestions separate from observations that a reviewer can verify.
 - **Reporting.** Trace each finding to its source, record conflicting evidence and follow the repair through retest in the [Console](#investigations-and-reports).
 
-[T4LON](#t4lon) · [Wireless attacks](#radio-check) · [Satellite link](#satellite) · [Enterprise security](#enterprise-security) · [Diagnostics](#diagnostics-and-evidence) · [Operator tools](#engineering-and-operator-tools) · [Crucible](#crucible-adaptive-quantum-threat-modeling) · [Attack-chain map](#attack-chain-library) · [CVE catalog](#cve-catalog-and-database) · [Nano × R4D](#nano-language-and-its-search-mechanics)
+[T4LON](#t4lon) · [Wireless attacks](#radio-check) · [Enterprise security](#enterprise-security) · [Diagnostics](#diagnostics-and-evidence) · [Operator tools](#engineering-and-operator-tools) · [Crucible](#crucible-adaptive-quantum-threat-modeling) · [Attack-chain map](#attack-chain-library) · [CVE catalog](#cve-catalog-and-database) · [Nano × R4D](#nano-language-and-its-search-mechanics)
 
 <a id="r4d-engagement"></a>
 
@@ -151,7 +151,7 @@ A repair and a retest can both be recorded while their relationship remains unkn
 
 - **Services outsiders can see.** T4LON can record what a public scanner lists on addresses you’ve proven are yours, then show what appeared, disappeared or changed. Tested on sample data; it hasn’t used the live scanner yet.
 - **Fewer false certificate alerts.** The daily countdown to a certificate’s end date no longer counts as a change. A certificate that was replaced, has ended or is newly close to its end still does.
-- **Beyond the internet.** Spot [wireless attacks](#radio-check) near you and check whether a [satellite link](#satellite) is working and its record is intact.
+- **Beyond the internet.** Spot [wireless attacks](#radio-check) near you. T4LON also draws the page BLU4 uses to check a [satellite link](#satellite).
 
 <a id="t4lon-red-and-blue"></a>
 
@@ -189,6 +189,13 @@ flowchart LR
 
 **What does your DNS tell an attacker?** Every name you publish is a listing in the internet’s phone book. It gives the address a computer should call, or forwards to another name, an alias. Anyone can read those listings, and attacks usually start there. T4LON reads them first. It takes your names from the public certificate logs, never guesses one, looks each one up once through a single resolver, and checks every answer against your signed scope.
 
+<a id="t4lon-dns-demo"></a>
+
+<p align="center">
+  <a href="docs/media/t4lon/t4lon-dns-r4d.mp4"><img src="docs/media/t4lon/t4lon-dns-r4d.gif" width="960" alt="T4LON reads the DNS phone book for a synthetic domain: seven names are proven, one alias dangles, one name answers from outside the signed ranges and the mail policy weakened. The evidence goes to R4D engagement ENG-07, which matches each change to attack chains, leaves the out-of-scope name alone and drafts a verified finding for the dangling alias."></a><br>
+  <sub>Scripted local demo · Synthetic names, addresses and findings · Screens drawn for the demo · <a href="docs/media/t4lon/t4lon-dns-r4d.mp4">Watch with playback controls (45 seconds)</a></sub>
+</p>
+
 A synthetic example for `aether-demo.test`:
 
 | Listing | Points to | What T4LON sees |
@@ -224,65 +231,11 @@ Names in a certificate that aren’t under your domains are counted and dropped,
 
 [Radio sensor and phone alerts](#radio-sensor) · [Attack-chain library](#attack-chain-library)
 
-<a id="satellite"></a>
-
-#### Satellite link · Health, attacks and defense
-
-**Is your satellite link working, and can you trust the record that says so?** For a remote site, that link may be the only way to reach the outside world. Give Predator a file of readings from your own equipment. It shows when the link was up, when it was down and when nobody knows, and it checks that the record hasn’t been changed.
-
-<a id="satellite-demo"></a>
-
-<p align="center">
-  <a href="docs/media/t4lon/t4lon-satellite.mp4"><img src="docs/media/t4lon/t4lon-satellite.gif" width="960" alt="T4LON’s satellite page replays one synthetic hour. Solar X-rays pass the warning level, then link readings stop and the status turns unknown. Later the link reports down for five minutes, comes back, and the equipment runs hot. An edited copy of the file is then refused, and a replay gives the same history."></a><br>
-  <sub>T4LON’s own satellite page, replayed minute by minute · Captions added · Synthetic readings · No real satellite shown · <a href="docs/media/t4lon/t4lon-satellite.mp4">Watch with playback controls (44 seconds)</a></sub>
-</p>
-
-**What it watches**
-
-| Signal | What it tells you | When it stands out |
-| --- | --- | --- |
-| **Satellite link** | Whether you’re connected | It reports down |
-| **Ground station** | Whether the equipment on the ground is working | It reports a fault |
-| **Solar activity** | Whether the Sun is giving off strong X-rays, which can disrupt some radio signals | X-rays reach the level of a medium (M-class) solar flare |
-| **Equipment temperature** | Whether an ESP32 sensor reads too hot or too cold | Above 60 °C or below −20 °C |
-
-**What you get**
-
-- **One clear status.** Healthy, degraded, outage or unknown. It only says healthy when the link and the ground station both have fresh, good readings.
-- **Honest uptime.** Missing time isn’t counted as up or down. In the demo, the link was down for 5 minutes and unknown for about 4, and Predator shows both.
-- **T4LON shows it.** One offline page has the last hour of readings and the latest changes.
-- **BLU4 judges it.** Each signal is marked normal, warning, down or unknown, with the reason and the time.
-- **ATL4S replays it.** It records when each outage began and how it ended. The same file always gives the same history, so someone else can check it offline.
-
-**Attacks and defenses**
-
-| Attack | What happens | What Predator does |
-| --- | --- | --- |
-| **Jamming** | Someone drowns out the signal with radio noise, and the link drops. | Records when the link went down and came back, beside the ground station and solar readings. It can’t tell jamming from a fault. |
-| **Cutting off the data** | Someone stops the readings so nobody notices a problem. | Marks the signal unknown after 3 minutes. It never assumes the link is fine. |
-| **Editing the file** | Someone changes the readings to erase an outage. | Refuses the file, because it no longer matches the fingerprint you saved, a short code made from the original. |
-| **Replaying old readings** | Someone passes off yesterday’s good readings as today’s. | Sees they’re too old and marks every signal unknown. |
-| **Faking the time** | Someone adds readings dated in the future. | Leaves them out and shows how many there were. |
-| **Adding a second answer** | Someone adds a conflicting reading for the same moment. | Refuses the whole file. |
-| **Rewriting the history** | Someone edits the outage record after the fact. | Replays the original file and rejects a record that doesn’t match. |
-| **Booby-trapping the file** | Someone hides code, impossible values or far too much data in it. | Refuses the file. The page it makes can’t run scripts. |
-
-**What it can’t catch.** If someone controls your equipment, they can send false readings that look normal. If you never saved a fingerprint of the original, an edited file also gets through, marked only as not verified. Keep the fingerprint somewhere separate. Predator doesn’t detect jamming or fake satellite signals directly, and it doesn’t say why a link failed.
-
-**Files only, for now.** Aether has tested this on synthetic files, not on a real satellite link. It doesn’t connect to a satellite, forecast space weather or fix anything. The warning levels are examples, not limits for your equipment.
-
 <a id="t4lon-r4d"></a>
 
 #### Red · How T4LON feeds R4D
 
-**Where does an attack start?** With what anyone can see, so R4D starts there too. T4LON’s evidence opens an authorized engagement. It adds evidence, never permission.
-
-<a id="t4lon-dns-demo"></a>
-
-<p align="center">
-  <a href="docs/media/t4lon/t4lon-dns-r4d.mp4"><img src="docs/media/t4lon/t4lon-dns-r4d.gif" width="960" alt="T4LON reads the DNS phone book for a synthetic domain: seven names are proven, one alias dangles, one name answers from outside the signed ranges and the mail policy weakened. The evidence goes to R4D engagement ENG-07, which matches each change to attack chains, leaves the out-of-scope name alone and drafts a verified finding for the dangling alias."></a><br>
-  <sub>Scripted local demo · Synthetic names, addresses and findings · Screens drawn for the demo · <a href="docs/media/t4lon/t4lon-dns-r4d.mp4">Watch with playback controls (45 seconds)</a></sub>
-</p>
+**Where does an attack start?** With what anyone can see, so R4D starts there too. T4LON’s evidence opens an authorized engagement. It adds evidence, never permission. The [DNS demo](#t4lon-dns-demo) shows it happening.
 
 <p align="center">
   <a href="docs/guides/t4lon.md#red"><img src="docs/assets/t4lon-r4d-path.svg" width="960" alt="From T4LON to R4D in five steps. 1, Seal: what T4LON saw, as signed evidence. 2, Admit: into an authorized R4D engagement, with your approval. 3, Match: each change leads to attack chains. 4, Test: only inside your signed scope. 5, Trace: every finding back to the outside fact."></a><br>
@@ -647,7 +600,7 @@ Choose **Systems → Launch P-BOX** on a configured Linux/KVM workstation. The 1
 
 **What justified the hold, and when was it safe to lift?** Follow the signed observations, owner policy and recovery checks for one sample incident.
 
-[Radio sensor](#radio-sensor) · [Windows review](#windows-security-review) · [Enterprise watchdogs](#enterprise-watchdogs) · [Web policy](#web-policy-review) · [AntiFlock](#antiflock) · [Scrambler](#scrambler)
+[Radio sensor](#radio-sensor) · [Satellite link](#satellite) · [Windows review](#windows-security-review) · [Enterprise watchdogs](#enterprise-watchdogs) · [Web policy](#web-policy-review) · [AntiFlock](#antiflock) · [Scrambler](#scrambler)
 
 <a id="blu4-demo"></a>
 
@@ -678,6 +631,53 @@ BLU4 can read a small ESP32 sensor that only listens to nearby Wi-Fi and Bluetoo
 **Still untested.** Alerts and maps in Safari, online map tiles and a real drive. If your phone loses its location for a while, a spot on the map can look more exact than it is. The sensor’s own software is a separate project.
 
 [Wireless attacks in T4LON](#radio-check)
+
+<a id="satellite"></a>
+
+### Satellite link · Health, attacks and defense
+
+**Is your satellite link working, and can you trust the record that says so?** For a remote site, that link may be the only way to reach the outside world. Give BLU4 a file of readings from your own equipment. It shows when the link was up, when it was down and when nobody knows, and it checks that the record hasn’t been changed.
+
+<a id="satellite-demo"></a>
+
+<p align="center">
+  <a href="docs/media/t4lon/t4lon-satellite.mp4"><img src="docs/media/t4lon/t4lon-satellite.gif" width="960" alt="T4LON’s satellite page replays one synthetic hour. Solar X-rays pass the warning level, then link readings stop and the status turns unknown. Later the link reports down for five minutes, comes back, and the equipment runs hot. An edited copy of the file is then refused, and a replay gives the same history."></a><br>
+  <sub>T4LON’s own satellite page, replayed minute by minute · Captions added · Synthetic readings · No real satellite shown · <a href="docs/media/t4lon/t4lon-satellite.mp4">Watch with playback controls (44 seconds)</a></sub>
+</p>
+
+**What it watches**
+
+| Signal | What it tells you | When it stands out |
+| --- | --- | --- |
+| **Satellite link** | Whether you’re connected | It reports down |
+| **Ground station** | Whether the equipment on the ground is working | It reports a fault |
+| **Solar activity** | Whether the Sun is giving off strong X-rays, which can disrupt some radio signals | X-rays reach the level of a medium (M-class) solar flare |
+| **Equipment temperature** | Whether an ESP32 sensor reads too hot or too cold | Above 60 °C or below −20 °C |
+
+**What you get**
+
+- **One clear status.** Healthy, degraded, outage or unknown. It only says healthy when the link and the ground station both have fresh, good readings.
+- **Honest uptime.** Missing time isn’t counted as up or down. In the demo, the link was down for 5 minutes and unknown for about 4, and Predator shows both.
+- **BLU4 judges it.** Each signal is marked normal, warning, down or unknown, with the reason and the time.
+- **T4LON shows it.** One offline page has the last hour of readings and the latest changes.
+- **ATL4S replays it.** It records when each outage began and how it ended. The same file always gives the same history, so someone else can check it offline.
+
+**Attacks and defenses**
+
+| Attack | What happens | What Predator does |
+| --- | --- | --- |
+| **Jamming** | Someone drowns out the signal with radio noise, and the link drops. | Records when the link went down and came back, beside the ground station and solar readings. It can’t tell jamming from a fault. |
+| **Cutting off the data** | Someone stops the readings so nobody notices a problem. | Marks the signal unknown after 3 minutes. It never assumes the link is fine. |
+| **Editing the file** | Someone changes the readings to erase an outage. | Refuses the file, because it no longer matches the fingerprint you saved, a short code made from the original. |
+| **Replaying old readings** | Someone passes off yesterday’s good readings as today’s. | Sees they’re too old and marks every signal unknown. |
+| **Faking the time** | Someone adds readings dated in the future. | Leaves them out and shows how many there were. |
+| **Adding a second answer** | Someone adds a conflicting reading for the same moment. | Refuses the whole file. |
+| **Rewriting the history** | Someone edits the outage record after the fact. | Replays the original file and rejects a record that doesn’t match. |
+| **Booby-trapping the file** | Someone hides code, impossible values or far too much data in it. | Refuses the file. The page it makes can’t run scripts. |
+
+**What it can’t catch.** If someone controls your equipment, they can send false readings that look normal. If you never saved a fingerprint of the original, an edited file also gets through, marked only as not verified. Keep the fingerprint somewhere separate. Predator doesn’t detect jamming or fake satellite signals directly, and it doesn’t say why a link failed.
+
+**Files only, for now.** Aether has tested this on synthetic files, not on a real satellite link. It doesn’t connect to a satellite, forecast space weather or fix anything. The warning levels are examples, not limits for your equipment.
 
 ### Windows security review
 
