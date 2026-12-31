@@ -88,7 +88,7 @@ R4D coordinates AI agents on an authorized engagement. The owner specifies the s
 - **Analysis.** Keep model suggestions separate from observations that a reviewer can verify.
 - **Reporting.** Trace each finding to its source, record conflicting evidence and follow the repair through retest in the [Console](#investigations-and-reports).
 
-[T4LON](#t4lon) · [Radio check](#radio-check) · [Enterprise security](#enterprise-security) · [Diagnostics](#diagnostics-and-evidence) · [Operator tools](#engineering-and-operator-tools) · [Crucible](#crucible-adaptive-quantum-threat-modeling) · [Attack-chain map](#attack-chain-library) · [CVE catalog](#cve-catalog-and-database) · [Nano × R4D](#nano-language-and-its-search-mechanics)
+[T4LON](#t4lon) · [Wireless attacks](#radio-check) · [Enterprise security](#enterprise-security) · [Diagnostics](#diagnostics-and-evidence) · [Operator tools](#engineering-and-operator-tools) · [Crucible](#crucible-adaptive-quantum-threat-modeling) · [Attack-chain map](#attack-chain-library) · [CVE catalog](#cve-catalog-and-database) · [Nano × R4D](#nano-language-and-its-search-mechanics)
 
 <a id="r4d-engagement"></a>
 
@@ -343,16 +343,24 @@ In the [CharLS study](docs/research/charls-q3.md), on real image-codec source wi
 
 <a id="radio-check"></a>
 
-### Daily radio check · ESP32 × R4D
+### Spot wireless attacks · ESP32 × R4D
 
-**Did anything new show up near your site today?** R4D compares the kinds of signals a small ESP32 radio sensor heard in a day with what you’ve already accepted.
+**Is someone using Wi-Fi or Bluetooth against you?** A small ESP32 sensor listens to the signals around you. R4D compares a day of those signals with a normal day you approved and points out what changed.
 
-- **What it looks for.** Camera-like signals, some tracker tags that may follow you while you carry the sensor, bursts of Wi-Fi disconnects and unknown devices that stay nearby. A match is a hint, not proof.
-- **Silence isn’t an all-clear.** If the sensor was off or missed too much, R4D says so.
-- **Once per change.** Each change queues the attack chains you linked to it once, not again every day. Nothing runs them yet, and any step on a host needs your signed approval.
-- **Daily brief.** One short page shows what changed, what to look at next and what isn’t known.
+| Attack | What happens | What the sensor picks up |
+| --- | --- | --- |
+| **Fake Wi-Fi network** | Someone knocks your devices off Wi-Fi so they join a fake network with the same name, where passwords can be stolen. | A burst of disconnect messages |
+| **Planted device** | Someone leaves a small gadget at your site as a way into your network. | An unknown Bluetooth device that stays for 20 minutes or more |
+| **Hidden tracker** | Someone hides a tracking tag in your bag or car to follow you. | The same tag in several places while you carry the sensor |
+| **Camera surveillance** | Roadside cameras record where you go along your usual routes. | A signal like a known camera’s |
+| **Sensor tampering** | Someone blocks, removes or copies the sensor so it misses everything else. | The sensor goes silent, stops hearing signals or shows up twice |
 
-**Not automatic yet.** Aether tested these parts together on synthetic data. For now, you run the check and the brief by hand. The radio chains are still unproven research.
+- **A clue, not proof.** A faulty router can also cause disconnects, and an unknown device may belong to a neighbor.
+- **Silence isn’t an all-clear.** If the sensor was off or missed too much, R4D tells you.
+- **Daily brief.** One short page shows what changed, what to check next and what’s still unknown.
+- **You stay in control.** The sensor never connects to the devices it hears. Any follow-up step on one of your systems needs your signed approval.
+
+**Early version.** Aether has tested this only on synthetic data, and you run it by hand. It can’t identify the fake network itself yet, only the disconnects, and it can’t confirm some tracker tags. None of these attack patterns has been verified in real use.
 
 [Radio sensor and phone alerts](#radio-sensor) · [Attack-chain library](#attack-chain-library)
 
@@ -619,7 +627,7 @@ BLU4 can read a small ESP32 sensor that only listens to nearby Wi-Fi and Bluetoo
 
 **Still untested.** Alerts and maps in Safari, online map tiles and a real drive. If your phone loses its location for a while, a spot on the map can look more exact than it is. The sensor’s own software is a separate project.
 
-[Daily radio check in R4D](#radio-check)
+[Spot wireless attacks with R4D](#radio-check)
 
 ### Windows security review
 
