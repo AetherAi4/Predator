@@ -1,5 +1,9 @@
 # README visual sources
 
+## December 30, 2026 · Satellite link
+
+The [T4LON satellite demo GIF](../media/t4lon/t4lon-satellite.gif) and [matching MP4](../media/t4lon/t4lon-satellite.mp4) show T4LON’s own satellite page from the private Predator build. Aether AI LLC rendered it offline once for each minute of the build’s synthetic demo hour. Every reading is invented. The caption bar, the outline around a card and the two closing cards were added for the demo. The closing cards show the program’s real output with shortened commands. The foot of the page is cropped out. File details are in [t4lon-media.json](../media/t4lon/t4lon-media.json).
+
 ## December 27, 2026 · Model 2
 
 Aether AI LLC supplied the [Predator Model 2 logo](predator-model-2-logo.jpg), a version of the first Model 2 logo redrawn in terminal characters. It was converted from WebP to JPG at its original 1024 × 1024 size. The [first version](predator-model-2-logo.svg) is kept as an SVG. It was drawn in code in the style of the [Model 1 logo](predator-model-1-logo.jpg), with text outlined from DejaVu Sans Mono.
